@@ -268,8 +268,31 @@ final class SaleService
                 $subtotal += $lineTotal;
             }
 
-            $newTotal     = $subtotal - $discountAmount;
-            $newAmountDue = max(0.0, $newTotal - (float) $sale->amount_paid);
+            $newTotal   = $subtotal - $discountAmount;
+            $amountPaid = (float) $sale->amount_paid;
+
+            // Trop-perçu : si le nouveau total est inférieur au montant déjà
+            // encaissé, l'excédent sort de la caisse (sinon il disparaît des livres).
+            $overpaid = max(0.0, $amountPaid - $newTotal);
+            if ($overpaid > 0) {
+                $cashRegister = CashRegister::getOpenRegisterForUser($user->id);
+                if (!$cashRegister) {
+                    throw new \LogicException(
+                        'Aucune caisse ouverte. Impossible de modifier la vente : le nouveau total est inférieur au montant encaissé et nécessite un remboursement.'
+                    );
+                }
+                $cashRegister->addTransaction(
+                    CashTransaction::TYPE_EXPENSE,
+                    CashTransaction::CATEGORY_ADJUSTMENT,
+                    $overpaid,
+                    $sale->payment_method ?? 'cash',
+                    $sale,
+                    "Remboursement trop-perçu — correction vente #{$sale->invoice_number}"
+                );
+                $amountPaid = $newTotal;
+            }
+
+            $newAmountDue = max(0.0, $newTotal - $amountPaid);
 
             $editNote = sprintf(
                 "\n[Modifié le %s par %s — Total : %s → %s FCFA]",
@@ -279,10 +302,13 @@ final class SaleService
                 number_format($newTotal, 0, ',', ' ')
             );
 
+            $oldAmountPaid = (float) $sale->amount_paid;
+
             $sale->update([
                 'subtotal'        => $subtotal,
                 'discount_amount' => $discountAmount,
                 'total_amount'    => $newTotal,
+                'amount_paid'     => $amountPaid,
                 'amount_due'      => $newAmountDue,
                 'payment_status'  => ($newAmountDue <= 0 && $sale->payment_status === 'credit')
                     ? 'paid'
@@ -290,16 +316,26 @@ final class SaleService
                 'notes'           => ($notes ?? $sale->notes) . $editNote,
             ]);
 
-            // Recalculer la dette revendeur
+            // Recalculer la dette et le cumul d'achats du revendeur
             if ($sale->client_type === 'reseller' && $sale->reseller_id) {
-                $oldDebtPart = max(0.0, $oldTotal - (float) $sale->amount_paid);
-                $newDebtPart = max(0.0, $newTotal - (float) $sale->amount_paid);
+                $oldDebtPart = max(0.0, $oldTotal - $oldAmountPaid);
+                $newDebtPart = $newAmountDue;
                 $delta       = $newDebtPart - $oldDebtPart;
 
-                if ($delta !== 0.0) {
-                    $reseller = Reseller::find($sale->reseller_id);
-                    if ($reseller) {
-                        $delta > 0 ? $reseller->addDebt($delta) : $reseller->removeDebt(abs($delta));
+                $reseller = Reseller::find($sale->reseller_id);
+                if ($reseller) {
+                    if ($delta > 0) {
+                        $reseller->addDebt($delta);
+                    } elseif ($delta < 0) {
+                        $reseller->removeDebt(abs($delta));
+                    }
+
+                    // Le total annuel / points de fidélité doivent suivre le nouveau total
+                    $totalDelta = $newTotal - $oldTotal;
+                    if ($totalDelta > 0) {
+                        $reseller->addPurchase($totalDelta);
+                    } elseif ($totalDelta < 0) {
+                        $reseller->removePurchase(abs($totalDelta));
                     }
                 }
             }

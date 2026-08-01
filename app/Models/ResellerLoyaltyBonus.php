@@ -24,6 +24,7 @@ class ResellerLoyaltyBonus extends Model
         'bonus_amount',
         'status',
         'payment_method',
+        'approved_at',
         'paid_at',
         'paid_by',
         'notes',
@@ -33,6 +34,7 @@ class ResellerLoyaltyBonus extends Model
         'yearly_purchases' => 'decimal:2',
         'bonus_rate' => 'decimal:2',
         'bonus_amount' => 'decimal:2',
+        'approved_at' => 'datetime',
         'paid_at' => 'datetime',
     ];
 
@@ -72,7 +74,7 @@ class ResellerLoyaltyBonus extends Model
 
     public function getPaymentTypeLabelAttribute(): string
     {
-        return match($this->payment_type) {
+        return match($this->payment_method) {
             'cash' => 'Espèces',
             'credit' => 'Crédit sur compte',
             'discount' => 'Remise sur prochains achats',
@@ -101,22 +103,42 @@ class ResellerLoyaltyBonus extends Model
     {
         $this->update([
             'status' => 'approved',
-            'user_id' => $userId,
             'approved_at' => now(),
         ]);
     }
 
-    public function markAsPaid(string $paymentMethod = 'credit'): void
+    public function markAsPaid(string $paymentMethod = 'credit', ?int $userId = null): void
     {
+        $userId ??= auth()->id();
+
         $this->update([
             'status' => 'paid',
             'payment_method' => $paymentMethod,
             'paid_at' => now(),
+            'paid_by' => $userId,
         ]);
 
-        // Si payé en crédit, réduire la dette du revendeur
+        // Si payé en crédit : le bonus s'impute sur les factures comme un paiement
+        // normal, sinon current_debt divergerait de SUM(amount_due) et serait
+        // écrasé au premier recalcul (annulation de paiement, repair:reseller-debt).
         if ($paymentMethod === 'credit') {
-            $this->reseller->reduceDebt((float) $this->bonus_amount);
+            $reseller = $this->reseller;
+            $debtBefore = (float) $reseller->current_debt;
+
+            $reseller->reduceDebt((float) $this->bonus_amount);
+            ResellerPayment::distributePaymentToSales($reseller, (float) $this->bonus_amount);
+
+            ResellerPayment::create([
+                'reseller_id'    => $reseller->id,
+                'user_id'        => $userId,
+                'amount'         => (float) $this->bonus_amount,
+                'cash_amount'    => 0,
+                'return_amount'  => 0,
+                'debt_before'    => $debtBefore,
+                'debt_after'     => (float) $reseller->fresh()->current_debt,
+                'payment_method' => 'loyalty_bonus',
+                'notes'          => "Bonus fidélité {$this->year}",
+            ]);
         }
     }
 

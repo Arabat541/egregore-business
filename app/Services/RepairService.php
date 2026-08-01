@@ -40,6 +40,11 @@ final class RepairService
                 ? (float) $validated['final_cost']
                 : ($laborCost + $partsCost);
 
+            // Le CA rapporté = labor_cost + parts_cost : la main d'œuvre absorbe
+            // tout écart entre le final_cost saisi et la somme labor + pièces,
+            // sinon les encaissements ne collent jamais au CA des rapports.
+            $laborCost = max(0.0, $finalCost - $partsCost);
+
             $repair = Repair::create([
                 'shop_id'                   => $user->shop_id,
                 'customer_id'               => $validated['customer_id'],
@@ -376,7 +381,10 @@ final class RepairService
 
             $repairPart->update(['sale_id' => $sale->id]);
 
+            // Maintenir parts_cost : c'est la source du CA « pièces » dans tous
+            // les rapports (les ventes is_repair_parts en sont exclues).
             $totalPartsCost = $repair->fresh()->calculatePartsCost();
+            $repair->update(['parts_cost' => $totalPartsCost]);
             if ($totalPartsCost > ($repair->estimated_cost ?? 0)) {
                 $repair->update(['estimated_cost' => $totalPartsCost]);
             }
@@ -409,6 +417,8 @@ final class RepairService
 
             $productName = $part->description ?? $part->product?->name ?? 'Pièce';
             $part->delete();
+
+            $repair->update(['parts_cost' => $repair->fresh()->calculatePartsCost()]);
 
             ActivityLog::log('update', $repair, null, ['part_removed' => $productName], "Retrait pièce réparation #{$repair->repair_number}");
         });

@@ -301,13 +301,13 @@ class ResellerController extends Controller
                 'tier'             => $data['tier'],
                 'bonus_rate'       => $data['rate'],
                 'bonus_amount'     => $data['bonus'],
-                'status'           => 'paid',
-                'payment_method'   => $validated['payment_method'],
-                'paid_at'          => now(),
-                'paid_by'          => auth()->id(),
+                'status'           => 'approved',
                 'notes'            => $validated['notes'] ?? null,
             ]
         );
+
+        // Impute le bonus (réduction de dette + imputation sur factures si 'credit')
+        $bonus->markAsPaid($validated['payment_method'], auth()->id());
 
         ActivityLog::log('create', $bonus, null, $bonus->toArray(),
             "Versement bonus fidélité: {$reseller->company_name} - {$data['bonus']} F ({$year})");
@@ -319,23 +319,29 @@ class ResellerController extends Controller
     {
         $year = $request->filled('year') ? (int) $request->year : now()->year - 1;
 
-        $resellers = Reseller::active()
-            ->where('loyalty_bonus_rate', '>', 0)
-            ->get();
+        $resellers = Reseller::active()->get();
 
         $created = 0;
         foreach ($resellers as $reseller) {
             $exists = ResellerLoyaltyBonus::where('reseller_id', $reseller->id)
                 ->where('year', $year)->exists();
 
-            if (!$exists && $reseller->total_purchases_year > 0) {
+            if ($exists) {
+                continue;
+            }
+
+            // Même barème que l'écran fidélité (ResellerLoyaltyService)
+            $data = $this->loyaltyService->getLoyaltyData($reseller, $year);
+
+            if ($data['rate'] > 0 && $data['bonus'] > 0) {
                 ResellerLoyaltyBonus::create([
-                    'reseller_id'     => $reseller->id,
-                    'year'            => $year,
-                    'total_purchases' => $reseller->total_purchases_year,
-                    'bonus_rate'      => $reseller->loyalty_bonus_rate,
-                    'bonus_amount'    => $reseller->expected_bonus,
-                    'status'          => 'pending',
+                    'reseller_id'      => $reseller->id,
+                    'year'             => $year,
+                    'yearly_purchases' => $data['total_paid'],
+                    'tier'             => $data['tier'],
+                    'bonus_rate'       => $data['rate'],
+                    'bonus_amount'     => $data['bonus'],
+                    'status'           => 'pending',
                 ]);
                 $created++;
             }
@@ -360,7 +366,7 @@ class ResellerController extends Controller
             'payment_type' => 'required|in:cash,credit,discount',
         ]);
 
-        $bonus->markAsPaid($validated['payment_type']);
+        $bonus->markAsPaid($validated['payment_type'], auth()->id());
 
         ActivityLog::log('update', $bonus, ['status' => 'approved'], ['status' => 'paid'],
             "Paiement bonus fidélité: {$bonus->reseller->company_name} - {$bonus->year} ({$bonus->payment_type_label})");

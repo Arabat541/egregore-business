@@ -63,8 +63,13 @@ final class FinancialReportService
         $repairsRevenue      = (float) (clone $repairsQuery)->sum('labor_cost');
         $repairsPartsRevenue = (float) (clone $repairsQuery)->sum('parts_cost');
 
-        $salesRevenue       += $repairsPartsRevenue;
-        $totalCashCollected += $repairsRevenue;
+        $salesRevenue += $repairsPartsRevenue;
+
+        // Encaissé réel : acomptes/paiements de réparations (amount_paid) et non
+        // la main d'œuvre théorique ; net des remboursements SAV sur ventes.
+        $salesRefunds        = (float) (clone $salesQuery)->sum('refund_amount');
+        $repairsCashCollected = (float) (clone $repairsQuery)->sum('amount_paid');
+        $totalCashCollected  = $totalCashCollected - $salesRefunds + $repairsCashCollected;
 
         $totalRevenue = $salesRevenue + $repairsRevenue + $savExchangeGains;
         $netRevenue   = $totalRevenue - $savRefunds - $savExchangeLosses;
@@ -154,6 +159,18 @@ final class FinancialReportService
             ->sum(DB::raw('product_returns.quantity * products.purchase_price'));
         $costOfGoodsSold -= $returnedPurchaseCost;
 
+        // Coût d'achat des pièces de réparation : leur CA (repairs.parts_cost)
+        // est dans salesRevenue mais leurs ventes is_repair_parts sont exclues
+        // du calcul ci-dessus — sans ceci la marge sur pièces serait de 100 %.
+        $repairPartsCost = (float) \App\Models\RepairPart::whereHas('repair', function ($q) use ($start, $end, $shopId) {
+            $q->withoutGlobalScope('shop')
+              ->whereBetween('created_at', [$start, $end . ' 23:59:59'])
+              ->where('status', '!=', \App\Models\Repair::STATUS_CANCELLED);
+            if ($shopId) $q->where('shop_id', $shopId);
+        })->join('products', 'repair_parts.product_id', '=', 'products.id')
+          ->sum(DB::raw('repair_parts.quantity * products.purchase_price'));
+        $costOfGoodsSold += $repairPartsCost;
+
         // La main d'œuvre est partagée : le technicien perçoit technician_labor_share %
         // (les pièces de rechange sont des ventes séparées, non impactées)
         $techShare            = (int) \App\Models\Setting::get('technician_labor_share', 50, $shopId) / 100;
@@ -209,6 +226,9 @@ final class FinancialReportService
     {
         $creditQuery = Sale::withoutGlobalScope('shop')
             ->whereBetween('created_at', [$start, $end . ' 23:59:59'])
+            // Les ventes de pièces d'une réparation en cours sont en 'credit'
+            // jusqu'à la livraison : ce sont des créances internes, pas clients.
+            ->where('is_repair_parts', false)
             ->where('payment_status', 'credit');
         if ($shopId) $creditQuery->where('shop_id', $shopId);
 

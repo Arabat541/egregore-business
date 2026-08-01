@@ -216,18 +216,9 @@ class Reseller extends Model
      */
     public function updateLoyaltyBonusRate(): void
     {
-        $total = $this->total_purchases_year;
-
-        // Paliers de fidélité (à personnaliser selon les besoins)
-        $rate = match(true) {
-            $total >= 50000000 => 5.0,   // 50M+ : 5% de bonus
-            $total >= 25000000 => 4.0,   // 25M+ : 4% de bonus
-            $total >= 10000000 => 3.0,   // 10M+ : 3% de bonus
-            $total >= 5000000 => 2.0,    // 5M+ : 2% de bonus
-            $total >= 2000000 => 1.5,    // 2M+ : 1.5% de bonus
-            $total >= 1000000 => 1.0,    // 1M+ : 1% de bonus
-            default => 0,
-        };
+        // Même barème que ResellerLoyaltyService::resolveTier() — seule source de vérité
+        $rate = app(\App\Services\ResellerLoyaltyService::class)
+            ->resolveTier((float) $this->total_purchases_year)['rate'];
 
         $this->update(['loyalty_bonus_rate' => $rate]);
     }
@@ -238,70 +229,6 @@ class Reseller extends Model
     public function getExpectedBonusAttribute(): float
     {
         return $this->total_purchases_year * ($this->loyalty_bonus_rate / 100);
-    }
-
-    /**
-     * Obtenir le relevé de compte (toutes les transactions)
-     */
-    public function getAccountStatement($startDate = null, $endDate = null)
-    {
-        $startDate = $startDate ?? now()->startOfYear();
-        $endDate = $endDate ?? now();
-
-        // Récupérer les ventes (exclure les annulées)
-        $sales = $this->sales()
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->where('payment_status', '!=', 'cancelled')
-            ->select('id', 'invoice_number', 'total_amount', 'amount_paid', 'payment_status', 'created_at')
-            ->get()
-            ->map(function ($sale) {
-                return [
-                    'date' => $sale->created_at,
-                    'type' => 'sale',
-                    'reference' => $sale->invoice_number,
-                    'debit' => $sale->total_amount - $sale->amount_paid, // Dette ajoutée
-                    'credit' => 0,
-                    'description' => 'Vente - ' . $sale->invoice_number,
-                    'model' => $sale,
-                ];
-            });
-
-        // Récupérer les paiements
-        $payments = $this->payments()
-            ->whereBetween('created_at', [$startDate, $endDate])
-            ->select('id', 'reference', 'amount', 'payment_method', 'created_at')
-            ->get()
-            ->map(function ($payment) {
-                return [
-                    'date' => $payment->created_at,
-                    'type' => 'payment',
-                    'reference' => $payment->reference,
-                    'debit' => 0,
-                    'credit' => $payment->amount, // Dette réduite
-                    'description' => 'Paiement - ' . ($payment->reference ?? 'N/A'),
-                    'model' => $payment,
-                ];
-            });
-
-        // Récupérer les bonus payés
-        $bonuses = $this->loyaltyBonuses()
-            ->where('status', 'paid')
-            ->whereBetween('paid_at', [$startDate, $endDate])
-            ->get()
-            ->map(function ($bonus) {
-                return [
-                    'date' => $bonus->paid_at,
-                    'type' => 'bonus',
-                    'reference' => 'BONUS-' . $bonus->year,
-                    'debit' => 0,
-                    'credit' => $bonus->payment_type === 'credit' ? $bonus->bonus_amount : 0,
-                    'description' => 'Bonus fidélité ' . $bonus->year,
-                    'model' => $bonus,
-                ];
-            });
-
-        // Fusionner et trier par date
-        return $sales->concat($payments)->concat($bonuses)->sortByDesc('date')->values();
     }
 
     // Stats
@@ -327,12 +254,13 @@ class Reseller extends Model
 
         $total = (float) $this->total_purchases_year;
 
+        // Mêmes paliers que ResellerLoyaltyService::resolveTier()
         return match(true) {
-            $total >= 50000000 => 'Platine',
-            $total >= 25000000 => 'Or',
-            $total >= 10000000 => 'Argent',
-            $total >= 5000000 => 'Bronze',
-            $total >= 1000000 => 'Standard',
+            $total >= 5000000 => 'Diamant',
+            $total >= 2500000 => 'Platine',
+            $total >= 1000000 => 'Or',
+            $total >= 500000 => 'Argent',
+            $total > 0 => 'Bronze',
             default => 'Nouveau',
         };
     }
@@ -340,11 +268,11 @@ class Reseller extends Model
     public function getLoyaltyTierColorAttribute(): string
     {
         return match($this->loyalty_tier) {
-            'Platine' => 'purple',
+            'Diamant' => 'danger',
+            'Platine' => 'primary',
             'Or' => 'warning',
             'Argent' => 'secondary',
             'Bronze' => 'dark',
-            'Standard' => 'info',
             default => 'light',
         };
     }

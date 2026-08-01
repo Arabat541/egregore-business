@@ -4,12 +4,10 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Models\Expense;
 use App\Models\Notification;
-use App\Models\Repair;
-use App\Models\Sale;
 use App\Models\Shop;
 use App\Models\User;
+use App\Services\Reports\FinancialReportService;
 use Illuminate\Console\Command;
 
 /**
@@ -22,14 +20,14 @@ class WeeklyReportCommand extends Command
                             {--weeks=1 : Nombre de semaines à couvrir}';
     protected $description = 'Envoie un rapport hebdomadaire de CA aux admins (par boutique)';
 
-    public function handle(): int
+    public function handle(FinancialReportService $financial): int
     {
         $weeks = (int) $this->option('weeks');
-        $from  = now()->subWeeks($weeks)->startOfWeek();
-        $to    = now()->endOfWeek();
+        $from  = now()->subWeeks($weeks)->startOfWeek()->format('Y-m-d');
+        $to    = now()->endOfWeek()->format('Y-m-d');
         $fmt   = fn(float $v) => number_format($v, 0, ',', ' ');
 
-        Shop::where('is_active', true)->each(function ($shop) use ($from, $to, $fmt) {
+        Shop::where('is_active', true)->each(function ($shop) use ($financial, $from, $to, $fmt) {
             $shopAdmins = User::role('admin')
                 ->where('shop_id', $shop->id)
                 ->where('is_active', true)
@@ -39,45 +37,27 @@ class WeeklyReportCommand extends Command
                 return;
             }
 
-            // ── Ventes ──────────────────────────────────────────────
-            $salesRevenue = Sale::where('shop_id', $shop->id)
-                ->whereBetween('created_at', [$from, $to])
-                ->where('payment_status', '!=', 'cancelled')
-                ->sum('total_amount');
+            // Mêmes calculs que /reports/financial pour garantir la cohérence
+            $sav = $financial->getSavImpact($from, $to, $shop->id);
+            $revenue = $financial->getRevenue(
+                $from, $to, $shop->id,
+                $sav['savExchangeGains'], $sav['savRefunds'], $sav['savExchangeLosses']
+            );
+            $expensesData = $financial->getExpenses($from, $to, $shop->id);
+            $margin = $financial->getMargin(
+                $from, $to, $shop->id,
+                $revenue['salesRevenue'], $revenue['repairsRevenue'],
+                $sav['savTotalImpact'], $expensesData['totalExpenses']
+            );
 
-            $salesCount = Sale::where('shop_id', $shop->id)
-                ->whereBetween('created_at', [$from, $to])
-                ->where('payment_status', '!=', 'cancelled')
-                ->count();
-
-            // ── Réparations livrées — labor_cost = main d'œuvre totale (cohérent avec FinancialReportService)
-            $repairRevenue = Repair::where('shop_id', $shop->id)
-                ->where('status', Repair::STATUS_DELIVERED)
-                ->whereBetween('delivered_at', [$from, $to])
-                ->sum('labor_cost');
-
-            $repairCount = Repair::where('shop_id', $shop->id)
-                ->where('status', Repair::STATUS_DELIVERED)
-                ->whereBetween('delivered_at', [$from, $to])
-                ->count();
-
-            // ── Dépenses approuvées sur la date effective ────────────
-            $expenses = Expense::where('shop_id', $shop->id)
-                ->approved()
-                ->whereBetween('expense_date', [$from, $to])
-                ->sum('amount');
-
-            $totalRevenue = $salesRevenue + $repairRevenue;
-            $profit       = $totalRevenue - $expenses;
-
-            $period  = $from->format('d/m') . ' – ' . $to->format('d/m/Y');
+            $period  = \Carbon\Carbon::parse($from)->format('d/m') . ' – ' . \Carbon\Carbon::parse($to)->format('d/m/Y');
             $title   = "[{$shop->name}] Rapport semaine du {$period}";
             $message = implode(' | ', [
-                "CA: {$fmt($totalRevenue)} F",
-                "Ventes: {$fmt($salesRevenue)} F ({$salesCount})",
-                "Répar.: {$fmt($repairRevenue)} F ({$repairCount})",
-                "Dépenses: {$fmt($expenses)} F",
-                "Bénéfice: {$fmt($profit)} F",
+                "CA: {$fmt($revenue['totalRevenue'])} F",
+                "Ventes: {$fmt($revenue['salesRevenue'])} F",
+                "Répar.: {$fmt($revenue['repairsRevenue'])} F",
+                "Dépenses: {$fmt($expensesData['totalExpenses'])} F",
+                "Bénéfice net: {$fmt($margin['finalNetProfit'])} F",
             ]);
 
             foreach ($shopAdmins as $admin) {

@@ -122,9 +122,32 @@ class CashRegister extends Model
             ->sum('amount');
     }
 
+    public function getCashExpenseAttribute(): float
+    {
+        if ($this->relationLoaded('transactions')) {
+            return (float) $this->transactions
+                ->where('type', 'expense')
+                ->where('payment_method', 'cash')
+                ->sum('amount');
+        }
+        return (float) $this->transactions()
+            ->where('type', 'expense')
+            ->where('payment_method', 'cash')
+            ->sum('amount');
+    }
+
     public function getCalculatedBalanceAttribute(): float
     {
         return (float) $this->opening_balance + $this->total_income - $this->total_expense;
+    }
+
+    /**
+     * Solde théorique en espèces uniquement : c'est lui qu'on compare au comptage
+     * physique du tiroir à la clôture (le mobile money et la carte ne s'y trouvent pas).
+     */
+    public function getCashCalculatedBalanceAttribute(): float
+    {
+        return (float) $this->opening_balance + $this->cash_income - $this->cash_expense;
     }
 
     // Scopes
@@ -207,7 +230,8 @@ class CashRegister extends Model
 
     public function close(float $closingBalance, ?string $notes = null): void
     {
-        $expectedBalance = $this->calculated_balance;
+        // Le comptage de clôture est physique : l'écart se mesure sur les espèces
+        $expectedBalance = $this->cash_calculated_balance;
         $difference = $closingBalance - $expectedBalance;
 
         $this->update([

@@ -49,6 +49,13 @@ final class ResellerPaymentService
 
         $totalPayment = $cashAmount + $returnAmount;
 
+        if ($totalPayment > (float) $reseller->current_debt + 0.01) {
+            throw new \DomainException(
+                'Le paiement (' . number_format($totalPayment, 0, ',', ' ') . ' FCFA) dépasse la dette du revendeur ('
+                . number_format((float) $reseller->current_debt, 0, ',', ' ') . ' FCFA).'
+            );
+        }
+
         return DB::transaction(function () use (
             $reseller, $validated, $paymentMethod, $cashRegister,
             $userId, $shopId, $cashAmount, $returns, $returnAmount, $totalPayment
@@ -178,12 +185,16 @@ final class ResellerPaymentService
                     ]);
                 }
             } else {
-                // FIFO inverse : dé-distribuer depuis les factures les plus récentes
+                // FIFO inverse : dé-distribuer depuis les factures les plus récentes,
+                // mais uniquement parmi celles antérieures au paiement — la distribution
+                // n'a pas pu toucher des ventes créées après lui. Sans ce filtre, on
+                // retirerait des acomptes versés sur des ventes postérieures.
                 $remaining = $amountToReverse;
                 $sales = Sale::withoutGlobalScope('shop')
                     ->where('reseller_id', $reseller->id)
                     ->where('payment_status', '!=', 'cancelled')
                     ->where('amount_paid', '>', 0)
+                    ->where('created_at', '<=', $payment->created_at)
                     ->orderBy('created_at', 'desc')
                     ->get();
 
@@ -250,6 +261,13 @@ final class ResellerPaymentService
         int $userId,
         ?int $shopId = null,
     ): ResellerPayment {
+        if ($cashAmount > (float) $sale->amount_due + 0.01) {
+            throw new \DomainException(
+                'Le paiement (' . number_format($cashAmount, 0, ',', ' ') . ' FCFA) dépasse le restant dû de la facture ('
+                . number_format((float) $sale->amount_due, 0, ',', ' ') . ' FCFA).'
+            );
+        }
+
         return DB::transaction(function () use (
             $reseller, $sale, $cashAmount, $paymentMethod, $cashRegister, $userId, $shopId
         ): ResellerPayment {

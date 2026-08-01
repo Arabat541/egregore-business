@@ -49,8 +49,10 @@ final class DashboardService
 
         // Bénéfice net du jour (calcul rapide sur les stats déjà chargées)
         $stats['today_profit'] = $stats['today_sales_amount']
+            + $stats['_today_repair_parts']
             + $stats['_today_repair_admin_share']
-            - ($stats['_today_purchase_cost'] + $stats['today_expenses'] + $stats['_today_sav_cost']);
+            - ($stats['_today_purchase_cost'] + $stats['_today_repair_parts_cost']
+                + $stats['today_expenses'] + $stats['_today_sav_cost']);
 
         // Bénéfice net du mois = même calcul que /reports/financial pour cohérence
         $startOfMonth = now()->startOfMonth()->format('Y-m-d');
@@ -85,7 +87,7 @@ final class DashboardService
             '_today_purchase_cost', '_month_purchase_cost',
             '_today_sav_cost', '_month_sav_cost',
             '_today_repair_admin_share', '_month_repair_admin_share_calc',
-            '_today_repair_parts',
+            '_today_repair_parts', '_today_repair_parts_cost',
         ] as $key) {
             unset($stats[$key]);
         }
@@ -114,13 +116,17 @@ final class DashboardService
     /** @return array<string,mixed> */
     public function getSalesStats(?int $shopId): array
     {
+        // is_repair_parts = false partout : le CA « pièces » vient de repairs.parts_cost
+        // (même convention que FinancialReportService / SalesReportService).
         $todayStats = Sale::today()->when($shopId, fn($q) => $q->where('shop_id', $shopId))
             ->where('payment_status', '!=', 'cancelled')
+            ->where('is_repair_parts', false)
             ->selectRaw('COUNT(*) as count, SUM(total_amount) as total')
             ->first();
 
         $monthStats = Sale::thisMonth()->when($shopId, fn($q) => $q->where('shop_id', $shopId))
             ->where('payment_status', '!=', 'cancelled')
+            ->where('is_repair_parts', false)
             ->selectRaw('COUNT(*) as count, SUM(total_amount) as total')
             ->first();
 
@@ -129,6 +135,7 @@ final class DashboardService
             ->whereDate('sales.created_at', today())
             ->whereNull('sales.deleted_at')
             ->where('sales.payment_status', '!=', 'cancelled')
+            ->where('sales.is_repair_parts', false)
             ->when($shopId, fn($q) => $q->where('sales.shop_id', $shopId))
             ->sum(DB::raw('sale_items.quantity * products.purchase_price'));
 
@@ -138,6 +145,7 @@ final class DashboardService
             ->whereYear('sales.created_at', now()->year)
             ->whereNull('sales.deleted_at')
             ->where('sales.payment_status', '!=', 'cancelled')
+            ->where('sales.is_repair_parts', false)
             ->when($shopId, fn($q) => $q->where('sales.shop_id', $shopId))
             ->sum(DB::raw('sale_items.quantity * products.purchase_price'));
 
@@ -187,9 +195,11 @@ final class DashboardService
         $techSharePercent  = (int) Setting::get('technician_labor_share', 50, $shopId);
         $adminSharePercent = 100 - $techSharePercent;
 
+        // delivered_at pour le mois comme pour le jour : repaired_at est null pour
+        // les appareils livrés sans passer par « réparé » (ex. non réparable).
         $monthDeliveredRepairs = Repair::where('status', Repair::STATUS_DELIVERED)
-            ->whereMonth('repaired_at', now()->month)
-            ->whereYear('repaired_at', now()->year)
+            ->whereMonth('delivered_at', now()->month)
+            ->whereYear('delivered_at', now()->year)
             ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
             ->get();
 
@@ -203,6 +213,14 @@ final class DashboardService
 
         $todayRepairLaborTotal = (float) $todayDeliveredRepairs->sum('labor_cost');
         $todayRepairPartsTotal = (float) $todayDeliveredRepairs->sum('parts_cost');
+
+        // Coût d'achat des pièces consommées par les réparations livrées aujourd'hui
+        // (même base que _today_repair_parts, pour le bénéfice du jour)
+        $todayRepairPartsCost = (float) \App\Models\RepairPart::whereIn(
+                'repair_id', $todayDeliveredRepairs->pluck('id')
+            )
+            ->join('products', 'repair_parts.product_id', '=', 'products.id')
+            ->sum(DB::raw('repair_parts.quantity * products.purchase_price'));
 
         $monthSavRepairDeductions = (float) SavReplacedPart::where('ca_deducted', true)
             ->whereMonth('deducted_at', now()->month)
@@ -225,6 +243,7 @@ final class DashboardService
             '_today_repair_admin_share'      => $todayRepairLaborTotal * $adminSharePercent / 100,
             '_month_repair_admin_share_calc' => $monthRepairLaborTotal * $adminSharePercent / 100,
             '_today_repair_parts'            => $todayRepairPartsTotal,
+            '_today_repair_parts_cost'       => $todayRepairPartsCost,
         ];
     }
 

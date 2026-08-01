@@ -143,6 +143,11 @@ class SaleController extends Controller
             if (abs((float) $item['unit_price'] - (float) $correctPrice) > 0.01) {
                 return back()->with('error', "⚠️ SÉCURITÉ: Le prix du produit {$product->name} ne peut pas être modifié! Prix attendu: {$correctPrice} FCFA.");
             }
+
+            $lineTotal = (float) $item['unit_price'] * (int) $item['quantity'];
+            if ((float) ($item['discount'] ?? 0) > $lineTotal) {
+                return back()->with('error', "La remise sur {$product->name} dépasse le montant de la ligne (" . number_format($lineTotal, 0, ',', ' ') . " FCFA).");
+            }
         }
 
         $subtotal       = collect($validated['items'])->sum(fn($i) => ($i['unit_price'] * $i['quantity']) - ($i['discount'] ?? 0));

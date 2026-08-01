@@ -286,7 +286,7 @@ class RepairController extends Controller
             $this->repairService->deliver($repair, $paidAmount, $paymentMethod, $cashRegister);
 
             $successMsg = $originalStatus === Repair::STATUS_UNREPAIRABLE
-                ? "Appareil #{$repair->repair_number} rendu au client. Acompte remboursé si applicable."
+                ? "Appareil #{$repair->repair_number} rendu au client. Pensez à rembourser l'acompte via une sortie de caisse si nécessaire."
                 : 'Réparation livrée au client avec succès !';
 
             return redirect()->route('cashier.repairs.ticket', ['repair' => $repair])

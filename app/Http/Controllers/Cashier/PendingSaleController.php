@@ -96,6 +96,11 @@ class PendingSaleController extends Controller
             return back()->with('error', "Stock insuffisant pour {$product->name}. Disponible: {$product->quantity_in_stock}");
         }
 
+        $lineTotal = (float) $validated['unit_price'] * (int) $validated['quantity'];
+        if ((float) ($validated['discount'] ?? 0) > $lineTotal) {
+            return back()->with('error', "La remise dépasse le montant de la ligne (" . number_format($lineTotal, 0, ',', ' ') . " FCFA).");
+        }
+
         $minimumPrice = (float) ($product->wholesale_price ?? $product->semi_wholesale_price ?? $product->normal_price);
         if ((float) $validated['unit_price'] < $minimumPrice) {
             return back()->with('error',
@@ -133,11 +138,16 @@ class PendingSaleController extends Controller
             return back()->with('error', "Stock insuffisant pour {$product->name}. Disponible: {$product->quantity_in_stock}");
         }
 
-        $discount = (float) ($validated['discount'] ?? $item->discount);
+        $discount  = (float) ($validated['discount'] ?? $item->discount);
+        $lineTotal = (float) $item->unit_price * (int) $validated['quantity'];
+        if ($discount > $lineTotal) {
+            return back()->with('error', "La remise dépasse le montant de la ligne (" . number_format($lineTotal, 0, ',', ' ') . " FCFA).");
+        }
+
         $item->update([
             'quantity'    => $validated['quantity'],
             'discount'    => $discount,
-            'total_price' => ($item->unit_price * (int) $validated['quantity']) - $discount,
+            'total_price' => $lineTotal - $discount,
         ]);
 
         return back()->with('success', 'Article mis à jour');

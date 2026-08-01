@@ -18,8 +18,11 @@ final class CashierDashboardService
      */
     public function getStats(User $user): array
     {
+        // Hors ventes de pièces de réparation : leur CA vient de repairs.parts_cost
         $todaySales = Sale::where('user_id', $user->id)->today()
-            ->where('payment_status', '!=', 'cancelled')->get();
+            ->where('payment_status', '!=', 'cancelled')
+            ->where('is_repair_parts', false)
+            ->get();
 
         $stats = [
             'today_sales_count'          => $todaySales->count(),

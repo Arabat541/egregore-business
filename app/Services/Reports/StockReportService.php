@@ -90,7 +90,7 @@ final class StockReportService
     {
         return $this->baseQuery($shopId, $categoryId)
             ->where('quantity_in_stock', '>', 0)
-            ->selectRaw('*, (normal_price - purchase_price) as profit_margin, ((normal_price - purchase_price) / purchase_price * 100) as profit_percentage')
+            ->selectRaw('*, (normal_price - purchase_price) as profit_margin, ((normal_price - purchase_price) / NULLIF(purchase_price, 0) * 100) as profit_percentage')
             ->orderByDesc('profit_margin')
             ->limit($limit)
             ->get();

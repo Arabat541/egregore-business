@@ -44,11 +44,16 @@ final class PendingSaleService
                     throw new \DomainException("Stock insuffisant pour {$product->name}. Disponible: {$product->quantity_in_stock}");
                 }
 
+                $unitPrice = (float) $validated['unit_price'];
+                $lineTotal = $unitPrice * $newQuantity;
+                // La remise cumulée ne peut pas rendre la ligne négative
+                $discount  = min($lineTotal, (float) ($validated['discount'] ?? 0) + (float) $existingItem->discount);
+
                 $existingItem->update([
                     'quantity'    => $newQuantity,
-                    'unit_price'  => (float) $validated['unit_price'],
-                    'discount'    => ($validated['discount'] ?? 0) + $existingItem->discount,
-                    'total_price' => ((float) $validated['unit_price'] * $newQuantity) - (($validated['discount'] ?? 0) + $existingItem->discount),
+                    'unit_price'  => $unitPrice,
+                    'discount'    => $discount,
+                    'total_price' => $lineTotal - $discount,
                 ]);
 
                 return $existingItem->fresh();
@@ -88,10 +93,11 @@ final class PendingSaleService
                 }
             }
 
-            $grossSubtotal  = $pendingSale->items->sum(fn($i) => $i->unit_price * $i->quantity);
-            $lineDiscounts  = (float) $pendingSale->items->sum('discount');
-            $totalDiscounts = $lineDiscounts + $globalDiscount;
-            $totalAmount    = max(0.0, (float) $pendingSale->total_amount - $globalDiscount);
+            // Même sémantique que SaleService::create() : subtotal net des remises
+            // ligne, discount_amount = remise globale uniquement. Sinon les rapports
+            // (sum(discount_amount) + sum(items.discount)) doublent les remises ligne.
+            $netSubtotal = (float) $pendingSale->items->sum('total_price');
+            $totalAmount = max(0.0, $netSubtotal - $globalDiscount);
 
             $amountPaid    = min($amountGiven, $totalAmount);
             $amountDue     = max(0.0, $totalAmount - $amountGiven);
@@ -110,8 +116,8 @@ final class PendingSaleService
                 'user_id'         => $user->id,
                 'reseller_id'     => $reseller?->id,
                 'client_type'     => 'reseller',
-                'subtotal'        => $grossSubtotal,
-                'discount_amount' => $totalDiscounts,
+                'subtotal'        => $netSubtotal,
+                'discount_amount' => $globalDiscount,
                 'tax_amount'      => 0,
                 'total_amount'    => $totalAmount,
                 'amount_paid'     => $amountPaid,

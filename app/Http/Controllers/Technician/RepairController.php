@@ -258,6 +258,9 @@ class RepairController extends Controller
         $repair->update([
             'status' => Repair::STATUS_REPAIRED,
             'final_cost' => $validated['final_cost'],
+            // La main d'œuvre absorbe l'écart final_cost − pièces pour que le CA
+            // rapporté (labor_cost + parts_cost) reste égal au montant facturé.
+            'labor_cost' => max(0, (float) $validated['final_cost'] - (float) ($repair->parts_cost ?? 0)),
             'repair_notes' => $validated['repair_notes'] ?? $repair->repair_notes,
             'repaired_at' => now(),
         ]);

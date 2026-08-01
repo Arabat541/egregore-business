@@ -401,9 +401,13 @@
                                 <td><strong>+ Revenus Réparations</strong></td>
                                 <td class="text-end text-success">+ {{ number_format($repairsRevenue, 0, ',', ' ') }} F</td>
                             </tr>
+                            <tr>
+                                <td class="ps-4 text-muted">- Commission technicien</td>
+                                <td class="text-end text-danger">- {{ number_format($technicianCommission, 0, ',', ' ') }} F</td>
+                            </tr>
                             <tr class="border-bottom">
                                 <td><strong>= Sous-total avant S.A.V</strong></td>
-                                <td class="text-end fw-bold">{{ number_format($grossProfit + $repairsRevenue, 0, ',', ' ') }} F</td>
+                                <td class="text-end fw-bold">{{ number_format($grossProfit + $repairsRevenue - $technicianCommission, 0, ',', ' ') }} F</td>
                             </tr>
                             <tr style="background-color: rgba(111, 66, 193, 0.1);">
                                 <td>

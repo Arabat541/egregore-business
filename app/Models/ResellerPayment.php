@@ -95,6 +95,8 @@ class ResellerPayment extends Model
             'cash' => 'Espèces',
             'mobile_money' => 'Mobile Money',
             'card' => 'Carte',
+            'product_return' => 'Retour produits',
+            'loyalty_bonus' => 'Bonus fidélité',
             default => 'Autre',
         };
     }

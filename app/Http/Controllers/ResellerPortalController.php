@@ -87,11 +87,9 @@ class ResellerPortalController extends Controller
             'payments'       => $payments,
             'summary'        => $summary,
         ] = $this->loyaltyService->buildStatement($reseller, $startDate, $endDate);
-
-        // Recalculer total_payments depuis les vrais ResellerPayments actifs de la période
-        $activePaymentsAmount = (float) $payments->filter(fn($p) => !$p->cancelled_at)->sum('amount');
-        $summary['total_payments'] = $activePaymentsAmount;
-        $summary['balance'] = max(0.0, $summary['total_purchases'] - $activePaymentsAmount);
+        // Le solde vient de buildStatement (basé sur sales.amount_paid) : il inclut
+        // les acomptes versés à la vente, contrairement à la somme des seuls
+        // ResellerPayments qui surévaluerait la dette affichée au revendeur.
 
         // Ventes à crédit non soldées
         $unpaidSales = Sale::withoutGlobalScope('shop')
