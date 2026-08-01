@@ -67,6 +67,7 @@ class CashTransaction extends Model
             self::CATEGORY_EXPENSE => 'Dépense',
             self::CATEGORY_ADJUSTMENT => 'Ajustement',
             self::CATEGORY_SAV_REFUND => 'Remboursement SAV',
+            self::CATEGORY_REPAIR_REFUND => 'Remboursement réparation',
             default => 'Autre',
         };
     }

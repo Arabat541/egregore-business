@@ -145,6 +145,12 @@
                     <span class="badge bg-info ms-1">{{ $stats['total_sav'] }}</span>
                 </button>
             </li>
+            <li class="nav-item">
+                <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabPayments">
+                    <i class="bi bi-cash-coin"></i> Paiements
+                    <span class="badge bg-success ms-1">{{ $payments->count() }}</span>
+                </button>
+            </li>
         </ul>
 
         <div class="tab-content">
@@ -286,6 +292,70 @@
                             <tr><td colspan="6" class="text-center text-muted py-3">Aucun ticket SAV</td></tr>
                             @endforelse
                         </tbody>
+                    </table>
+                </div>
+            </div>
+
+            {{-- Onglet Paiements --}}
+            <div class="tab-pane fade" id="tabPayments">
+                @if($payments->isNotEmpty())
+                <div class="alert alert-light border d-flex justify-content-between align-items-center mb-3">
+                    <span><i class="bi bi-info-circle me-1"></i>Total net encaissé auprès de ce client</span>
+                    <strong class="fs-5 {{ $stats['total_received'] < 0 ? 'text-danger' : 'text-success' }}">
+                        {{ number_format($stats['total_received'], 0, ',', ' ') }} F
+                    </strong>
+                </div>
+                @endif
+                <div class="table-responsive">
+                    <table class="table table-hover table-sm">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Date</th>
+                                <th>Type</th>
+                                <th>Référence</th>
+                                <th>Description</th>
+                                <th>Mode</th>
+                                <th class="text-end">Montant</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($payments as $payment)
+                            <tr>
+                                <td class="text-nowrap">{{ \Carbon\Carbon::parse($payment['date'])->format('d/m/Y H:i') }}</td>
+                                <td>
+                                    @if($payment['direction'] === 'expense')
+                                        <span class="badge bg-danger">Remboursement</span>
+                                    @else
+                                        <span class="badge bg-light text-dark border">{{ $payment['category_label'] }}</span>
+                                    @endif
+                                </td>
+                                <td>
+                                    @if($payment['reference'])
+                                        <code>{{ $payment['reference'] }}</code>
+                                    @else
+                                        <span class="text-muted">—</span>
+                                    @endif
+                                </td>
+                                <td class="text-muted small">{{ $payment['description'] ?? '—' }}</td>
+                                <td class="small">{{ $payment['payment_method_label'] }}</td>
+                                <td class="text-end fw-semibold {{ $payment['direction'] === 'expense' ? 'text-danger' : 'text-success' }}">
+                                    {{ $payment['direction'] === 'expense' ? '-' : '+' }}{{ number_format($payment['amount'], 0, ',', ' ') }} F
+                                </td>
+                            </tr>
+                            @empty
+                            <tr><td colspan="6" class="text-center text-muted py-3">Aucun paiement enregistré</td></tr>
+                            @endforelse
+                        </tbody>
+                        @if($payments->isNotEmpty())
+                        <tfoot class="table-light fw-bold">
+                            <tr>
+                                <td colspan="5" class="text-end">Net encaissé</td>
+                                <td class="text-end {{ $stats['total_received'] < 0 ? 'text-danger' : 'text-success' }}">
+                                    {{ number_format($stats['total_received'], 0, ',', ' ') }} F
+                                </td>
+                            </tr>
+                        </tfoot>
+                        @endif
                     </table>
                 </div>
             </div>

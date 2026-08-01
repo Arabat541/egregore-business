@@ -96,6 +96,11 @@ class SavTicket extends Model
         return $this->belongsTo(Product::class);
     }
 
+    public function cashTransactions()
+    {
+        return $this->morphMany(CashTransaction::class, 'transactionable');
+    }
+
     public function creator()
     {
         return $this->belongsTo(User::class, 'created_by');

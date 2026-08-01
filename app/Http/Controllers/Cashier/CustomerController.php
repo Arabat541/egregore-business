@@ -6,9 +6,13 @@ namespace App\Http\Controllers\Cashier;
 
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
+use App\Models\CashTransaction;
 use App\Models\Customer;
+use App\Models\Repair;
+use App\Models\Sale;
 use App\Models\SavTicket;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 
 /**
  * Gestion des clients particuliers - Caissière
@@ -87,6 +91,11 @@ class CustomerController extends Controller
             ->latest()
             ->get();
 
+        // Historique des paiements réels (ventes, acomptes/soldes réparation, remboursements SAV)
+        $payments = $this->buildPaymentHistory($customer, $savTickets);
+        $totalReceived = $payments->where('direction', 'income')->sum('amount')
+            - $payments->where('direction', 'expense')->sum('amount');
+
         // Statistiques agrégées
         $stats = [
             'total_sales'          => $customer->sales->count(),
@@ -97,9 +106,52 @@ class CustomerController extends Controller
             'open_sav'             => $savTickets->whereNotIn('status', ['resolved', 'closed'])->count(),
             'last_visit'           => $customer->sales->max('created_at') ?? $customer->repairs->max('created_at'),
             'credit_outstanding'   => $customer->sales->where('payment_status', 'credit')->sum(fn($s) => $s->total_amount - $s->amount_paid),
+            'total_received'       => $totalReceived,
         ];
 
-        return view('cashier.customers.show', compact('customer', 'savTickets', 'stats'));
+        return view('cashier.customers.show', compact('customer', 'savTickets', 'stats', 'payments'));
+    }
+
+    /**
+     * Construit l'historique réel des paiements du client à partir des transactions
+     * de caisse liées à ses ventes, réparations (acomptes + soldes) et tickets SAV
+     * (remboursements) — plus fiable que de re-dériver depuis les montants des ventes,
+     * car un même dossier de réparation peut générer plusieurs encaissements distincts.
+     */
+    private function buildPaymentHistory(Customer $customer, Collection $savTickets): Collection
+    {
+        $saleIds      = $customer->sales->pluck('id');
+        $repairIds    = $customer->repairs->pluck('id');
+        $savTicketIds = $savTickets->pluck('id');
+
+        return CashTransaction::with(['transactionable', 'cashRegister.user', 'cashRegister.shop'])
+            ->where(function ($q) use ($saleIds, $repairIds, $savTicketIds) {
+                $q->where(fn($sq) => $sq->where('transactionable_type', Sale::class)->whereIn('transactionable_id', $saleIds))
+                  ->orWhere(fn($sq) => $sq->where('transactionable_type', Repair::class)->whereIn('transactionable_id', $repairIds))
+                  ->orWhere(fn($sq) => $sq->where('transactionable_type', SavTicket::class)->whereIn('transactionable_id', $savTicketIds));
+            })
+            ->orderByDesc('created_at')
+            ->get()
+            ->map(function (CashTransaction $tx) {
+                $reference = match (true) {
+                    $tx->transactionable instanceof Sale      => $tx->transactionable->invoice_number,
+                    $tx->transactionable instanceof Repair    => $tx->transactionable->repair_number,
+                    $tx->transactionable instanceof SavTicket => $tx->transactionable->ticket_number,
+                    default => null,
+                };
+
+                return [
+                    'date'                 => $tx->created_at,
+                    'category_label'       => $tx->category_label,
+                    'reference'            => $reference,
+                    'description'          => $tx->description,
+                    'amount'               => (float) $tx->amount,
+                    'direction'            => $tx->type, // income|expense
+                    'payment_method_label' => $tx->payment_method_label,
+                    'cashier'              => $tx->cashRegister?->user?->name,
+                    'shop'                 => $tx->cashRegister?->shop?->name,
+                ];
+            });
     }
 
     public function edit(Customer $customer)
