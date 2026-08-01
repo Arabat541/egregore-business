@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Cashier;
 
+use App\Exceptions\HasHttpStatus;
 use App\Http\Controllers\Controller;
 use App\Models\CashRegister;
 use App\Models\Customer;
@@ -126,53 +127,6 @@ class SaleController extends Controller
             return back()->with('error', 'Aucune caisse ouverte.');
         }
 
-        $productIds = array_column($validated['items'], 'product_id');
-        $products   = Product::whereIn('id', $productIds)->get()->keyBy('id');
-
-        foreach ($validated['items'] as $item) {
-            $product = $products->get($item['product_id']);
-            if (!$product->hasStock((int) $item['quantity'])) {
-                return back()->with('error', "Stock insuffisant pour {$product->name}. Disponible: {$product->quantity_in_stock}");
-            }
-
-            if ($validated['client_type'] === 'reseller' && !$product->reseller_price) {
-                return back()->with('error', "⚠️ Le produit '{$product->name}' n'a pas de prix réparateur défini. Veuillez contacter l'administrateur pour définir ce prix avant de vendre à un réparateur.");
-            }
-
-            $correctPrice = $this->saleService->calculateCorrectPrice($product, (int) $item['quantity'], $validated['client_type']);
-            if (abs((float) $item['unit_price'] - (float) $correctPrice) > 0.01) {
-                return back()->with('error', "⚠️ SÉCURITÉ: Le prix du produit {$product->name} ne peut pas être modifié! Prix attendu: {$correctPrice} FCFA.");
-            }
-
-            $lineTotal = (float) $item['unit_price'] * (int) $item['quantity'];
-            if ((float) ($item['discount'] ?? 0) > $lineTotal) {
-                return back()->with('error', "La remise sur {$product->name} dépasse le montant de la ligne (" . number_format($lineTotal, 0, ',', ' ') . " FCFA).");
-            }
-        }
-
-        $subtotal       = collect($validated['items'])->sum(fn($i) => ($i['unit_price'] * $i['quantity']) - ($i['discount'] ?? 0));
-        $discountAmount = (float) ($validated['discount_amount'] ?? 0);
-
-        if ($discountAmount >= $subtotal) {
-            return back()->with('error', 'La remise globale ne peut pas être supérieure ou égale au montant total des articles.');
-        }
-
-        $total = $subtotal - $discountAmount;
-        $amountDue      = $total - $validated['paid_amount'];
-
-        $reseller = null;
-        if ($validated['client_type'] === 'reseller') {
-            $reseller = Reseller::find($validated['reseller_id']);
-        }
-
-        if ($reseller && $amountDue > 0 && !$reseller->canPurchaseOnCredit($amountDue)) {
-            return back()->with('error', "Crédit insuffisant pour ce revendeur. Disponible: {$reseller->available_credit} FCFA");
-        }
-
-        if (in_array($validated['client_type'], ['customer', 'walk-in']) && $validated['paid_amount'] < $total) {
-            return back()->with('error', 'Les clients particuliers doivent payer comptant.');
-        }
-
         try {
             $sale = $this->saleService->create($validated, auth()->user(), $cashRegister);
 
@@ -180,6 +134,8 @@ class SaleController extends Controller
 
             return redirect()->route('cashier.sales.receipt', ['sale' => $sale, 'auto' => 1]);
 
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->with('error', $this->handleException($e, 'sale.store'));
         }
@@ -275,8 +231,8 @@ class SaleController extends Controller
             return redirect()->route('cashier.sales.show', $sale)
                 ->with('success', "Vente #{$sale->invoice_number} annulée. Stock et caisse restaurés.");
 
-        } catch (\LogicException $e) {
-            return back()->with('error', $e->getMessage());
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Throwable $e) {
             return back()->with('error', $this->handleException($e, 'sale.cancel'));
         }
@@ -348,8 +304,8 @@ class SaleController extends Controller
             return redirect()->route('cashier.sales.show', $sale)
                 ->with('success', "Vente #{$sale->invoice_number} modifiée avec succès.");
 
-        } catch (\DomainException|\LogicException $e) {
-            return back()->with('error', $e->getMessage());
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->with('error', $this->handleException($e, 'sale.update'));
         }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Cashier;
 
+use App\Exceptions\HasHttpStatus;
 use App\Http\Controllers\Controller;
 use App\Models\CashRegister;
 use App\Models\PaymentMethod;
@@ -90,33 +91,14 @@ class PendingSaleController extends Controller
             'discount'    => 'nullable|numeric|min:0',
         ]);
 
-        $product = Product::findOrFail($validated['product_id']);
-
-        if (!$product->hasStock((int) $validated['quantity'])) {
-            return back()->with('error', "Stock insuffisant pour {$product->name}. Disponible: {$product->quantity_in_stock}");
-        }
-
-        $lineTotal = (float) $validated['unit_price'] * (int) $validated['quantity'];
-        if ((float) ($validated['discount'] ?? 0) > $lineTotal) {
-            return back()->with('error', "La remise dépasse le montant de la ligne (" . number_format($lineTotal, 0, ',', ' ') . " FCFA).");
-        }
-
-        $minimumPrice = (float) ($product->wholesale_price ?? $product->semi_wholesale_price ?? $product->normal_price);
-        if ((float) $validated['unit_price'] < $minimumPrice) {
-            return back()->with('error',
-                "Le prix de vente de {$product->name} (" . number_format((float) $validated['unit_price'], 0, ',', ' ') . ' FCFA) '
-                . 'est inférieur au prix minimum (' . number_format($minimumPrice, 0, ',', ' ') . ' FCFA).'
-            );
-        }
-
         try {
-            $this->pendingSaleService->addItem($validated, auth()->user());
+            $item = $this->pendingSaleService->addItem($validated, auth()->user());
 
             return redirect()->route('cashier.pending-sales.create', ['reseller_id' => $validated['reseller_id']])
-                ->with('success', "{$product->name} ajouté à la vente en attente");
+                ->with('success', "{$item->product->name} ajouté à la vente en attente");
 
-        } catch (\DomainException $e) {
-            return back()->with('error', $e->getMessage());
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->with('error', $this->handleException($e, 'Erreur'));
         }
@@ -132,23 +114,7 @@ class PendingSaleController extends Controller
             'discount' => 'nullable|numeric|min:0',
         ]);
 
-        $product = $item->product;
-
-        if (!$product->hasStock((int) $validated['quantity'])) {
-            return back()->with('error', "Stock insuffisant pour {$product->name}. Disponible: {$product->quantity_in_stock}");
-        }
-
-        $discount  = (float) ($validated['discount'] ?? $item->discount);
-        $lineTotal = (float) $item->unit_price * (int) $validated['quantity'];
-        if ($discount > $lineTotal) {
-            return back()->with('error', "La remise dépasse le montant de la ligne (" . number_format($lineTotal, 0, ',', ' ') . " FCFA).");
-        }
-
-        $item->update([
-            'quantity'    => $validated['quantity'],
-            'discount'    => $discount,
-            'total_price' => $lineTotal - $discount,
-        ]);
+        $this->pendingSaleService->updateItem($item, $validated);
 
         return back()->with('success', 'Article mis à jour');
     }
@@ -183,14 +149,6 @@ class PendingSaleController extends Controller
      */
     public function validate(Request $request, PendingSale $pendingSale)
     {
-        if (!$pendingSale->isPending()) {
-            return back()->with('error', 'Cette vente a déjà été validée ou annulée.');
-        }
-
-        if ($pendingSale->items->isEmpty()) {
-            return back()->with('error', 'Impossible de valider une vente sans articles.');
-        }
-
         $validated = $request->validate([
             'payment_method_id' => 'required|exists:payment_methods,id',
             'amount_given'      => 'required|numeric|min:0',
@@ -220,8 +178,8 @@ class PendingSaleController extends Controller
             return redirect()->route('cashier.sales.receipt', ['sale' => $sale, 'auto' => 1])
                 ->with('success', 'Vente validée avec succès');
 
-        } catch (\DomainException $e) {
-            return back()->with('error', $e->getMessage());
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->with('error', $this->handleException($e, 'Erreur'));
         }
@@ -232,11 +190,7 @@ class PendingSaleController extends Controller
      */
     public function cancel(PendingSale $pendingSale)
     {
-        if (!$pendingSale->isPending()) {
-            return back()->with('error', 'Cette vente a déjà été validée ou annulée.');
-        }
-
-        $pendingSale->update(['status' => 'cancelled']);
+        $this->pendingSaleService->cancel($pendingSale);
 
         return redirect()->route('cashier.pending-sales.index')
             ->with('success', 'Vente en attente annulée');

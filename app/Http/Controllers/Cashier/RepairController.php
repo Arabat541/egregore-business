@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Cashier;
 
+use App\Exceptions\HasHttpStatus;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\CashRegister;
@@ -125,8 +126,8 @@ class RepairController extends Controller
                 ->with('print_amount_given', $amountGiven)
                 ->with('print_change', $change);
 
-        } catch (\DomainException $e) {
-            return back()->withInput()->with('error', $e->getMessage());
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->withInput()->with('error', $this->handleException($e, 'repair.store'));
         }

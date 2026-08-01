@@ -7,7 +7,7 @@ namespace App\Http\Controllers\Technician;
 use App\Http\Controllers\Controller;
 use App\Models\Repair;
 use App\Models\SavReplacedPart;
-use App\Models\Setting;
+use App\Services\TechnicianDashboardService;
 use Illuminate\Http\Request;
 
 /**
@@ -15,6 +15,10 @@ use Illuminate\Http\Request;
  */
 class DashboardController extends Controller
 {
+    public function __construct(
+        private readonly TechnicianDashboardService $dashboardService,
+    ) {}
+
     public function index()
     {
         $user = auth()->user();
@@ -23,7 +27,17 @@ class DashboardController extends Controller
         $myRepairs = Repair::forTechnician($user->id)
             ->pending()
             ->with('customer')
-            ->orderByRaw("FIELD(status, 'paid_pending_diagnosis', 'in_diagnosis', 'waiting_parts', 'in_repair', 'repaired', 'ready_for_pickup')")
+            // CASE plutôt que FIELD() : portable MySQL/SQLite (FIELD() n'existe
+            // pas sous SQLite, utilisé par la suite de tests).
+            ->orderByRaw("CASE status
+                WHEN 'paid_pending_diagnosis' THEN 1
+                WHEN 'in_diagnosis' THEN 2
+                WHEN 'waiting_parts' THEN 3
+                WHEN 'in_repair' THEN 4
+                WHEN 'repaired' THEN 5
+                WHEN 'ready_for_pickup' THEN 6
+                ELSE 7
+            END")
             ->get();
 
         // Réparations non assignées (disponibles)
@@ -35,29 +49,7 @@ class DashboardController extends Controller
             ->latest()
             ->get();
 
-        // Part du technicien sur la main d'œuvre (défaut 50%)
-        $techShare = (int) Setting::get('technician_labor_share', 50) / 100;
-
-        // CA brut du jour (main d'œuvre uniquement - part technicien, livré uniquement)
-        $laborDayTotal = Repair::forTechnician($user->id)
-            ->where('status', Repair::STATUS_DELIVERED)
-            ->whereDate('repaired_at', today())
-            ->sum('labor_cost');
-        $caDayBrut = $laborDayTotal * $techShare;
-        
-        // Déductions SAV du jour (pièces défectueuses remplacées)
-        $savDeductionDay = SavReplacedPart::forTechnicianToday($user->id)->sum('defective_part_cost');
-        
-        // CA brut du mois (main d'œuvre uniquement - part technicien, livré uniquement)
-        $laborMonthTotal = Repair::forTechnician($user->id)
-            ->where('status', Repair::STATUS_DELIVERED)
-            ->whereMonth('repaired_at', now()->month)
-            ->whereYear('repaired_at', now()->year)
-            ->sum('labor_cost');
-        $caMonthBrut = $laborMonthTotal * $techShare;
-        
-        // Déductions SAV du mois (pièces défectueuses remplacées)
-        $savDeductionMonth = SavReplacedPart::forTechnicianMonth($user->id)->sum('defective_part_cost');
+        $caStats = $this->dashboardService->getStats($user);
 
         // Réparations terminées et livrées (historique)
         $deliveredRepairs = Repair::forTechnician($user->id)
@@ -68,7 +60,7 @@ class DashboardController extends Controller
             ->get();
 
         // Statistiques
-        $stats = [
+        $stats = array_merge($caStats, [
             'assigned_count' => $myRepairs->count(),
             'in_diagnosis' => $myRepairs->where('status', Repair::STATUS_IN_DIAGNOSIS)->count(),
             'in_repair' => $myRepairs->where('status', Repair::STATUS_IN_REPAIR)->count(),
@@ -76,16 +68,7 @@ class DashboardController extends Controller
             'repaired_today' => Repair::forTechnician($user->id)
                 ->whereDate('repaired_at', today())
                 ->count(),
-            // CA net du jour (brut - déductions SAV)
-            'ca_day' => max(0, $caDayBrut - $savDeductionDay),
-            'ca_day_brut' => $caDayBrut,
-            'sav_deduction_day' => $savDeductionDay,
-            // CA net du mois (brut - déductions SAV)
-            'ca_month' => max(0, $caMonthBrut - $savDeductionMonth),
-            'ca_month_brut' => $caMonthBrut,
-            'sav_deduction_month' => $savDeductionMonth,
-            'tech_share_percent' => (int) Setting::get('technician_labor_share', 50),
-        ];
+        ]);
 
         // Grouper par statut pour affichage
         $repairsByStatus = $myRepairs->groupBy('status');

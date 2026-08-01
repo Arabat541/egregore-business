@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Services;
 
+use App\Exceptions\InsufficientCreditException;
+use App\Exceptions\InsufficientStockException;
 use App\Models\CashRegister;
 use App\Models\PaymentMethod;
 use App\Models\PendingSale;
@@ -71,6 +73,7 @@ final class PendingSaleServiceTest extends TestCase
         $product = Product::factory()->create([
             'shop_id'          => $this->shop->id,
             'quantity_in_stock' => 10,
+            'wholesale_price'  => 5_000,
         ]);
 
         $item = $this->service->addItem([
@@ -98,6 +101,7 @@ final class PendingSaleServiceTest extends TestCase
         $product = Product::factory()->create([
             'shop_id'           => $this->shop->id,
             'quantity_in_stock' => 20,
+            'wholesale_price'   => 5_000,
         ]);
 
         $this->service->addItem([
@@ -124,6 +128,7 @@ final class PendingSaleServiceTest extends TestCase
         $product = Product::factory()->create([
             'shop_id'           => $this->shop->id,
             'quantity_in_stock' => 5,
+            'wholesale_price'   => 1_000,
         ]);
 
         // First add: 4 — OK
@@ -135,7 +140,7 @@ final class PendingSaleServiceTest extends TestCase
         ], $this->user);
 
         // Second add: 3 more → total 7 > 5 available
-        $this->expectException(\DomainException::class);
+        $this->expectException(InsufficientStockException::class);
         $this->service->addItem([
             'reseller_id' => $this->reseller->id,
             'product_id'  => $product->id,
@@ -146,8 +151,8 @@ final class PendingSaleServiceTest extends TestCase
 
     public function test_add_item_creates_separate_items_for_different_products(): void
     {
-        $p1 = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10]);
-        $p2 = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10]);
+        $p1 = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'wholesale_price' => 1_000]);
+        $p2 = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'wholesale_price' => 2_000]);
 
         $this->service->addItem(['reseller_id' => $this->reseller->id, 'product_id' => $p1->id, 'quantity' => 2, 'unit_price' => 1_000.0], $this->user);
         $this->service->addItem(['reseller_id' => $this->reseller->id, 'product_id' => $p2->id, 'quantity' => 3, 'unit_price' => 2_000.0], $this->user);
@@ -305,7 +310,7 @@ final class PendingSaleServiceTest extends TestCase
             'total_price'     => 30_000,
         ]);
 
-        $this->expectException(\DomainException::class);
+        $this->expectException(InsufficientStockException::class);
         $this->service->validate(
             $pendingSale,
             $this->paymentMethod,
@@ -348,7 +353,7 @@ final class PendingSaleServiceTest extends TestCase
             'total_price'     => 20_000,
         ]);
 
-        $this->expectException(\DomainException::class);
+        $this->expectException(InsufficientCreditException::class);
         $this->service->validate(
             $pendingSale,
             $this->paymentMethod,

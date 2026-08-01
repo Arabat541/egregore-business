@@ -1,8 +1,10 @@
 <?php
 
+use App\Exceptions\HasHttpStatus;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -36,6 +38,24 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        //
+        // Exceptions métier (App\Exceptions\*) : attendues dans le flux normal,
+        // jamais des bugs — on ne les journalise pas comme des erreurs.
+        $exceptions->reportable(function (HasHttpStatus $e): bool {
+            return false;
+        });
+
+        // Rendu centralisé : JSON pour les requêtes API/AJAX, sinon retour au
+        // formulaire précédent avec le message flash "error" — remplace les
+        // blocs try/catch répétés dans chaque contrôleur pour ce type d'erreur.
+        $exceptions->render(function (HasHttpStatus $e, Request $request) {
+            if ($request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => $e->getMessage(),
+                ], $e->getStatusCode());
+            }
+
+            return back()->withInput()->with('error', $e->getMessage());
+        });
     })
     ->create();

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Services;
 
+use App\Exceptions\Sav\NoStockReturnToCancelException;
+use App\Exceptions\Sav\StockReturnAlreadyProcessedException;
 use App\Models\CashRegister;
 use App\Models\Product;
 use App\Models\SavTicket;
@@ -219,7 +221,7 @@ final class SavServiceTest extends TestCase
             'stock_returned'    => true,
         ]);
 
-        $this->expectException(\LogicException::class);
+        $this->expectException(StockReturnAlreadyProcessedException::class);
         $this->service->processStockReturn($ticket, [
             'products' => [],
         ], $this->user->id);
@@ -273,7 +275,7 @@ final class SavServiceTest extends TestCase
             'stock_returned'    => false,
         ]);
 
-        $this->expectException(\LogicException::class);
+        $this->expectException(NoStockReturnToCancelException::class);
         $this->service->cancelStockReturn($ticket, $this->user->id);
     }
 }

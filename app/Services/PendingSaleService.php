@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\InsufficientCreditException;
+use App\Exceptions\InsufficientStockException;
+use App\Exceptions\Sale\EmptyPendingSaleException;
+use App\Exceptions\Sale\LineDiscountExceedsAmountException;
+use App\Exceptions\Sale\PendingSaleNotEditableException;
+use App\Exceptions\Sale\PriceBelowMinimumException;
+use App\Exceptions\Sale\ReceivedAmountBelowTotalException;
 use App\Models\ActivityLog;
 use App\Models\CashRegister;
 use App\Models\CashTransaction;
@@ -27,21 +34,29 @@ final class PendingSaleService
      */
     public function addItem(array $validated, User $user): PendingSaleItem
     {
-        return DB::transaction(function () use ($validated, $user): PendingSaleItem {
+        $product = Product::findOrFail($validated['product_id']);
+
+        $this->assertValidPricing(
+            $product,
+            (float) $validated['unit_price'],
+            (int) $validated['quantity'],
+            (float) ($validated['discount'] ?? 0)
+        );
+
+        return DB::transaction(function () use ($validated, $user, $product): PendingSaleItem {
             $pendingSale = PendingSale::getOrCreateForResellerToday(
                 $validated['reseller_id'],
                 $user->id,
                 $user->shop_id
             );
 
-            $product      = Product::findOrFail($validated['product_id']);
             $existingItem = $pendingSale->items()->where('product_id', $validated['product_id'])->first();
 
             if ($existingItem) {
                 $newQuantity = $existingItem->quantity + (int) $validated['quantity'];
 
                 if (!$product->hasStock($newQuantity)) {
-                    throw new \DomainException("Stock insuffisant pour {$product->name}. Disponible: {$product->quantity_in_stock}");
+                    throw InsufficientStockException::forProduct($product->name, $product->quantity_in_stock);
                 }
 
                 $unitPrice = (float) $validated['unit_price'];
@@ -59,6 +74,12 @@ final class PendingSaleService
                 return $existingItem->fresh();
             }
 
+            // Le stock n'était vérifié que pour la fusion avec une ligne existante :
+            // une toute nouvelle ligne n'était jamais contrôlée.
+            if (!$product->hasStock((int) $validated['quantity'])) {
+                throw InsufficientStockException::forProduct($product->name, $product->quantity_in_stock);
+            }
+
             return PendingSaleItem::create([
                 'pending_sale_id' => $pendingSale->id,
                 'product_id'      => $validated['product_id'],
@@ -68,6 +89,72 @@ final class PendingSaleService
                 'total_price'     => ((float) $validated['unit_price'] * (int) $validated['quantity']) - (float) ($validated['discount'] ?? 0),
             ]);
         });
+    }
+
+    /**
+     * @throws LineDiscountExceedsAmountException|PriceBelowMinimumException
+     */
+    private function assertValidPricing(Product $product, float $unitPrice, int $quantity, float $discount): void
+    {
+        $lineTotal = $unitPrice * $quantity;
+        if ($discount > $lineTotal) {
+            throw LineDiscountExceedsAmountException::forProduct($product->name, $lineTotal);
+        }
+
+        $minimumPrice = (float) ($product->wholesale_price ?? $product->semi_wholesale_price ?? $product->normal_price);
+        if ($unitPrice < $minimumPrice) {
+            throw PriceBelowMinimumException::forProduct($product->name, $unitPrice, $minimumPrice);
+        }
+    }
+
+    /**
+     * @throws InsufficientStockException|LineDiscountExceedsAmountException
+     */
+    public function updateItem(PendingSaleItem $item, array $validated): PendingSaleItem
+    {
+        $product = $item->product;
+
+        if (!$product->hasStock((int) $validated['quantity'])) {
+            throw InsufficientStockException::forProduct($product->name, $product->quantity_in_stock);
+        }
+
+        $discount  = (float) ($validated['discount'] ?? $item->discount);
+        $lineTotal = (float) $item->unit_price * (int) $validated['quantity'];
+        if ($discount > $lineTotal) {
+            throw LineDiscountExceedsAmountException::forProduct($product->name, $lineTotal);
+        }
+
+        $item->update([
+            'quantity'    => $validated['quantity'],
+            'discount'    => $discount,
+            'total_price' => $lineTotal - $discount,
+        ]);
+
+        return $item->fresh();
+    }
+
+    /**
+     * @throws PendingSaleNotEditableException|EmptyPendingSaleException
+     */
+    public function assertCanValidate(PendingSale $pendingSale): void
+    {
+        if (!$pendingSale->isPending()) {
+            throw new PendingSaleNotEditableException();
+        }
+
+        if ($pendingSale->items->isEmpty()) {
+            throw new EmptyPendingSaleException();
+        }
+    }
+
+    /**
+     * @throws PendingSaleNotEditableException
+     */
+    public function assertCanCancel(PendingSale $pendingSale): void
+    {
+        if (!$pendingSale->isPending()) {
+            throw new PendingSaleNotEditableException();
+        }
     }
 
     /**
@@ -84,12 +171,14 @@ final class PendingSaleService
         User $user,
         float $globalDiscount = 0.0,
     ): Sale {
+        $this->assertCanValidate($pendingSale);
+
         return DB::transaction(function () use ($pendingSale, $paymentMethod, $amountGiven, $notes, $cashRegister, $user, $globalDiscount): Sale {
             $reseller = $pendingSale->reseller;
 
             foreach ($pendingSale->items as $item) {
                 if (!$item->product->hasStock($item->quantity)) {
-                    throw new \DomainException("Stock insuffisant pour {$item->product->name}. Disponible: {$item->product->quantity_in_stock}");
+                    throw InsufficientStockException::forProduct($item->product->name, $item->product->quantity_in_stock);
                 }
             }
 
@@ -105,11 +194,11 @@ final class PendingSaleService
             $paymentStatus = $isCredit ? 'credit' : 'paid';
 
             if ($reseller === null && $amountDue > 0) {
-                throw new \DomainException('Le montant reçu doit couvrir le total de la vente.');
+                throw new ReceivedAmountBelowTotalException();
             }
 
             if ($isCredit && !$reseller->canPurchaseOnCredit($amountDue)) {
-                throw new \DomainException("Crédit insuffisant pour ce revendeur. Disponible: {$reseller->available_credit} FCFA");
+                throw InsufficientCreditException::forReseller($amountDue, (float) $reseller->available_credit);
             }
 
             $sale = Sale::create([
@@ -178,5 +267,15 @@ final class PendingSaleService
 
             return $sale;
         });
+    }
+
+    /**
+     * @throws PendingSaleNotEditableException
+     */
+    public function cancel(PendingSale $pendingSale): void
+    {
+        $this->assertCanCancel($pendingSale);
+
+        $pendingSale->update(['status' => 'cancelled']);
     }
 }

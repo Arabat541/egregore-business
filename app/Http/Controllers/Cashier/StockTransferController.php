@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Cashier;
 
+use App\Exceptions\HasHttpStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Notification;
 use App\Models\Product;
@@ -207,8 +208,8 @@ class StockTransferController extends Controller
 
             return redirect()->route('cashier.stock-transfers.show', $stockTransfer)->with('success', $msg);
 
-        } catch (\LogicException $e) {
-            return back()->with('error', $e->getMessage());
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->with('error', 'Erreur lors de la confirmation : ' . $e->getMessage());
         }

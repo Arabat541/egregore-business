@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Traits\BelongsToShop;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -12,10 +11,15 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 /**
  * Modèle pour les clients particuliers
  * Paiement comptant obligatoire
+ *
+ * Pas de scope boutique (BelongsToShop) : les clients sont un répertoire
+ * partagé entre toutes les boutiques (dédup par téléphone, historique
+ * ventes/réparations consultable quelle que soit la boutique d'origine).
+ * `shop_id` n'est qu'une métadonnée informative (boutique de 1ère inscription).
  */
 class Customer extends Model
 {
-    use HasFactory, SoftDeletes, BelongsToShop;
+    use HasFactory, SoftDeletes;
 
     protected $fillable = [
         'shop_id',
@@ -33,6 +37,11 @@ class Customer extends Model
     ];
 
     // Relations
+    public function shop()
+    {
+        return $this->belongsTo(Shop::class);
+    }
+
     public function sales()
     {
         return $this->hasMany(Sale::class);

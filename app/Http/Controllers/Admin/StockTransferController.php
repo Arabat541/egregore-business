@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\HasHttpStatus;
 use App\Http\Controllers\Controller;
 use App\Models\StockTransfer;
 use App\Models\Shop;
@@ -159,8 +160,8 @@ class StockTransferController extends Controller
             return redirect()->route('admin.stock-transfers.show', $stockTransfer)
                 ->with('success', 'Transfert expédié. La boutique destination doit maintenant confirmer la réception.');
 
-        } catch (\LogicException|\DomainException $e) {
-            return back()->with('error', $e->getMessage());
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->with('error', $this->handleException($e, "Erreur lors de l'expédition"));
         }
@@ -192,8 +193,8 @@ class StockTransferController extends Controller
 
             return redirect()->route('admin.stock-transfers.show', $stockTransfer)->with('success', $msg);
 
-        } catch (\LogicException $e) {
-            return back()->with('error', $e->getMessage());
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->with('error', $this->handleException($e, 'Erreur lors de la confirmation de réception'));
         }

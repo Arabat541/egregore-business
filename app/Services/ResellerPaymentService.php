@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\Reseller\EmptyPaymentException;
+use App\Exceptions\Reseller\MissingPaymentMethodException;
+use App\Exceptions\Reseller\PaymentAlreadyCancelledException;
+use App\Exceptions\Reseller\PaymentExceedsDebtException;
+use App\Exceptions\Reseller\PaymentExceedsInvoiceException;
+use App\Exceptions\Reseller\ReturnExceedsPurchasedQuantityException;
+use App\Exceptions\Reseller\ReturnValueExceedsInvoiceException;
 use App\Models\ActivityLog;
 use App\Models\CashRegister;
 use App\Models\CashTransaction;
@@ -13,11 +20,83 @@ use App\Models\ProductReturn;
 use App\Models\Reseller;
 use App\Models\ResellerPayment;
 use App\Models\Sale;
+use App\Models\SaleItem;
 use App\Models\StockMovement;
 use Illuminate\Support\Facades\DB;
 
 final class ResellerPaymentService
 {
+    /**
+     * Vérifie les retours (quantité vs achetée, valeur vs facture), qu'un montant
+     * ou retour est bien fourni, que le total ne dépasse pas la dette de LA
+     * boutique courante (distincte de la dette globale multi-boutiques vérifiée
+     * dans processPayment()), et qu'un mode de paiement est choisi si espèces > 0.
+     *
+     * @param  array<array{product_id?:int,quantity?:int,unit_price?:float,sale_id?:int,sale_item_id?:int}>  $returns
+     *
+     * @throws ReturnExceedsPurchasedQuantityException|ReturnValueExceedsInvoiceException
+     * @throws EmptyPaymentException|PaymentExceedsDebtException|MissingPaymentMethodException
+     */
+    public function validatePaymentRequest(
+        array $returns,
+        float $cashAmount,
+        float $returnAmount,
+        float $shopDebt,
+        ?PaymentMethod $paymentMethod,
+    ): void {
+        $returnsBySale = [];
+
+        foreach ($returns as $return) {
+            if (empty($return['product_id']) || empty($return['quantity'])) {
+                continue;
+            }
+
+            $quantity = (int) $return['quantity'];
+
+            if (!empty($return['sale_item_id'])) {
+                $saleItem = SaleItem::find($return['sale_item_id']);
+                if ($saleItem && $quantity > (int) $saleItem->quantity) {
+                    $product = Product::find($return['product_id']);
+                    throw ReturnExceedsPurchasedQuantityException::create(
+                        $quantity,
+                        (int) $saleItem->quantity,
+                        $product->name ?? 'Produit'
+                    );
+                }
+            }
+
+            $lineValue = (float) $return['unit_price'] * $quantity;
+            $saleKey   = $return['sale_id'] ?? 'global';
+            $returnsBySale[$saleKey] = ($returnsBySale[$saleKey] ?? 0.0) + $lineValue;
+        }
+
+        foreach ($returnsBySale as $saleId => $returnValue) {
+            if ($saleId === 'global') {
+                continue;
+            }
+            $sale = Sale::find($saleId);
+            // Retourner jusqu'au total_amount est autorisé même si une partie a déjà
+            // été payée : l'excédent sera redistribué sur les autres factures ouvertes.
+            if ($sale && $returnValue > (float) $sale->total_amount) {
+                throw ReturnValueExceedsInvoiceException::create($returnValue, (float) $sale->total_amount);
+            }
+        }
+
+        $totalPayment = $cashAmount + $returnAmount;
+
+        if ($totalPayment <= 0) {
+            throw new EmptyPaymentException();
+        }
+
+        if ($totalPayment > $shopDebt) {
+            throw PaymentExceedsDebtException::create($totalPayment, $shopDebt);
+        }
+
+        if ($cashAmount > 0 && !$paymentMethod) {
+            throw new MissingPaymentMethodException();
+        }
+    }
+
     /**
      * Paiement global : espèces + retours de produits optionnels.
      *
@@ -50,10 +129,7 @@ final class ResellerPaymentService
         $totalPayment = $cashAmount + $returnAmount;
 
         if ($totalPayment > (float) $reseller->current_debt + 0.01) {
-            throw new \DomainException(
-                'Le paiement (' . number_format($totalPayment, 0, ',', ' ') . ' FCFA) dépasse la dette du revendeur ('
-                . number_format((float) $reseller->current_debt, 0, ',', ' ') . ' FCFA).'
-            );
+            throw PaymentExceedsDebtException::create($totalPayment, (float) $reseller->current_debt);
         }
 
         return DB::transaction(function () use (
@@ -137,7 +213,7 @@ final class ResellerPaymentService
     public function cancelPayment(ResellerPayment $payment, string $reason, int $cancelledBy): void
     {
         if ($payment->is_cancelled) {
-            throw new \LogicException('Ce paiement est déjà annulé.');
+            throw new PaymentAlreadyCancelledException();
         }
 
         DB::transaction(function () use ($payment, $reason, $cancelledBy): void {
@@ -262,10 +338,7 @@ final class ResellerPaymentService
         ?int $shopId = null,
     ): ResellerPayment {
         if ($cashAmount > (float) $sale->amount_due + 0.01) {
-            throw new \DomainException(
-                'Le paiement (' . number_format($cashAmount, 0, ',', ' ') . ' FCFA) dépasse le restant dû de la facture ('
-                . number_format((float) $sale->amount_due, 0, ',', ' ') . ' FCFA).'
-            );
+            throw PaymentExceedsInvoiceException::create($cashAmount, (float) $sale->amount_due);
         }
 
         return DB::transaction(function () use (

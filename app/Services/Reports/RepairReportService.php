@@ -44,9 +44,12 @@ final class RepairReportService
         $totalRevenue    = (float) (clone $q)->sum('labor_cost');
         $deliveredCount  = (clone $q)->where('status', 'delivered')->count();
         $successRate     = $totalRepairs > 0 ? round(($deliveredCount / $totalRepairs) * 100, 1) : 0.0;
-        $averageRepairTime = (clone $q)->whereNotNull('repaired_at')
-            ->selectRaw('AVG(TIMESTAMPDIFF(HOUR, created_at, repaired_at)) as avg_hours')
-            ->value('avg_hours');
+        // Calcul en PHP plutôt que TIMESTAMPDIFF() (MySQL uniquement, absent de
+        // SQLite utilisé par la suite de tests) : portable sur les deux moteurs.
+        $repairTimes = (clone $q)->whereNotNull('repaired_at')->get(['created_at', 'repaired_at']);
+        $averageRepairTime = $repairTimes->isNotEmpty()
+            ? $repairTimes->avg(fn($r) => $r->created_at->diffInHours($r->repaired_at))
+            : null;
 
         return compact('totalRepairs', 'totalRevenue', 'averageRepairTime', 'deliveredCount', 'successRate');
     }
@@ -102,17 +105,35 @@ final class RepairReportService
 
     public function getTechnicianPerformance(string $start, string $end, ?int $shopId): Collection
     {
-        return $this->baseQuery($start, $end, $shopId)
+        $stats = $this->baseQuery($start, $end, $shopId)
             ->whereNotNull('technician_id')
             ->with('technician')
             ->select(
                 'technician_id',
                 DB::raw('COUNT(*) as total_repairs'),
                 DB::raw('SUM(CASE WHEN status = "delivered" THEN 1 ELSE 0 END) as completed'),
-                DB::raw('AVG(CASE WHEN repaired_at IS NOT NULL THEN TIMESTAMPDIFF(HOUR, diagnosis_at, repaired_at) END) as avg_repair_hours'),
             )
             ->groupBy('technician_id')
-            ->get();
+            ->get()
+            ->keyBy('technician_id');
+
+        // avg_repair_hours calculé en PHP : TIMESTAMPDIFF() est MySQL uniquement
+        // (absent de SQLite utilisé par la suite de tests).
+        $this->baseQuery($start, $end, $shopId)
+            ->whereNotNull('technician_id')
+            ->whereNotNull('diagnosis_at')
+            ->whereNotNull('repaired_at')
+            ->get(['technician_id', 'diagnosis_at', 'repaired_at'])
+            ->groupBy('technician_id')
+            ->each(function ($repairs, $technicianId) use ($stats) {
+                if ($stats->has($technicianId)) {
+                    $stats[$technicianId]->avg_repair_hours = $repairs->avg(
+                        fn($r) => $r->diagnosis_at->diffInHours($r->repaired_at)
+                    );
+                }
+            });
+
+        return $stats->values();
     }
 
     // ──────────────────────────────────────────────────────────────

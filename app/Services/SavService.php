@@ -4,6 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\InsufficientStockException;
+use App\Exceptions\Sav\CrossShopReferenceException;
+use App\Exceptions\Sav\DuplicateActiveTicketException;
+use App\Exceptions\Sav\NoStockReturnToCancelException;
+use App\Exceptions\Sav\ReturnQuantityExceedsPurchasedException;
+use App\Exceptions\Sav\StockReturnAlreadyProcessedException;
+use App\Exceptions\Sav\WarrantyExpiredException;
 use App\Models\ActivityLog;
 use App\Models\CashRegister;
 use App\Models\CashTransaction;
@@ -14,8 +21,10 @@ use App\Models\SaleItem;
 use App\Models\SavReplacedPart;
 use App\Models\SavTicket;
 use App\Models\SavTicketComment;
+use App\Models\Setting;
 use App\Models\StockMovement;
 use App\Models\User;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 final class SavService
@@ -72,12 +81,162 @@ final class SavService
     }
 
     /**
+     * Vérifie qu'une vente/réparation appartient à la boutique courante, qu'il n'existe
+     * pas déjà un ticket SAV actif dessus, et que la garantie n'est pas expirée.
+     * Centralise les règles appliquées dans SavController::store() — évite que la
+     * validation diverge du calcul de garantie affiché par searchSale()/searchRepair().
+     *
+     * @throws CrossShopReferenceException|DuplicateActiveTicketException|WarrantyExpiredException
+     */
+    public function validateTicketCreation(array $validated, int $shopId): void
+    {
+        $sale = null;
+        if (!empty($validated['sale_id'])) {
+            $sale = Sale::find($validated['sale_id']);
+            if (!$sale || $sale->shop_id !== $shopId) {
+                throw CrossShopReferenceException::forSale();
+            }
+        }
+
+        $repair = null;
+        if (!empty($validated['repair_id'])) {
+            $repair = Repair::find($validated['repair_id']);
+            if (!$repair || $repair->shop_id !== $shopId) {
+                throw CrossShopReferenceException::forRepair();
+            }
+        }
+
+        if ($repair) {
+            $existing = SavTicket::where('repair_id', $repair->id)
+                ->whereNotIn('status', ['closed', 'rejected'])
+                ->first();
+            if ($existing) {
+                throw DuplicateActiveTicketException::forRepair($existing->ticket_number);
+            }
+        }
+
+        if ($sale) {
+            $existing = SavTicket::where('sale_id', $sale->id)
+                ->whereNotIn('status', ['closed', 'rejected'])
+                ->first();
+            if ($existing) {
+                throw DuplicateActiveTicketException::forSale($existing->ticket_number);
+            }
+        }
+
+        $warrantyTypes = ['return', 'exchange', 'warranty', 'repair_warranty', 'refund'];
+        if (!in_array($validated['type'], $warrantyTypes, true)) {
+            return;
+        }
+
+        if ($sale) {
+            $warranty = $this->calculateSaleWarranty($sale);
+            if (!$warranty['valid']) {
+                throw WarrantyExpiredException::forSale($warranty['expiry'], $warranty['warranty_days']);
+            }
+        }
+
+        if ($repair && $repair->delivered_at) {
+            $warranty = $this->calculateRepairWarranty($repair);
+            if (!$warranty['valid']) {
+                throw WarrantyExpiredException::forRepair($warranty['expiry'], $warranty['warranty_days']);
+            }
+        }
+    }
+
+    /**
+     * @return array{expiry: Carbon, valid: bool, days_remaining: int, warranty_days: int}
+     */
+    public function calculateSaleWarranty(Sale $sale): array
+    {
+        $warrantyDays = (int) Setting::get('sale_warranty_days', 7);
+        $saleDate     = $sale->completed_at ?? $sale->created_at;
+        $expiry       = $saleDate->copy()->addDays($warrantyDays);
+        $valid        = now()->lte($expiry);
+
+        return [
+            'expiry'         => $expiry,
+            'valid'          => $valid,
+            'days_remaining' => $valid ? now()->diffInDays($expiry, false) : 0,
+            'warranty_days'  => $warrantyDays,
+        ];
+    }
+
+    /**
+     * @return array{expiry: ?Carbon, valid: bool, days_remaining: int, warranty_days: int}
+     */
+    public function calculateRepairWarranty(Repair $repair): array
+    {
+        $warrantyDays = (int) Setting::get('repair_warranty_days', 30);
+        $startDate    = $repair->delivered_at ?? $repair->repaired_at ?? $repair->updated_at;
+
+        if (!$startDate) {
+            return ['expiry' => null, 'valid' => false, 'days_remaining' => 0, 'warranty_days' => $warrantyDays];
+        }
+
+        $expiry = $startDate->copy()->addDays($warrantyDays);
+        $valid  = now()->lte($expiry);
+
+        return [
+            'expiry'         => $expiry,
+            'valid'          => $valid,
+            'days_remaining' => $valid ? max(0, now()->diffInDays($expiry, false)) : 0,
+            'warranty_days'  => $warrantyDays,
+        ];
+    }
+
+    public function updateTicketStatus(SavTicket $ticket, array $validated, int $userId): void
+    {
+        $oldStatus = $ticket->status;
+        $ticket->status = $validated['status'];
+
+        if (in_array($validated['status'], ['resolved', 'closed'], true)) {
+            $ticket->resolution_type  = $validated['resolution_type'] ?? null;
+            $ticket->resolution_notes = $validated['resolution_notes'] ?? null;
+            $ticket->refund_amount    = $validated['refund_amount'] ?? 0;
+
+            if ($validated['status'] === 'resolved' && !$ticket->resolved_at) {
+                $ticket->resolved_at = now();
+            }
+            if ($validated['status'] === 'closed') {
+                $ticket->closed_at = now();
+            }
+        }
+
+        $ticket->save();
+
+        SavTicketComment::create([
+            'sav_ticket_id' => $ticket->id,
+            'user_id'       => $userId,
+            'comment'       => "Statut changé de '{$oldStatus}' à '{$ticket->status}'",
+            'is_internal'   => true,
+        ]);
+
+        ActivityLog::log('update', $ticket, ['status' => $oldStatus], ['status' => $ticket->status], "Changement statut SAV: {$ticket->ticket_number}");
+    }
+
+    public function assignTicket(SavTicket $ticket, ?int $assignedTo, int $userId): void
+    {
+        $ticket->update(['assigned_to' => $assignedTo]);
+        $ticket->refresh();
+
+        if ($ticket->assigned_to) {
+            SavTicketComment::create([
+                'sav_ticket_id' => $ticket->id,
+                'user_id'       => $userId,
+                'comment'       => 'Ticket assigné à ' . ($ticket->assignedUser?->name ?? 'inconnu'),
+                'is_internal'   => true,
+            ]);
+        }
+    }
+
+    /**
      * @return array{total_returned: int, total_refund: float, details: string[]}
      */
     public function processStockReturn(SavTicket $ticket, array $validated, int $userId): array
     {
         if ($ticket->stock_returned) {
-            throw new \LogicException('Le retour en stock a déjà été effectué pour ce ticket.');
+            throw new StockReturnAlreadyProcessedException();
         }
 
         // Force-load the linked sale without the BelongsToShop global scope so
@@ -102,9 +261,7 @@ final class SavService
                         ->where('product_id', $product->id)
                         ->first();
                     if ($saleItem && $quantity > (int) $saleItem->quantity) {
-                        throw new \DomainException(
-                            "La quantité retournée ({$quantity}) dépasse la quantité achetée ({$saleItem->quantity}) pour « {$product->name} »."
-                        );
+                        throw ReturnQuantityExceedsPurchasedException::create($quantity, (int) $saleItem->quantity, $product->name);
                     }
                 }
 
@@ -216,7 +373,7 @@ final class SavService
     public function cancelStockReturn(SavTicket $ticket, int $userId): void
     {
         if (!$ticket->stock_returned) {
-            throw new \LogicException('Aucun retour en stock à annuler.');
+            throw new NoStockReturnToCancelException();
         }
 
         if ($ticket->sale_id) {
@@ -308,7 +465,7 @@ final class SavService
             $quantity           = (int) $validated['quantity'];
 
             if ($replacementProduct->quantity_in_stock < $quantity) {
-                throw new \DomainException('Stock insuffisant pour la pièce de remplacement.');
+                throw InsufficientStockException::forProduct('la pièce de remplacement');
             }
 
             $defectivePartCost = (float) $originalPart->unit_cost * $quantity;

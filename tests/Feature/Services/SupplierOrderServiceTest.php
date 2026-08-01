@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Services;
 
+use App\Exceptions\Supplier\ProductNotInShopException;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Shop;
@@ -88,7 +89,7 @@ final class SupplierOrderServiceTest extends TestCase
         $otherShop = Shop::create(['name' => 'Other Shop', 'code' => 'OTH', 'is_active' => true]);
         $foreign   = Product::factory()->create(['shop_id' => $otherShop->id]);
 
-        $this->expectException(\RuntimeException::class);
+        $this->expectException(ProductNotInShopException::class);
         $this->service->createOrder([
             'shop_id'     => $this->shop->id,
             'supplier_id' => $this->supplier->id,

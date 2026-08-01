@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Services;
 
+use App\Exceptions\InsufficientStockException;
+use App\Exceptions\StockTransfer\TransferCannotBeShippedException;
+use App\Exceptions\StockTransfer\TransferNotInTransitException;
 use App\Models\Product;
 use App\Models\Shop;
 use App\Models\StockMovement;
@@ -144,7 +147,7 @@ final class StockTransferServiceTest extends TestCase
         $this->service->ship($transfer, $this->user->id);
 
         // ship() a second time must throw
-        $this->expectException(\LogicException::class);
+        $this->expectException(TransferCannotBeShippedException::class);
         $this->service->ship($transfer->fresh(), $this->user->id);
     }
 
@@ -162,7 +165,7 @@ final class StockTransferServiceTest extends TestCase
             null,
         );
 
-        $this->expectException(\DomainException::class);
+        $this->expectException(InsufficientStockException::class);
         $this->service->ship($transfer, $this->user->id);
     }
 
@@ -259,7 +262,7 @@ final class StockTransferServiceTest extends TestCase
         );
 
         // Transfer is still pending — confirmReception should throw
-        $this->expectException(\LogicException::class);
+        $this->expectException(TransferNotInTransitException::class);
         $this->service->confirmReception($transfer, [], null, $this->user->id);
     }
 }

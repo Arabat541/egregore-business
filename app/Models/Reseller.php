@@ -142,9 +142,12 @@ class Reseller extends Model
             return;
         }
 
+        // CASE WHEN plutôt que GREATEST() : portable MySQL/SQLite (GREATEST n'existe
+        // pas sous SQLite, utilisé par la suite de tests), tout en restant atomique
+        // (calcul fait par la base sur la valeur courante, pas de race condition).
         DB::statement(
-            'UPDATE resellers SET current_debt = GREATEST(0, current_debt - ?) WHERE id = ?',
-            [$amount, $this->id]
+            'UPDATE resellers SET current_debt = CASE WHEN current_debt - ? < 0 THEN 0 ELSE current_debt - ? END WHERE id = ?',
+            [$amount, $amount, $this->id]
         );
         $this->refresh();
     }

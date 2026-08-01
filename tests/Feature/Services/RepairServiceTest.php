@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Services;
 
+use App\Exceptions\InsufficientStockException;
 use App\Models\CashRegister;
 use App\Models\Customer;
 use App\Models\PaymentMethod;
@@ -148,7 +149,7 @@ final class RepairServiceTest extends TestCase
             'quantity_in_stock' => 1,
         ]);
 
-        $this->expectException(\DomainException::class);
+        $this->expectException(InsufficientStockException::class);
         $this->service->create(
             $this->validatedBase([
                 'parts' => [
@@ -301,7 +302,7 @@ final class RepairServiceTest extends TestCase
         ]);
         $repair = $this->makeRepair();
 
-        $this->expectException(\DomainException::class);
+        $this->expectException(InsufficientStockException::class);
         $this->service->addPart($repair, [
             'product_id' => $product->id,
             'quantity'   => 5,

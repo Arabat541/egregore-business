@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\Supplier\ProductNotInShopException;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\SupplierOrder;
@@ -41,7 +42,7 @@ final class SupplierOrderService
                 $product = Product::withoutGlobalScope('shop')->findOrFail($item['product_id']);
 
                 if ((int) $product->shop_id !== (int) $validated['shop_id']) {
-                    throw new \RuntimeException("Le produit '{$product->name}' n'appartient pas à la boutique sélectionnée.");
+                    throw ProductNotInShopException::forProduct($product->name);
                 }
 
                 $total        = (int) $item['quantity'] * (float) $item['unit_price'];

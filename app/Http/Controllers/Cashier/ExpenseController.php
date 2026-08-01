@@ -4,19 +4,23 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Cashier;
 
+use App\Exceptions\HasHttpStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\CashRegister;
-use App\Models\CashTransaction;
-use App\Models\ActivityLog;
+use App\Services\ExpenseCategoryService;
+use App\Services\ExpenseService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 
 class ExpenseController extends Controller
 {
+    public function __construct(
+        private readonly ExpenseService $expenseService,
+        private readonly ExpenseCategoryService $categoryService,
+    ) {}
+
     /**
      * Afficher la liste des dépenses
      */
@@ -117,8 +121,6 @@ class ExpenseController extends Controller
      */
     public function store(Request $request)
     {
-        $shopId = Auth::user()->shop_id;
-
         $validated = $request->validate([
             'expense_category_id' => 'required|exists:expense_categories,id',
             'amount' => 'required|numeric|min:0.01',
@@ -131,81 +133,22 @@ class ExpenseController extends Controller
             'payment_method' => 'required|in:cash,bank_transfer,mobile_money,check',
         ]);
 
-        // Vérifier que la catégorie appartient à la boutique
-        $category = ExpenseCategory::where('shop_id', $shopId)
-            ->findOrFail($validated['expense_category_id']);
+        $receiptPath = $request->hasFile('receipt_image')
+            ? $request->file('receipt_image')->store('receipts', 'public')
+            : null;
 
-        // Déterminer le statut initial
-        $status = $category->requires_approval ? 'pending' : 'approved';
-
-        // Récupérer la caisse ouverte si paiement en espèces
-        $cashRegisterId = null;
-        if ($validated['payment_method'] === 'cash') {
-            $cashRegister = CashRegister::where('shop_id', $shopId)
-                ->where('user_id', Auth::id())
-                ->where('status', 'open')
-                ->first();
-
-            if (!$cashRegister) {
-                return back()->withErrors(['cash_register' => 'Vous devez avoir une caisse ouverte pour les dépenses en espèces.']);
-            }
-
-            $cashRegisterId = $cashRegister->id;
-        }
-
-        DB::beginTransaction();
         try {
-            // Upload de l'image du reçu
-            $receiptPath = null;
-            if ($request->hasFile('receipt_image')) {
-                $receiptPath = $request->file('receipt_image')->store('receipts', 'public');
-            }
+            $expense = $this->expenseService->create($validated, Auth::user(), $receiptPath);
 
-            // Créer la dépense
-            $expense = Expense::create([
-                'shop_id' => $shopId,
-                'user_id' => Auth::id(),
-                'cash_register_id' => $cashRegisterId,
-                'expense_category_id' => $validated['expense_category_id'],
-                'amount' => $validated['amount'],
-                'description' => $validated['description'],
-                'notes' => $validated['notes'] ?? null,
-                'beneficiary' => $validated['beneficiary'] ?? null,
-                'expense_date' => $validated['expense_date'],
-                'receipt_number' => $validated['receipt_number'] ?? null,
-                'receipt_image' => $receiptPath,
-                'payment_method' => $validated['payment_method'],
-                'status' => $status,
-                'approved_by' => $status === 'approved' ? Auth::id() : null,
-                'approved_at' => $status === 'approved' ? now() : null,
-            ]);
-
-            // Si paiement en espèces et approuvé, enregistrer la transaction de caisse
-            if ($validated['payment_method'] === 'cash' && $status === 'approved' && isset($cashRegister)) {
-                $cashRegister->addTransaction(
-                    CashTransaction::TYPE_EXPENSE,
-                    CashTransaction::CATEGORY_EXPENSE,
-                    $validated['amount'],
-                    'cash',
-                    $expense,
-                    "Dépense: {$validated['description']}"
-                );
-            }
-
-            // Log d'activité
-            ActivityLog::log('expense', $expense, null, $expense->toArray(), "Dépense enregistrée: {$expense->reference}");
-
-            DB::commit();
-
-            $message = $status === 'pending' 
-                ? 'Dépense enregistrée et en attente d\'approbation.' 
+            $message = $expense->status === 'pending'
+                ? 'Dépense enregistrée et en attente d\'approbation.'
                 : 'Dépense enregistrée avec succès.';
 
-            return redirect()->route('cashier.expenses.index')
-                ->with('success', $message);
+            return redirect()->route('cashier.expenses.index')->with('success', $message);
 
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
-            DB::rollBack();
             return back()->with('error', $this->handleException($e, 'expense.store'));
         }
     }
@@ -250,9 +193,8 @@ class ExpenseController extends Controller
      */
     public function update(Request $request, Expense $expense)
     {
-        // Seules les dépenses en attente peuvent être modifiées
-        if ($expense->status !== 'pending' || $expense->shop_id !== Auth::user()->shop_id) {
-            return back()->with('error', 'Cette dépense ne peut pas être modifiée.');
+        if ($expense->shop_id !== Auth::user()->shop_id) {
+            abort(403);
         }
 
         $validated = $request->validate([
@@ -267,31 +209,19 @@ class ExpenseController extends Controller
             'payment_method' => 'required|in:cash,bank_transfer,mobile_money,check',
         ]);
 
-        DB::beginTransaction();
+        $newReceiptPath = $request->hasFile('receipt_image')
+            ? $request->file('receipt_image')->store('receipts', 'public')
+            : null;
+
         try {
-            $oldData = $expense->toArray();
-
-            // Upload de l'image du reçu
-            if ($request->hasFile('receipt_image')) {
-                // Supprimer l'ancienne image
-                if ($expense->receipt_image) {
-                    Storage::disk('public')->delete($expense->receipt_image);
-                }
-                $validated['receipt_image'] = $request->file('receipt_image')->store('receipts', 'public');
-            }
-
-            $expense->update($validated);
-
-            // Log d'activité
-            ActivityLog::log('expense', $expense, $oldData, $expense->fresh()->toArray(), "Dépense modifiée: {$expense->reference}");
-
-            DB::commit();
+            $this->expenseService->update($expense, $validated, $newReceiptPath);
 
             return redirect()->route('cashier.expenses.show', $expense)
                 ->with('success', 'Dépense mise à jour avec succès.');
 
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
-            DB::rollBack();
             return back()->withErrors(['error' => $this->handleException($e, 'Erreur lors de la mise à jour')]);
         }
     }
@@ -301,30 +231,19 @@ class ExpenseController extends Controller
      */
     public function destroy(Expense $expense)
     {
-        // Seules les dépenses en attente peuvent être supprimées
-        if ($expense->status !== 'pending' || $expense->shop_id !== Auth::user()->shop_id) {
-            return back()->with('error', 'Cette dépense ne peut pas être supprimée.');
+        if ($expense->shop_id !== Auth::user()->shop_id) {
+            abort(403);
         }
 
-        DB::beginTransaction();
         try {
-            // Supprimer l'image du reçu
-            if ($expense->receipt_image) {
-                Storage::disk('public')->delete($expense->receipt_image);
-            }
-
-            // Log d'activité
-            ActivityLog::log('expense', $expense, $expense->toArray(), null, "Dépense supprimée: {$expense->reference}");
-
-            $expense->delete();
-
-            DB::commit();
+            $this->expenseService->delete($expense);
 
             return redirect()->route('cashier.expenses.index')
                 ->with('success', 'Dépense supprimée avec succès.');
 
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
-            DB::rollBack();
             return back()->withErrors(['error' => $this->handleException($e, 'Erreur lors de la suppression')]);
         }
     }
@@ -354,8 +273,6 @@ class ExpenseController extends Controller
      */
     public function storeCategory(Request $request)
     {
-        $shopId = Auth::user()->shop_id;
-
         $validated = $request->validate([
             'name' => 'required|string|max:100',
             'icon' => 'nullable|string|max:50',
@@ -365,26 +282,13 @@ class ExpenseController extends Controller
             'requires_approval' => 'boolean',
         ]);
 
-        // Vérifier l'unicité
-        $exists = ExpenseCategory::where('shop_id', $shopId)
-            ->where('name', $validated['name'])
-            ->exists();
+        try {
+            $this->categoryService->create($validated, Auth::user()->shop_id);
 
-        if ($exists) {
-            return back()->withErrors(['name' => 'Cette catégorie existe déjà.']);
+            return back()->with('success', 'Catégorie créée avec succès.');
+        } catch (HasHttpStatus $e) {
+            return back()->withErrors(['name' => $e->getMessage()]);
         }
-
-        ExpenseCategory::create([
-            'shop_id' => $shopId,
-            'name' => $validated['name'],
-            'icon' => $validated['icon'] ?? 'fa-tag',
-            'color' => $validated['color'],
-            'description' => $validated['description'] ?? null,
-            'monthly_budget' => $validated['monthly_budget'] ?? null,
-            'requires_approval' => $validated['requires_approval'] ?? false,
-        ]);
-
-        return back()->with('success', 'Catégorie créée avec succès.');
     }
 
     /**
@@ -408,19 +312,13 @@ class ExpenseController extends Controller
             'is_active' => 'boolean',
         ]);
 
-        // Vérifier l'unicité
-        $exists = ExpenseCategory::where('shop_id', $shopId)
-            ->where('name', $validated['name'])
-            ->where('id', '!=', $category->id)
-            ->exists();
+        try {
+            $this->categoryService->update($category, $validated, $shopId);
 
-        if ($exists) {
-            return back()->withErrors(['name' => 'Cette catégorie existe déjà.']);
+            return back()->with('success', 'Catégorie mise à jour avec succès.');
+        } catch (HasHttpStatus $e) {
+            return back()->withErrors(['name' => $e->getMessage()]);
         }
-
-        $category->update($validated);
-
-        return back()->with('success', 'Catégorie mise à jour avec succès.');
     }
 
     /**
@@ -428,19 +326,16 @@ class ExpenseController extends Controller
      */
     public function destroyCategory(ExpenseCategory $category)
     {
-        $shopId = Auth::user()->shop_id;
-
-        if ($category->shop_id !== $shopId) {
+        if ($category->shop_id !== Auth::user()->shop_id) {
             abort(403);
         }
 
-        // Vérifier si des dépenses utilisent cette catégorie
-        if ($category->expenses()->count() > 0) {
-            return back()->withErrors(['category' => 'Cette catégorie contient des dépenses et ne peut pas être supprimée.']);
+        try {
+            $this->categoryService->delete($category);
+
+            return back()->with('success', 'Catégorie supprimée avec succès.');
+        } catch (HasHttpStatus $e) {
+            return back()->withErrors(['category' => $e->getMessage()]);
         }
-
-        $category->delete();
-
-        return back()->with('success', 'Catégorie supprimée avec succès.');
     }
 }

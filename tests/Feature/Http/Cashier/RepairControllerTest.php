@@ -1,0 +1,152 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Http\Cashier;
+
+use App\Models\CashRegister;
+use App\Models\CashTransaction;
+use App\Models\Customer;
+use App\Models\PaymentMethod;
+use App\Models\Repair;
+use App\Models\Shop;
+use App\Models\User;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+final class RepairControllerTest extends TestCase
+{
+    private Shop $shop;
+    private User $cashier;
+    private User $technician;
+    private Customer $customer;
+    private PaymentMethod $paymentMethod;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'caissiere', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'technicien', 'guard_name' => 'web']);
+
+        $this->shop       = Shop::create(['name' => 'Boutique Test', 'code' => 'TST', 'is_active' => true]);
+        $this->cashier    = User::factory()->create(['shop_id' => $this->shop->id, 'is_active' => true]);
+        $this->cashier->assignRole('caissiere');
+        $this->technician = User::factory()->create(['shop_id' => $this->shop->id, 'is_active' => true]);
+        $this->technician->assignRole('technicien');
+        $this->customer   = Customer::factory()->create(['shop_id' => $this->shop->id]);
+
+        CashRegister::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id, 'date' => today(),
+            'opening_balance' => 0, 'status' => 'open', 'opened_at' => now(),
+        ]);
+
+        $this->paymentMethod = PaymentMethod::create(['name' => 'Espèces', 'code' => 'cash', 'type' => 'cash', 'is_active' => true]);
+    }
+
+    private function basePayload(array $overrides = []): array
+    {
+        return array_merge([
+            'customer_id'               => $this->customer->id,
+            'device_type'               => 'phone',
+            'device_brand'              => 'Samsung',
+            'device_model'              => 'A10',
+            'reported_issue'            => 'Écran cassé',
+            'diagnosis'                 => 'Écran à remplacer',
+            'technician_id'             => $this->technician->id,
+            'labor_cost'                => 5_000,
+            'final_cost'                => 15_000,
+            'amount_paid'               => 15_000,
+            'amount_given'              => 15_000,
+            'payment_method_id'         => $this->paymentMethod->id,
+            'estimated_completion_date' => now()->addDays(3)->format('Y-m-d'),
+        ], $overrides);
+    }
+
+    public function test_store_creates_repair_and_records_deposit(): void
+    {
+        $response = $this->actingAs($this->cashier)->post(route('cashier.repairs.store'), $this->basePayload());
+
+        $repair = Repair::first();
+        $this->assertNotNull($repair);
+        $response->assertRedirect(route('cashier.repairs.show', $repair));
+        $this->assertSame(15_000.0, (float) $repair->amount_paid);
+
+        $tx = CashTransaction::where('category', CashTransaction::CATEGORY_REPAIR)->first();
+        $this->assertNotNull($tx);
+        $this->assertSame(15_000.0, (float) $tx->amount);
+    }
+
+    public function test_store_without_open_register_and_payment_is_rejected(): void
+    {
+        $this->cashier->fresh()->cashRegisters()->delete();
+        CashRegister::where('user_id', $this->cashier->id)->delete();
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.repairs.store'), $this->basePayload());
+
+        $response->assertSessionHas('error');
+        $this->assertSame(0, Repair::count());
+    }
+
+    public function test_pay_records_deposit_and_updates_status(): void
+    {
+        $repair = Repair::create([
+            'shop_id' => $this->shop->id, 'customer_id' => $this->customer->id, 'created_by' => $this->cashier->id,
+            'technician_id' => $this->technician->id, 'device_type' => 'phone', 'device_brand' => 'Samsung',
+            'device_model' => 'A10', 'reported_issue' => 'Test', 'diagnosis' => 'Test',
+            'status' => Repair::STATUS_PENDING_PAYMENT, 'final_cost' => 10_000, 'amount_paid' => 0,
+        ]);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.repairs.pay', $repair), [
+            'deposit_amount'    => 4_000,
+            'payment_method_id' => $this->paymentMethod->id,
+        ]);
+
+        $response->assertRedirect();
+        $fresh = $repair->fresh();
+        $this->assertSame(Repair::STATUS_PAID_PENDING_DIAGNOSIS, $fresh->status);
+        $this->assertSame(4_000.0, (float) $fresh->amount_paid);
+    }
+
+    public function test_deliver_records_balance_payment(): void
+    {
+        $repair = Repair::create([
+            'shop_id' => $this->shop->id, 'customer_id' => $this->customer->id, 'created_by' => $this->cashier->id,
+            'technician_id' => $this->technician->id, 'device_type' => 'phone', 'device_brand' => 'Samsung',
+            'device_model' => 'A10', 'reported_issue' => 'Test', 'diagnosis' => 'Test',
+            'status' => Repair::STATUS_READY_FOR_PICKUP, 'final_cost' => 10_000, 'amount_paid' => 6_000,
+        ]);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.repairs.deliver', $repair), [
+            'paid_amount'       => 4_000,
+            'payment_method_id' => $this->paymentMethod->id,
+        ]);
+
+        $response->assertRedirect(route('cashier.repairs.ticket', $repair));
+        $fresh = $repair->fresh();
+        $this->assertSame(Repair::STATUS_DELIVERED, $fresh->status);
+        $this->assertSame(10_000.0, (float) $fresh->amount_paid);
+    }
+
+    public function test_cancel_refunds_paid_deposit(): void
+    {
+        $repair = Repair::create([
+            'shop_id' => $this->shop->id, 'customer_id' => $this->customer->id, 'created_by' => $this->cashier->id,
+            'technician_id' => $this->technician->id, 'device_type' => 'phone', 'device_brand' => 'Samsung',
+            'device_model' => 'A10', 'reported_issue' => 'Test', 'diagnosis' => 'Test',
+            'status' => Repair::STATUS_IN_REPAIR, 'final_cost' => 10_000, 'amount_paid' => 5_000,
+            'payment_method' => 'cash',
+        ]);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.repairs.cancel', $repair), [
+            'cancel_reason' => 'Client a changé d\'avis',
+        ]);
+
+        $response->assertRedirect(route('cashier.repairs.index'));
+        $this->assertSame(Repair::STATUS_CANCELLED, $repair->fresh()->status);
+
+        $refund = CashTransaction::where('category', CashTransaction::CATEGORY_REPAIR_REFUND)->first();
+        $this->assertNotNull($refund);
+        $this->assertSame(5_000.0, (float) $refund->amount);
+    }
+}

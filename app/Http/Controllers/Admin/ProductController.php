@@ -9,12 +9,9 @@ use App\Models\ActivityLog;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\Shop;
-use App\Models\StockMovement;
-use App\Models\SupplierProductPrice;
-use App\Models\SupplierPriceHistory;
+use App\Services\ProductService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\Storage;
 
 /**
  * Gestion des produits et du stock - Admin uniquement
@@ -22,6 +19,10 @@ use Illuminate\Support\Facades\Storage;
  */
 class ProductController extends Controller
 {
+    public function __construct(
+        private readonly ProductService $productService,
+    ) {}
+
     public function index(Request $request)
     {
         // Admin voit tous les produits, peut filtrer par boutique
@@ -111,66 +112,7 @@ class ProductController extends Controller
             'supplier_lead_time' => 'nullable|integer|min:0',
         ]);
 
-        // Créer le produit (sans les champs fournisseur, image et caractéristiques séparées)
-        $productData = collect($validated)->except(['supplier_id', 'supplier_price', 'supplier_lead_time', 'image', 'char_keys', 'char_values'])->toArray();
-
-        // Image upload
-        if ($request->hasFile('image')) {
-            $productData['image'] = $request->file('image')->store('products', 'public');
-        }
-
-        // Caractéristiques
-        if ($request->filled('char_keys')) {
-            $characteristics = [];
-            foreach ($request->char_keys as $i => $key) {
-                if (!empty(trim($key)) && isset($request->char_values[$i]) && !empty(trim($request->char_values[$i]))) {
-                    $characteristics[trim($key)] = trim($request->char_values[$i]);
-                }
-            }
-            $productData['characteristics'] = !empty($characteristics) ? $characteristics : null;
-        }
-
-        $product = Product::create($productData);
-
-        // Enregistrer le mouvement de stock initial
-        if ($product->quantity_in_stock > 0) {
-            StockMovement::create([
-                'shop_id' => $product->shop_id,
-                'product_id' => $product->id,
-                'user_id' => Auth::id(),
-                'type' => StockMovement::TYPE_ENTRY,
-                'quantity' => $product->quantity_in_stock,
-                'quantity_before' => 0,
-                'quantity_after' => $product->quantity_in_stock,
-                'reason' => 'Stock initial',
-            ]);
-        }
-
-        // Associer le fournisseur si spécifié
-        if ($request->filled('supplier_id')) {
-            $supplierPrice = $request->supplier_price ?: $product->purchase_price;
-            
-            // Créer l'association produit-fournisseur avec le prix
-            SupplierProductPrice::create([
-                'supplier_id' => $request->supplier_id,
-                'product_id' => $product->id,
-                'unit_price' => $supplierPrice,
-                'lead_time_days' => $request->supplier_lead_time,
-                'price_updated_at' => now(),
-            ]);
-
-            // Enregistrer dans l'historique des prix
-            SupplierPriceHistory::create([
-                'supplier_id' => $request->supplier_id,
-                'product_id' => $product->id,
-                'unit_price' => $supplierPrice,
-                'recorded_by' => Auth::id(),
-                'notes' => 'Prix initial à la création du produit',
-                'recorded_at' => now(),
-            ]);
-        }
-
-        ActivityLog::log('create', $product, null, $product->toArray(), "Création produit: {$product->name}");
+        $product = $this->productService->create($validated, $request->file('image'), Auth::user());
 
         return redirect()->route('admin.products.index')
             ->with('success', 'Produit créé avec succès.');
@@ -218,32 +160,7 @@ class ProductController extends Controller
             'char_values.*' => 'nullable|string|max:255',
         ]);
 
-        $updateData = collect($validated)->except(['image', 'char_keys', 'char_values'])->toArray();
-
-        // Image upload
-        if ($request->hasFile('image')) {
-            // Delete old image
-            if ($product->image) {
-                Storage::disk('public')->delete($product->image);
-            }
-            $updateData['image'] = $request->file('image')->store('products', 'public');
-        }
-
-        // Caractéristiques
-        if ($request->has('char_keys')) {
-            $characteristics = [];
-            foreach (($request->char_keys ?? []) as $i => $key) {
-                if (!empty(trim($key)) && isset($request->char_values[$i]) && !empty(trim($request->char_values[$i]))) {
-                    $characteristics[trim($key)] = trim($request->char_values[$i]);
-                }
-            }
-            $updateData['characteristics'] = !empty($characteristics) ? $characteristics : null;
-        }
-
-        $oldValues = $product->toArray();
-        $product->update($updateData);
-
-        ActivityLog::log('update', $product, $oldValues, $product->toArray(), "Modification produit: {$product->name}");
+        $this->productService->update($product, $validated, $request->file('image'));
 
         return redirect()->route('admin.products.index')
             ->with('success', 'Produit mis à jour avec succès.');
@@ -251,21 +168,7 @@ class ProductController extends Controller
 
     public function destroy(Product $product)
     {
-        // Vérifier si le produit a des ventes ou réparations
-        if ($product->saleItems()->exists() || $product->repairParts()->exists()) {
-            return back()->with('error', 'Impossible de supprimer ce produit car il est lié à des ventes ou réparations.');
-        }
-
-        ActivityLog::log('delete', $product, $product->toArray(), null, "Suppression produit: {$product->name}");
-
-        // Libérer le SKU pour permettre sa réutilisation
-        // On ajoute un suffixe unique pour éviter les conflits
-        if ($product->sku) {
-            $product->sku = $product->sku . '_DEL_' . $product->id . '_' . time();
-            $product->saveQuietly();
-        }
-
-        $product->delete();
+        $this->productService->delete($product);
 
         return redirect()->route('admin.products.index')
             ->with('success', 'Produit supprimé avec succès.');
@@ -292,61 +195,7 @@ class ProductController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        $reason = $validated['notes'] ?? 'Réapprovisionnement';
-        if ($validated['reference'] ?? null) {
-            $reason = "Réf: {$validated['reference']} - " . $reason;
-        }
-
-        // Mettre à jour le prix d'achat si fourni
-        $unitPrice = $validated['unit_price'] ?? $product->purchase_price;
-        if (isset($validated['unit_price']) && $validated['unit_price'] != $product->purchase_price) {
-            $product->update(['purchase_price' => $validated['unit_price']]);
-        }
-
-        StockMovement::recordEntry(
-            $product,
-            Auth::user(),
-            (int) $validated['quantity'],
-            $reason
-        );
-
-        // Enregistrer le prix fournisseur si un fournisseur est sélectionné
-        if ($request->filled('supplier_id')) {
-            $existingPrice = SupplierProductPrice::where('supplier_id', $validated['supplier_id'])
-                ->where('product_id', $product->id)
-                ->first();
-
-            if ($existingPrice) {
-                // Mettre à jour le prix existant
-                if ($existingPrice->unit_price != $unitPrice) {
-                    $existingPrice->updatePrice($unitPrice, null, Auth::id(), $reason);
-                }
-            } else {
-                // Créer nouvelle association
-                SupplierProductPrice::create([
-                    'supplier_id' => $validated['supplier_id'],
-                    'product_id' => $product->id,
-                    'unit_price' => $unitPrice,
-                    'price_updated_at' => now(),
-                ]);
-
-                // Enregistrer dans l'historique
-                SupplierPriceHistory::create([
-                    'supplier_id' => $validated['supplier_id'],
-                    'product_id' => $product->id,
-                    'unit_price' => $unitPrice,
-                    'recorded_by' => Auth::id(),
-                    'notes' => $reason,
-                    'recorded_at' => now(),
-                ]);
-            }
-        }
-
-        ActivityLog::log('stock_entry', $product, null, [
-            'quantity' => $validated['quantity'],
-            'new_stock' => $product->fresh()->quantity_in_stock,
-            'supplier_id' => $validated['supplier_id'] ?? null,
-        ], "Entrée stock: {$validated['quantity']} x {$product->name}");
+        $this->productService->addStockEntry($product, $validated, Auth::user());
 
         return redirect()->route('admin.products.show', $product)
             ->with('success', "Stock mis à jour: +{$validated['quantity']} unités.");

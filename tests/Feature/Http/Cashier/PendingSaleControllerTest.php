@@ -1,0 +1,162 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Http\Cashier;
+
+use App\Models\CashRegister;
+use App\Models\PaymentMethod;
+use App\Models\PendingSale;
+use App\Models\PendingSaleItem;
+use App\Models\Product;
+use App\Models\Reseller;
+use App\Models\Shop;
+use App\Models\User;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+final class PendingSaleControllerTest extends TestCase
+{
+    private Shop $shop;
+    private User $cashier;
+    private Reseller $reseller;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'caissiere', 'guard_name' => 'web']);
+
+        $this->shop    = Shop::create(['name' => 'Boutique Test', 'code' => 'TST', 'is_active' => true]);
+        $this->cashier = User::factory()->create(['shop_id' => $this->shop->id, 'is_active' => true]);
+        $this->cashier->assignRole('caissiere');
+
+        $this->reseller = Reseller::create([
+            'company_name' => 'ACME', 'contact_name' => 'Jean', 'phone' => '0700000000',
+            'credit_limit' => 100_000, 'current_debt' => 0, 'credit_allowed' => true,
+        ]);
+
+        CashRegister::create([
+            'shop_id'         => $this->shop->id,
+            'user_id'         => $this->cashier->id,
+            'date'            => today(),
+            'opening_balance' => 0,
+            'status'          => 'open',
+            'opened_at'       => now(),
+        ]);
+    }
+
+    public function test_add_item_creates_pending_sale(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'wholesale_price' => 5_000]);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.pending-sales.add-item'), [
+            'reseller_id' => $this->reseller->id,
+            'product_id'  => $product->id,
+            'quantity'    => 2,
+            'unit_price'  => 5_000,
+        ]);
+
+        $response->assertRedirect();
+        $response->assertSessionHas('success');
+        $this->assertSame(1, PendingSaleItem::count());
+    }
+
+    public function test_add_item_rejects_price_below_minimum(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'wholesale_price' => 5_000]);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.pending-sales.add-item'), [
+            'reseller_id' => $this->reseller->id,
+            'product_id'  => $product->id,
+            'quantity'    => 2,
+            'unit_price'  => 1_000, // sous le prix de gros
+        ]);
+
+        $response->assertSessionHas('error');
+        $this->assertSame(0, PendingSaleItem::count());
+    }
+
+    public function test_add_item_rejects_insufficient_stock(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 1, 'wholesale_price' => 5_000]);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.pending-sales.add-item'), [
+            'reseller_id' => $this->reseller->id,
+            'product_id'  => $product->id,
+            'quantity'    => 5,
+            'unit_price'  => 5_000,
+        ]);
+
+        $response->assertSessionHas('error');
+        $this->assertSame(0, PendingSaleItem::count());
+    }
+
+    public function test_validate_converts_to_real_sale(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'wholesale_price' => 5_000]);
+        $this->actingAs($this->cashier)->post(route('cashier.pending-sales.add-item'), [
+            'reseller_id' => $this->reseller->id,
+            'product_id'  => $product->id,
+            'quantity'    => 2,
+            'unit_price'  => 5_000,
+        ]);
+
+        $pendingSale   = PendingSale::first();
+        $paymentMethod = PaymentMethod::create(['name' => 'Espèces', 'code' => 'cash', 'type' => 'cash', 'is_active' => true]);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.pending-sales.validate', $pendingSale), [
+            'payment_method_id' => $paymentMethod->id,
+            'amount_given'      => 10_000,
+        ]);
+
+        $response->assertSessionHas('success');
+        $this->assertSame('validated', $pendingSale->fresh()->status);
+        $this->assertSame(1, \App\Models\Sale::count());
+    }
+
+    public function test_validate_rejects_empty_pending_sale(): void
+    {
+        $pendingSale = PendingSale::create([
+            'shop_id' => $this->shop->id, 'reseller_id' => $this->reseller->id,
+            'user_id' => $this->cashier->id, 'total_amount' => 0,
+            'sale_date' => today(), 'status' => 'pending',
+        ]);
+        $paymentMethod = PaymentMethod::create(['name' => 'Espèces', 'code' => 'cash', 'type' => 'cash', 'is_active' => true]);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.pending-sales.validate', $pendingSale), [
+            'payment_method_id' => $paymentMethod->id,
+            'amount_given'      => 0,
+        ]);
+
+        $response->assertSessionHas('error');
+        $this->assertSame('pending', $pendingSale->fresh()->status);
+    }
+
+    public function test_cancel_marks_pending_sale_cancelled(): void
+    {
+        $pendingSale = PendingSale::create([
+            'shop_id' => $this->shop->id, 'reseller_id' => $this->reseller->id,
+            'user_id' => $this->cashier->id, 'total_amount' => 0,
+            'sale_date' => today(), 'status' => 'pending',
+        ]);
+
+        $response = $this->actingAs($this->cashier)->delete(route('cashier.pending-sales.cancel', $pendingSale));
+
+        $response->assertRedirect(route('cashier.pending-sales.index'));
+        $this->assertSame('cancelled', $pendingSale->fresh()->status);
+    }
+
+    public function test_cancel_already_cancelled_sale_is_rejected(): void
+    {
+        $pendingSale = PendingSale::create([
+            'shop_id' => $this->shop->id, 'reseller_id' => $this->reseller->id,
+            'user_id' => $this->cashier->id, 'total_amount' => 0,
+            'sale_date' => today(), 'status' => 'cancelled',
+        ]);
+
+        $response = $this->actingAs($this->cashier)->delete(route('cashier.pending-sales.cancel', $pendingSale));
+
+        $response->assertSessionHas('error');
+    }
+}

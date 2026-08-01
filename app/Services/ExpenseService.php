@@ -1,0 +1,144 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services;
+
+use App\Exceptions\CashRegisterClosedException;
+use App\Exceptions\Expense\ExpenseNotEditableException;
+use App\Exceptions\Expense\ExpenseNotPendingException;
+use App\Models\ActivityLog;
+use App\Models\CashRegister;
+use App\Models\CashTransaction;
+use App\Models\Expense;
+use App\Models\ExpenseCategory;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+
+final class ExpenseService
+{
+    public function create(array $validated, User $user, ?string $receiptPath): Expense
+    {
+        $category = ExpenseCategory::where('shop_id', $user->shop_id)
+            ->findOrFail($validated['expense_category_id']);
+
+        $status = $category->requires_approval ? 'pending' : 'approved';
+
+        $cashRegister = null;
+        if ($validated['payment_method'] === 'cash') {
+            $cashRegister = CashRegister::where('shop_id', $user->shop_id)
+                ->where('user_id', $user->id)
+                ->where('status', 'open')
+                ->first();
+
+            if (!$cashRegister) {
+                throw new CashRegisterClosedException('Vous devez avoir une caisse ouverte pour les dépenses en espèces.');
+            }
+        }
+
+        return DB::transaction(function () use ($validated, $user, $receiptPath, $status, $cashRegister): Expense {
+            $expense = Expense::create([
+                'shop_id'              => $user->shop_id,
+                'user_id'              => $user->id,
+                'cash_register_id'     => $cashRegister?->id,
+                'expense_category_id'  => $validated['expense_category_id'],
+                'amount'               => $validated['amount'],
+                'description'          => $validated['description'],
+                'notes'                => $validated['notes'] ?? null,
+                'beneficiary'          => $validated['beneficiary'] ?? null,
+                'expense_date'         => $validated['expense_date'],
+                'receipt_number'       => $validated['receipt_number'] ?? null,
+                'receipt_image'        => $receiptPath,
+                'payment_method'       => $validated['payment_method'],
+                'status'               => $status,
+                'approved_by'          => $status === 'approved' ? $user->id : null,
+                'approved_at'          => $status === 'approved' ? now() : null,
+            ]);
+
+            if ($validated['payment_method'] === 'cash' && $status === 'approved' && $cashRegister) {
+                $cashRegister->addTransaction(
+                    CashTransaction::TYPE_EXPENSE,
+                    CashTransaction::CATEGORY_EXPENSE,
+                    (float) $validated['amount'],
+                    'cash',
+                    $expense,
+                    "Dépense: {$validated['description']}"
+                );
+            }
+
+            ActivityLog::log('expense', $expense, null, $expense->toArray(), "Dépense enregistrée: {$expense->reference}");
+
+            return $expense;
+        });
+    }
+
+    public function update(Expense $expense, array $validated, ?string $newReceiptPath): void
+    {
+        if (!$expense->isPending()) {
+            throw new ExpenseNotEditableException();
+        }
+
+        $oldData = $expense->toArray();
+
+        if ($newReceiptPath) {
+            if ($expense->receipt_image) {
+                Storage::disk('public')->delete($expense->receipt_image);
+            }
+            $validated['receipt_image'] = $newReceiptPath;
+        }
+
+        $expense->update($validated);
+
+        ActivityLog::log('expense', $expense, $oldData, $expense->fresh()->toArray(), "Dépense modifiée: {$expense->reference}");
+    }
+
+    public function delete(Expense $expense): void
+    {
+        if (!$expense->isPending()) {
+            throw new ExpenseNotEditableException('Cette dépense ne peut pas être supprimée.');
+        }
+
+        if ($expense->receipt_image) {
+            Storage::disk('public')->delete($expense->receipt_image);
+        }
+
+        ActivityLog::log('expense', $expense, $expense->toArray(), null, "Dépense supprimée: {$expense->reference}");
+
+        $expense->delete();
+    }
+
+    public function approve(Expense $expense, User $user): void
+    {
+        if (!$expense->isPending()) {
+            throw new ExpenseNotPendingException('Cette dépense ne peut pas être approuvée.');
+        }
+
+        DB::transaction(function () use ($expense, $user): void {
+            $expense->approve($user->id);
+
+            if ($expense->payment_method === 'cash' && $expense->cash_register_id) {
+                $cashRegister = CashRegister::find($expense->cash_register_id);
+                if ($cashRegister) {
+                    $cashRegister->addTransaction(
+                        CashTransaction::TYPE_EXPENSE,
+                        CashTransaction::CATEGORY_EXPENSE,
+                        (float) $expense->amount,
+                        'cash',
+                        $expense,
+                        "Dépense: {$expense->description}"
+                    );
+                }
+            }
+        });
+    }
+
+    public function reject(Expense $expense, User $user): void
+    {
+        if (!$expense->isPending()) {
+            throw new ExpenseNotPendingException('Cette dépense ne peut pas être rejetée.');
+        }
+
+        $expense->reject($user->id);
+    }
+}

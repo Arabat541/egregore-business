@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Technician;
 
+use App\Exceptions\HasHttpStatus;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Product;
@@ -215,8 +216,8 @@ class RepairController extends Controller
 
             return back()->with('success', "Pièce ajoutée: {$validated['quantity']}x {$part->description}");
 
-        } catch (\DomainException $e) {
-            return back()->with('error', $e->getMessage());
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->with('error', $this->handleException($e, 'Erreur'));
         }
@@ -255,17 +256,7 @@ class RepairController extends Controller
             'repair_notes' => 'nullable|string',
         ]);
 
-        $repair->update([
-            'status' => Repair::STATUS_REPAIRED,
-            'final_cost' => $validated['final_cost'],
-            // La main d'œuvre absorbe l'écart final_cost − pièces pour que le CA
-            // rapporté (labor_cost + parts_cost) reste égal au montant facturé.
-            'labor_cost' => max(0, (float) $validated['final_cost'] - (float) ($repair->parts_cost ?? 0)),
-            'repair_notes' => $validated['repair_notes'] ?? $repair->repair_notes,
-            'repaired_at' => now(),
-        ]);
-
-        ActivityLog::log('update', $repair, null, ['status' => 'repaired', 'final_cost' => $validated['final_cost']], "Réparation terminée #{$repair->repair_number}");
+        $this->repairService->markAsRepaired($repair, (float) $validated['final_cost'], $validated['repair_notes'] ?? null);
 
         return redirect()->route('technician.repairs.show', $repair)
             ->with('success', 'Réparation marquée comme terminée.');

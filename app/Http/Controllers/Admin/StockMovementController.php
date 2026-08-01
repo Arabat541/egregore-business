@@ -8,12 +8,17 @@ use App\Http\Controllers\Controller;
 use App\Models\StockMovement;
 use App\Models\Product;
 use App\Models\Shop;
+use App\Services\ProductService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Carbon\Carbon;
 
 class StockMovementController extends Controller
 {
+    public function __construct(
+        private readonly ProductService $productService,
+    ) {}
+
     /**
      * Afficher le journal des mouvements de stock
      */
@@ -192,42 +197,16 @@ class StockMovementController extends Controller
         ]);
         
         $product = Product::findOrFail($request->product_id);
-        $currentStock = $product->quantity_in_stock;
-        
-        // Calculer le nouveau stock et la quantité de mouvement
-        $movementQuantity = 0;
-        $newStock = $currentStock;
-        switch ($request->adjustment_type) {
-            case 'add':
-                $movementQuantity = $request->quantity;
-                $newStock = $currentStock + $request->quantity;
-                break;
-            case 'remove':
-                $movementQuantity = -$request->quantity;
-                $newStock = max(0, $currentStock - $request->quantity);
-                break;
-            case 'set':
-                $movementQuantity = $request->quantity - $currentStock;
-                $newStock = $request->quantity;
-                break;
-        }
-        
-        \Illuminate\Support\Facades\DB::transaction(function () use ($request, $product, $movementQuantity, $currentStock, $newStock) {
-            StockMovement::create([
-                'shop_id'         => $request->shop_id,
-                'product_id'      => $request->product_id,
-                'user_id'         => Auth::id(),
-                'type'            => StockMovement::TYPE_ADJUSTMENT,
-                'quantity'        => $movementQuantity,
-                'quantity_before' => $currentStock,
-                'quantity_after'  => $newStock,
-                'reference'       => 'ADJ-' . strtoupper(uniqid()),
-                'reason'          => $request->reason,
-            ]);
 
-            $product->update(['quantity_in_stock' => $newStock]);
-        });
-        
+        $this->productService->adjustStock(
+            $product,
+            (int) $request->shop_id,
+            $request->adjustment_type,
+            (int) $request->quantity,
+            $request->reason,
+            Auth::user()
+        );
+
         return redirect()->route('admin.stock-movements.index')
             ->with('success', 'Ajustement de stock enregistré avec succès.');
     }

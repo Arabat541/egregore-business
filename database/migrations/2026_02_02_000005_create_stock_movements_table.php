@@ -15,7 +15,9 @@ return new class extends Migration
         Schema::create('stock_movements', function (Blueprint $table) {
             $table->id();
             $table->foreignId('product_id')->constrained()->cascadeOnDelete();
-            $table->foreignId('user_id')->constrained()->cascadeOnDelete(); // Qui a fait le mouvement
+            // Nullable : les mouvements liés à une commande en ligne (checkout
+            // public, sans opérateur authentifié) n'ont pas d'utilisateur.
+            $table->foreignId('user_id')->nullable()->constrained()->cascadeOnDelete();
             $table->enum('type', ['entry', 'exit', 'adjustment', 'repair_usage']); // Type de mouvement
             $table->integer('quantity'); // Positif = entrée, Négatif = sortie
             $table->integer('quantity_before'); // Stock avant mouvement

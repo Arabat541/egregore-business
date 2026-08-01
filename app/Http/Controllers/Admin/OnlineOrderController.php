@@ -6,10 +6,15 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\OnlineOrder;
+use App\Services\OnlineOrderService;
 use Illuminate\Http\Request;
 
 class OnlineOrderController extends Controller
 {
+    public function __construct(
+        private readonly OnlineOrderService $onlineOrderService,
+    ) {}
+
     public function index()
     {
         $query = OnlineOrder::withoutGlobalScope('shop')->with('shop', 'items')
@@ -50,30 +55,7 @@ class OnlineOrderController extends Controller
             'status' => 'required|in:pending,confirmed,processing,ready,shipped,delivered,cancelled',
         ]);
 
-        $newStatus = $request->status;
-        $onlineOrder->status = $newStatus;
-        $onlineOrder->processed_by = auth()->id();
-
-        if ($newStatus === 'confirmed' && !$onlineOrder->confirmed_at) {
-            $onlineOrder->confirmed_at = now();
-        }
-        if ($newStatus === 'shipped' && !$onlineOrder->shipped_at) {
-            $onlineOrder->shipped_at = now();
-        }
-        if ($newStatus === 'delivered' && !$onlineOrder->delivered_at) {
-            $onlineOrder->delivered_at = now();
-        }
-
-        // If cancelled, restore stock
-        if ($newStatus === 'cancelled') {
-            foreach ($onlineOrder->items as $item) {
-                if ($item->product) {
-                    $item->product->increment('quantity_in_stock', $item->quantity);
-                }
-            }
-        }
-
-        $onlineOrder->save();
+        $this->onlineOrderService->updateStatus($onlineOrder, $request->status, auth()->id());
 
         return back()->with('success', 'Statut mis à jour avec succès.');
     }
@@ -84,8 +66,7 @@ class OnlineOrderController extends Controller
             'payment_status' => 'required|in:pending,paid,refunded',
         ]);
 
-        $onlineOrder->payment_status = $request->payment_status;
-        $onlineOrder->save();
+        $this->onlineOrderService->updatePaymentStatus($onlineOrder, $request->payment_status);
 
         return back()->with('success', 'Statut de paiement mis à jour.');
     }
@@ -96,8 +77,7 @@ class OnlineOrderController extends Controller
             'admin_notes' => 'required|string|max:1000',
         ]);
 
-        $onlineOrder->admin_notes = $request->admin_notes;
-        $onlineOrder->save();
+        $this->onlineOrderService->addNote($onlineOrder, $request->admin_notes);
 
         return back()->with('success', 'Note ajoutée.');
     }

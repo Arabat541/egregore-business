@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\HasHttpStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Product;
@@ -363,6 +364,8 @@ class SupplierController extends Controller
             return redirect()->route('admin.suppliers.orders.show', $order)
                 ->with('success', 'Facture fournisseur créée avec succès.');
 
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->withInput()->with('error', $this->handleException($e, 'Erreur lors de la création'));
         }

@@ -1,0 +1,197 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Http\Cashier;
+
+use App\Models\CashRegister;
+use App\Models\PaymentMethod;
+use App\Models\Product;
+use App\Models\Reseller;
+use App\Models\Sale;
+use App\Models\Shop;
+use App\Models\User;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+final class SaleControllerTest extends TestCase
+{
+    private Shop $shop;
+    private User $cashier;
+    private PaymentMethod $paymentMethod;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'caissiere', 'guard_name' => 'web']);
+
+        $this->shop    = Shop::create(['name' => 'Boutique Test', 'code' => 'TST', 'is_active' => true]);
+        $this->cashier = User::factory()->create(['shop_id' => $this->shop->id, 'is_active' => true]);
+        $this->cashier->assignRole('caissiere');
+
+        CashRegister::create([
+            'shop_id'         => $this->shop->id,
+            'user_id'         => $this->cashier->id,
+            'date'            => today(),
+            'opening_balance' => 0,
+            'status'          => 'open',
+            'opened_at'       => now(),
+        ]);
+
+        $this->paymentMethod = PaymentMethod::create([
+            'name' => 'Espèces', 'code' => 'cash', 'type' => 'cash', 'is_active' => true,
+        ]);
+    }
+
+    private function basePayload(array $itemOverrides = [], array $overrides = []): array
+    {
+        return array_merge([
+            'client_type'        => 'walk-in',
+            'items'              => [array_merge([
+                'product_id'  => null,
+                'quantity'    => 1,
+                'unit_price'  => null,
+                'discount'    => 0,
+            ], $itemOverrides)],
+            'payment_method_id'  => $this->paymentMethod->id,
+            'paid_amount'        => null,
+        ], $overrides);
+    }
+
+    public function test_store_creates_sale_when_valid(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'normal_price' => 5_000]);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 2],
+            ['paid_amount' => 10_000]
+        ));
+
+        $sale = Sale::first();
+        $this->assertNotNull($sale);
+        $this->assertSame(10_000.0, (float) $sale->total_amount);
+        $response->assertRedirect(route('cashier.sales.receipt', ['sale' => $sale, 'auto' => 1]));
+        $this->assertSame(8, (int) $product->fresh()->quantity_in_stock);
+    }
+
+    public function test_store_rejects_insufficient_stock(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 1, 'normal_price' => 5_000]);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 5],
+            ['paid_amount' => 25_000]
+        ));
+
+        $response->assertSessionHas('error');
+        $this->assertSame(0, Sale::count());
+        $this->assertSame(1, (int) $product->fresh()->quantity_in_stock);
+    }
+
+    public function test_store_rejects_reseller_sale_without_reseller_price(): void
+    {
+        $reseller = Reseller::create([
+            'company_name' => 'ACME', 'contact_name' => 'Jean', 'phone' => '0700000000',
+            'credit_limit' => 100_000, 'current_debt' => 0, 'credit_allowed' => true,
+        ]);
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'reseller_price' => null]);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => $product->reseller_price ?? 0, 'quantity' => 1],
+            ['client_type' => 'reseller', 'reseller_id' => $reseller->id, 'paid_amount' => 0]
+        ));
+
+        $response->assertSessionHas('error');
+        $this->assertSame(0, Sale::count());
+    }
+
+    public function test_store_rejects_tampered_price(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'normal_price' => 5_000]);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 1_000, 'quantity' => 1], // prix manipulé
+            ['paid_amount' => 1_000]
+        ));
+
+        $response->assertSessionHas('error');
+        $this->assertSame(0, Sale::count());
+    }
+
+    public function test_store_rejects_line_discount_above_line_total(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'normal_price' => 5_000]);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 1, 'discount' => 6_000],
+            ['paid_amount' => 0]
+        ));
+
+        $response->assertSessionHas('error');
+        $this->assertSame(0, Sale::count());
+    }
+
+    public function test_store_rejects_global_discount_covering_entire_subtotal(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'normal_price' => 5_000]);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 1],
+            ['discount_amount' => 5_000, 'paid_amount' => 0]
+        ));
+
+        $response->assertSessionHas('error');
+        $this->assertSame(0, Sale::count());
+    }
+
+    public function test_store_rejects_reseller_credit_beyond_limit(): void
+    {
+        $reseller = Reseller::create([
+            'company_name' => 'ACME', 'contact_name' => 'Jean', 'phone' => '0700000000',
+            'credit_limit' => 1_000, 'current_debt' => 0, 'credit_allowed' => true,
+        ]);
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'reseller_price' => 5_000]);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 1],
+            ['client_type' => 'reseller', 'reseller_id' => $reseller->id, 'paid_amount' => 0]
+        ));
+
+        $response->assertSessionHas('error');
+        $this->assertSame(0, Sale::count());
+    }
+
+    public function test_store_rejects_walkin_partial_payment(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'normal_price' => 5_000]);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 1],
+            ['paid_amount' => 2_000] // paiement partiel refusé pour un particulier
+        ));
+
+        $response->assertSessionHas('error');
+        $this->assertSame(0, Sale::count());
+    }
+
+    public function test_store_allows_reseller_credit_within_limit(): void
+    {
+        $reseller = Reseller::create([
+            'company_name' => 'ACME', 'contact_name' => 'Jean', 'phone' => '0700000000',
+            'credit_limit' => 100_000, 'current_debt' => 0, 'credit_allowed' => true,
+        ]);
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'reseller_price' => 5_000]);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 1],
+            ['client_type' => 'reseller', 'reseller_id' => $reseller->id, 'paid_amount' => 2_000]
+        ));
+
+        $sale = Sale::first();
+        $this->assertNotNull($sale);
+        $response->assertRedirect(route('cashier.sales.receipt', ['sale' => $sale, 'auto' => 1]));
+        $this->assertSame('credit', $sale->payment_status);
+        $this->assertSame(3_000.0, (float) $reseller->fresh()->current_debt);
+    }
+}

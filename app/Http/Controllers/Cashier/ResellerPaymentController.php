@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Cashier;
 
+use App\Exceptions\HasHttpStatus;
 use App\Http\Controllers\Controller;
 use App\Models\CashRegister;
 use App\Models\PaymentMethod;
-use App\Models\Product;
 use App\Models\Reseller;
 use App\Models\ResellerPayment;
 use App\Models\Sale;
-use App\Models\SaleItem;
 use App\Models\Setting;
 use App\Models\Shop;
 use App\Services\ResellerPaymentService;
@@ -191,65 +190,14 @@ class ResellerPaymentController extends Controller
 
         $cashAmount   = (float) ($validated['cash_amount'] ?? 0);
         $returns      = $validated['returns'] ?? [];
-        $returnAmount = 0.0;
-        $returnsBySale = [];
+        $returnAmount = (float) collect($returns)->sum(
+            fn($r) => !empty($r['product_id']) && !empty($r['quantity']) ? (float) $r['unit_price'] * (int) $r['quantity'] : 0
+        );
 
-        foreach ($returns as $return) {
-            if (!empty($return['product_id']) && !empty($return['quantity'])) {
-                $quantity  = (int) $return['quantity'];
-                $unitPrice = (float) $return['unit_price'];
-                $lineValue = $unitPrice * $quantity;
-                $returnAmount += $lineValue;
+        $shopDebt      = $reseller->getShopDebt(auth()->user()->shop_id);
+        $paymentMethod = $cashAmount > 0 ? PaymentMethod::find($validated['payment_method_id'] ?? null) : null;
 
-                if (!empty($return['sale_item_id'])) {
-                    $saleItem = SaleItem::find($return['sale_item_id']);
-                    if ($saleItem && $quantity > $saleItem->quantity) {
-                        $product = Product::find($return['product_id']);
-                        return back()->with('error',
-                            'La quantité retournée (' . $quantity . ') pour "' . ($product->name ?? 'Produit') . '" ' .
-                            'dépasse la quantité achetée (' . $saleItem->quantity . ').'
-                        );
-                    }
-                }
-
-                $saleKey = $return['sale_id'] ?? 'global';
-                $returnsBySale[$saleKey] = ($returnsBySale[$saleKey] ?? 0.0) + $lineValue;
-            }
-        }
-
-        foreach ($returnsBySale as $saleId => $returnValue) {
-            if ($saleId !== 'global') {
-                $sale = Sale::find($saleId);
-                if ($sale && $returnValue > (float) $sale->total_amount) {
-                    // Bloquer seulement si on essaie de retourner plus que le montant total de la facture.
-                    // Retourner jusqu'au total_amount est autorisé même si une partie a déjà été payée :
-                    // l'excédent (total_amount - amount_due) sera redistribué sur les autres factures ouvertes.
-                    return back()->with('error',
-                        'La valeur des retours (' . number_format($returnValue, 0, ',', ' ') . ' FCFA) ' .
-                        'dépasse le montant total de la facture (' . number_format((float) $sale->total_amount, 0, ',', ' ') . ' FCFA).'
-                    );
-                }
-            }
-        }
-
-        $totalPayment = $cashAmount + $returnAmount;
-        $shopDebt     = $reseller->getShopDebt(auth()->user()->shop_id);
-
-        if ($totalPayment <= 0) {
-            return back()->with('error', 'Veuillez entrer un montant ou sélectionner des produits à retourner.');
-        }
-
-        if ($totalPayment > $shopDebt) {
-            return back()->with('error', 'Le montant total (' . number_format($totalPayment, 0, ',', ' ') . ' FCFA) dépasse la dette de votre boutique (' . number_format($shopDebt, 0, ',', ' ') . ' FCFA).');
-        }
-
-        $paymentMethod = null;
-        if ($cashAmount > 0) {
-            $paymentMethod = PaymentMethod::find($validated['payment_method_id']);
-            if (!$paymentMethod) {
-                return back()->with('error', 'Veuillez sélectionner un mode de paiement pour le montant en espèces.');
-            }
-        }
+        $this->resellerPaymentService->validatePaymentRequest($returns, $cashAmount, $returnAmount, $shopDebt, $paymentMethod);
 
         $cashRegister = CashRegister::getOpenRegisterForUser(auth()->id());
         if (!$cashRegister) {
@@ -274,6 +222,8 @@ class ResellerPaymentController extends Controller
             return redirect()->route('cashier.reseller-payments.receipt', [$reseller, $payment])
                 ->with('success', $message);
 
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->with('error', $this->handleException($e, 'Erreur lors du paiement'));
         }
@@ -293,10 +243,6 @@ class ResellerPaymentController extends Controller
 
         $sale       = Sale::findOrFail($validated['sale_id']);
         $cashAmount = (float) $validated['cash_amount'];
-
-        if ($cashAmount > (float) $sale->amount_due) {
-            return back()->with('error', 'Le montant (' . number_format($cashAmount, 0, ',', ' ') . ' FCFA) dépasse le reste à payer de cette facture (' . number_format((float) $sale->amount_due, 0, ',', ' ') . ' FCFA).');
-        }
 
         $cashRegister = CashRegister::getOpenRegisterForUser(auth()->id());
         if (!$cashRegister) {
@@ -323,6 +269,8 @@ class ResellerPaymentController extends Controller
             return redirect()->route('cashier.reseller-payments.receipt', [$reseller, $payment])
                 ->with('success', $message);
 
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->with('error', $this->handleException($e, 'Erreur lors du paiement'));
         }
@@ -379,6 +327,8 @@ class ResellerPaymentController extends Controller
 
             return redirect()->route('cashier.reseller-payments.show', $reseller)
                 ->with('success', 'Paiement PAY-' . str_pad((string) $payment->id, 5, '0', STR_PAD_LEFT) . ' annulé. La dette du revendeur a été recalculée.');
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->with('error', 'Erreur lors de l\'annulation : ' . $e->getMessage());
         }

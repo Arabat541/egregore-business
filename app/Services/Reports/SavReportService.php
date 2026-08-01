@@ -319,10 +319,13 @@ final class SavReportService
             ->whereNotNull('resolved_at');
         if ($shopId) $q->where('shop_id', $shopId);
 
-        $avg = $q->selectRaw('AVG(TIMESTAMPDIFF(HOUR, created_at, resolved_at)) as avg_hours')
-            ->value('avg_hours');
+        // Calcul en PHP plutôt que TIMESTAMPDIFF() (MySQL uniquement, absent de
+        // SQLite utilisé par la suite de tests) : portable sur les deux moteurs.
+        $tickets = $q->get(['created_at', 'resolved_at']);
 
-        return $avg !== null ? (float) $avg : null;
+        return $tickets->isNotEmpty()
+            ? $tickets->avg(fn($t) => $t->created_at->diffInHours($t->resolved_at))
+            : null;
     }
 
     public function getOldOpenTickets(?int $shopId, int $daysOld = 7): Collection

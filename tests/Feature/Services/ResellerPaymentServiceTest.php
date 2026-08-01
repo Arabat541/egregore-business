@@ -60,6 +60,25 @@ final class ResellerPaymentServiceTest extends TestCase
             'credit_limit' => 500_000,
             'current_debt' => 200_000,
         ]);
+
+        // current_debt doit toujours refléter une vraie créance : sans vente
+        // à crédit correspondante, getShopDebt() (source de vérité utilisée pour
+        // ResellerPayment::debt_after) renverrait 0 au lieu de 200 000.
+        Sale::create([
+            'shop_id'         => $this->shop->id,
+            'user_id'         => $this->user->id,
+            'reseller_id'     => $this->reseller->id,
+            'client_type'     => 'reseller',
+            'subtotal'        => 200_000,
+            'discount_amount' => 0,
+            'tax_amount'      => 0,
+            'total_amount'    => 200_000,
+            'amount_paid'     => 0,
+            'amount_given'    => 0,
+            'amount_due'      => 200_000,
+            'payment_status'  => 'credit',
+            'payment_method'  => 'cash',
+        ]);
     }
 
     // ── processPayment() ─────────────────────────────────────────────────────

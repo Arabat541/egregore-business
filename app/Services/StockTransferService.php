@@ -4,6 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\InsufficientStockException;
+use App\Exceptions\StockTransfer\TransferCannotBeShippedException;
+use App\Exceptions\StockTransfer\TransferNotInTransitException;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\StockTransfer;
@@ -56,7 +59,7 @@ final class StockTransferService
     public function ship(StockTransfer $transfer, int $userId): void
     {
         if ($transfer->status !== StockTransfer::STATUS_PENDING) {
-            throw new \LogicException('Ce transfert ne peut plus être expédié.');
+            throw new TransferCannotBeShippedException();
         }
 
         DB::transaction(function () use ($transfer, $userId): void {
@@ -66,7 +69,7 @@ final class StockTransferService
                     ->firstOrFail();
 
                 if ($source->quantity_in_stock < $item->quantity) {
-                    throw new \DomainException("Stock insuffisant pour {$source->name}.");
+                    throw InsufficientStockException::forProduct($source->name, $source->quantity_in_stock);
                 }
 
                 $before = $source->quantity_in_stock;
@@ -110,7 +113,7 @@ final class StockTransferService
         int $userId,
     ): bool {
         if ($transfer->status !== StockTransfer::STATUS_IN_TRANSIT) {
-            throw new \LogicException("Ce transfert n'est pas en transit.");
+            throw new TransferNotInTransitException();
         }
 
         return DB::transaction(function () use ($transfer, $items, $receptionNotes, $userId): bool {

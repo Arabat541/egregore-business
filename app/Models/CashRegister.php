@@ -211,7 +211,7 @@ class CashRegister extends Model
         if ($existingRegister) {
             // Si elle est fermée, on ne peut pas en ouvrir une nouvelle
             if ($existingRegister->is_closed) {
-                throw new \Exception('Une caisse a déjà été fermée pour aujourd\'hui. Vous ne pouvez pas en ouvrir une nouvelle.');
+                throw new \App\Exceptions\CashRegister\AlreadyClosedTodayException();
             }
             // Si elle est ouverte, on la retourne simplement
             return $existingRegister;
@@ -244,10 +244,16 @@ class CashRegister extends Model
         ]);
     }
 
-    public function addTransaction(string $type, string $category, float $amount, string $paymentMethod, $transactionable = null, ?string $description = null): CashTransaction
+    /**
+     * @param  ?int  $userId  Qui a effectué l'opération. Par défaut le titulaire de la
+     *                        caisse — à préciser explicitement quand un admin agit pour
+     *                        le compte d'une caissière (cash-in/out, dépense) afin que
+     *                        la traçabilité reflète le véritable auteur de l'action.
+     */
+    public function addTransaction(string $type, string $category, float $amount, string $paymentMethod, $transactionable = null, ?string $description = null, ?int $userId = null): CashTransaction
     {
         return $this->transactions()->create([
-            'user_id' => $this->user_id,
+            'user_id' => $userId ?? $this->user_id,
             'type' => $type,
             'category' => $category,
             'amount' => $amount,

@@ -4,6 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\CashRegisterClosedException;
+use App\Exceptions\InsufficientCreditException;
+use App\Exceptions\InsufficientStockException;
+use App\Exceptions\Sale\GlobalDiscountTooHighException;
+use App\Exceptions\Sale\LineDiscountExceedsAmountException;
+use App\Exceptions\Sale\MissingResellerPriceException;
+use App\Exceptions\Sale\PriceTamperedException;
+use App\Exceptions\Sale\ReceivedAmountBelowTotalException;
+use App\Exceptions\Sale\SaleAlreadyCancelledException;
+use App\Exceptions\Sale\SaleCannotBeModifiedException;
 use App\Models\ActivityLog;
 use App\Models\CashRegister;
 use App\Models\CashTransaction;
@@ -13,6 +23,7 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\StockMovement;
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 final class SaleService
@@ -42,11 +53,69 @@ final class SaleService
         return (float) $product->reseller_price;
     }
 
+    /**
+     * Vérifie stock, prix (anti-manipulation), remises ligne/globale, crédit
+     * revendeur et règle "particulier paie comptant" — avant toute écriture.
+     *
+     * @throws InsufficientStockException|MissingResellerPriceException|PriceTamperedException
+     * @throws LineDiscountExceedsAmountException|GlobalDiscountTooHighException
+     * @throws InsufficientCreditException|ReceivedAmountBelowTotalException
+     */
+    public function validateSaleRequest(array $validated, Collection $products): void
+    {
+        foreach ($validated['items'] as $item) {
+            $product = $products->get($item['product_id']);
+
+            if (!$product->hasStock((int) $item['quantity'])) {
+                throw InsufficientStockException::forProduct($product->name, $product->quantity_in_stock);
+            }
+
+            if ($validated['client_type'] === 'reseller' && !$product->reseller_price) {
+                throw MissingResellerPriceException::forProduct($product->name);
+            }
+
+            $correctPrice = $this->calculateCorrectPrice($product, (int) $item['quantity'], $validated['client_type']);
+            if (abs((float) $item['unit_price'] - $correctPrice) > 0.01) {
+                throw PriceTamperedException::forProduct($product->name, $correctPrice);
+            }
+
+            $lineTotal = (float) $item['unit_price'] * (int) $item['quantity'];
+            if ((float) ($item['discount'] ?? 0) > $lineTotal) {
+                throw LineDiscountExceedsAmountException::forProduct($product->name, $lineTotal);
+            }
+        }
+
+        $subtotal = (float) collect($validated['items'])->sum(
+            fn(array $i): float => ((float) $i['unit_price'] * (int) $i['quantity']) - (float) ($i['discount'] ?? 0)
+        );
+        $discountAmount = (float) ($validated['discount_amount'] ?? 0);
+
+        if ($discountAmount >= $subtotal) {
+            throw new GlobalDiscountTooHighException();
+        }
+
+        $total     = $subtotal - $discountAmount;
+        $amountDue = $total - (float) $validated['paid_amount'];
+
+        if ($validated['client_type'] === 'reseller' && !empty($validated['reseller_id'])) {
+            $reseller = Reseller::find($validated['reseller_id']);
+            if ($reseller && $amountDue > 0 && !$reseller->canPurchaseOnCredit($amountDue)) {
+                throw InsufficientCreditException::forReseller($amountDue, (float) $reseller->available_credit);
+            }
+        }
+
+        if (in_array($validated['client_type'], ['customer', 'walk-in'], true) && (float) $validated['paid_amount'] < $total) {
+            throw new ReceivedAmountBelowTotalException('Les clients particuliers doivent payer comptant.');
+        }
+    }
+
     public function create(array $validated, User $user, CashRegister $cashRegister): Sale
     {
         $paymentMethod  = \App\Models\PaymentMethod::find($validated['payment_method_id']);
         $products       = Product::whereIn('id', array_column($validated['items'], 'product_id'))
             ->get()->keyBy('id');
+
+        $this->validateSaleRequest($validated, $products);
 
         $subtotal       = (float) collect($validated['items'])->sum(
             fn(array $i): float => ((float) $i['unit_price'] * (int) $i['quantity']) - (float) ($i['discount'] ?? 0)
@@ -133,7 +202,7 @@ final class SaleService
     public function cancel(Sale $sale, string $reason, User $user): void
     {
         if ($sale->payment_status === 'cancelled') {
-            throw new \LogicException('Cette vente est déjà annulée.');
+            throw new SaleAlreadyCancelledException();
         }
 
         DB::transaction(function () use ($sale, $reason, $user): void {
@@ -188,7 +257,7 @@ final class SaleService
             if ($amountPaid > 0) {
                 $cashRegister = CashRegister::getOpenRegisterForUser($user->id);
                 if (!$cashRegister) {
-                    throw new \LogicException('Aucune caisse ouverte. Impossible d\'annuler une vente encaissée sans caisse active.');
+                    throw new CashRegisterClosedException('Aucune caisse ouverte. Impossible d\'annuler une vente encaissée sans caisse active.');
                 }
                 $cashRegister->addTransaction(
                     CashTransaction::TYPE_EXPENSE,
@@ -211,7 +280,7 @@ final class SaleService
     public function update(Sale $sale, array $items, float $discountAmount, ?string $notes, User $user): Sale
     {
         if ($sale->payment_status === 'cancelled') {
-            throw new \LogicException('Une vente annulée ne peut pas être modifiée.');
+            throw new SaleCannotBeModifiedException();
         }
 
         return DB::transaction(function () use ($sale, $items, $discountAmount, $notes, $user): Sale {
@@ -249,9 +318,7 @@ final class SaleService
                 $lineTotal = ($unitPrice * $qty) - $discount;
 
                 if ($product->quantity_in_stock < $qty) {
-                    throw new \DomainException(
-                        "Stock insuffisant pour {$product->name}. Disponible : {$product->quantity_in_stock}"
-                    );
+                    throw InsufficientStockException::forProduct($product->name, $product->quantity_in_stock);
                 }
 
                 SaleItem::create([
@@ -277,7 +344,7 @@ final class SaleService
             if ($overpaid > 0) {
                 $cashRegister = CashRegister::getOpenRegisterForUser($user->id);
                 if (!$cashRegister) {
-                    throw new \LogicException(
+                    throw new CashRegisterClosedException(
                         'Aucune caisse ouverte. Impossible de modifier la vente : le nouveau total est inférieur au montant encaissé et nécessite un remboursement.'
                     );
                 }

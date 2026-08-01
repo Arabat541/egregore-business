@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
-use App\Models\ActivityLog;
+use App\Exceptions\HasHttpStatus;
 use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Repair;
 use App\Models\Sale;
 use App\Models\SavTicket;
 use App\Models\SavTicketComment;
-use App\Models\Setting;
 use App\Models\Shop;
 use App\Models\User;
 use App\Services\SavService;
@@ -138,67 +137,9 @@ class SavController extends Controller
             'assigned_to' => 'nullable|exists:users,id',
         ]);
 
-        // Vérifier que sale_id et repair_id appartiennent à la boutique courante
-        $shopId = auth()->user()->shop_id;
-        if (!empty($validated['sale_id'])) {
-            $crossSale = Sale::find($validated['sale_id']);
-            if (!$crossSale || $crossSale->shop_id !== $shopId) {
-                return back()->withErrors(['sale_id' => 'Cette vente n\'appartient pas à votre boutique.'])->withInput();
-            }
-        }
-        if (!empty($validated['repair_id'])) {
-            $crossRepair = Repair::find($validated['repair_id']);
-            if (!$crossRepair || $crossRepair->shop_id !== $shopId) {
-                return back()->withErrors(['repair_id' => 'Cette réparation n\'appartient pas à votre boutique.'])->withInput();
-            }
-        }
-
-        // Bloquer un double SAV sur la même réparation ou la même vente
-        if (!empty($validated['repair_id'])) {
-            $existing = SavTicket::where('repair_id', $validated['repair_id'])
-                ->whereNotIn('status', ['closed', 'rejected'])
-                ->first();
-            if ($existing) {
-                return back()->with('error', "Un ticket SAV actif ({$existing->ticket_number}) existe déjà pour cette réparation. Fermez-le avant d'en créer un nouveau.")->withInput();
-            }
-        }
-
-        if (!empty($validated['sale_id'])) {
-            $existing = SavTicket::where('sale_id', $validated['sale_id'])
-                ->whereNotIn('status', ['closed', 'rejected'])
-                ->first();
-            if ($existing) {
-                return back()->with('error', "Un ticket SAV actif ({$existing->ticket_number}) existe déjà pour cette vente. Fermez-le avant d'en créer un nouveau.")->withInput();
-            }
-        }
-
-        // Vérification de la garantie pour les types nécessitant une vente/réparation
-        $warrantyTypes = ['return', 'exchange', 'warranty', 'repair_warranty', 'refund'];
-
-        if (in_array($validated['type'], $warrantyTypes)) {
-            if (!empty($validated['sale_id'])) {
-                $sale = Sale::find($validated['sale_id']);
-                if ($sale) {
-                    $saleWarrantyDays = (int) Setting::get('sale_warranty_days', 7);
-                    $saleDate         = $sale->completed_at ?? $sale->created_at;
-                    $warrantyExpiry   = $saleDate->copy()->addDays($saleWarrantyDays);
-                    if (now()->gt($warrantyExpiry)) {
-                        return back()->with('error', "La garantie de cette vente a expiré le {$warrantyExpiry->format('d/m/Y')}. Aucun retour/échange n'est possible après {$saleWarrantyDays} jours.")->withInput();
-                    }
-                }
-            }
-
-            if (!empty($validated['repair_id'])) {
-                $repair = Repair::find($validated['repair_id']);
-                if ($repair && $repair->delivered_at) {
-                    $repairWarrantyDays = (int) Setting::get('repair_warranty_days', 30);
-                    $warrantyExpiry     = $repair->delivered_at->copy()->addDays($repairWarrantyDays);
-                    if (now()->gt($warrantyExpiry)) {
-                        return back()->with('error', "La garantie de cette réparation a expiré le {$warrantyExpiry->format('d/m/Y')}. Aucune réclamation n'est possible après {$repairWarrantyDays} jours.")->withInput();
-                    }
-                }
-            }
-        }
+        // HasHttpStatus (cross-boutique, doublon, garantie expirée) est géré par
+        // le handler global : back()->withInput()->with('error', ...) automatique.
+        $this->savService->validateTicketCreation($validated, auth()->user()->shop_id);
 
         $ticket = $this->savService->createTicket($validated, Auth::id());
 
@@ -236,33 +177,7 @@ class SavController extends Controller
             'refund_amount' => 'nullable|numeric|min:0',
         ]);
 
-        $oldStatus = $sav->status;
-        $sav->status = $validated['status'];
-
-        if (in_array($validated['status'], ['resolved', 'closed'])) {
-            $sav->resolution_type = $validated['resolution_type'] ?? null;
-            $sav->resolution_notes = $validated['resolution_notes'] ?? null;
-            $sav->refund_amount = $validated['refund_amount'] ?? 0;
-            
-            if ($validated['status'] === 'resolved' && !$sav->resolved_at) {
-                $sav->resolved_at = now();
-            }
-            if ($validated['status'] === 'closed') {
-                $sav->closed_at = now();
-            }
-        }
-
-        $sav->save();
-
-        // Ajouter un commentaire automatique
-        SavTicketComment::create([
-            'sav_ticket_id' => $sav->id,
-            'user_id' => Auth::id(),
-            'comment' => "Statut changé de '{$oldStatus}' à '{$sav->status}'",
-            'is_internal' => true,
-        ]);
-
-        ActivityLog::log('update', $sav, ['status' => $oldStatus], ['status' => $sav->status], "Changement statut SAV: {$sav->ticket_number}");
+        $this->savService->updateTicketStatus($sav, $validated, Auth::id());
 
         return back()->with('success', 'Statut mis à jour avec succès.');
     }
@@ -276,17 +191,7 @@ class SavController extends Controller
             'assigned_to' => 'nullable|exists:users,id',
         ]);
 
-        $sav->update($validated);
-        $sav->refresh();
-
-        if ($sav->assigned_to) {
-            SavTicketComment::create([
-                'sav_ticket_id' => $sav->id,
-                'user_id' => Auth::id(),
-                'comment' => "Ticket assigné à " . ($sav->assignedUser?->name ?? 'inconnu'),
-                'is_internal' => true,
-            ]);
-        }
+        $this->savService->assignTicket($sav, $validated['assigned_to'] ?? null, Auth::id());
 
         return back()->with('success', 'Ticket assigné avec succès.');
     }
@@ -322,8 +227,6 @@ class SavController extends Controller
             $search = last(explode('/', rtrim($search, '/')));
         }
 
-        $saleWarrantyDays = (int) Setting::get('sale_warranty_days', 7);
-
         $sales = Sale::with(['customer', 'reseller', 'items.product'])
             ->where(function($q) use ($search) {
                 $q->where('invoice_number', 'like', "%{$search}%")
@@ -333,11 +236,8 @@ class SavController extends Controller
             })
             ->limit(10)
             ->get()
-            ->map(function($sale) use ($saleWarrantyDays) {
-                $saleDate = $sale->completed_at ?? $sale->created_at;
-                $warrantyExpiry = $saleDate->copy()->addDays($saleWarrantyDays);
-                $warrantyValid = now()->lte($warrantyExpiry);
-                $daysRemaining = now()->diffInDays($warrantyExpiry, false);
+            ->map(function($sale) {
+                $warranty = $this->savService->calculateSaleWarranty($sale);
 
                 return [
                     'id' => $sale->id,
@@ -345,9 +245,9 @@ class SavController extends Controller
                     'total_amount' => $sale->total_amount,
                     'created_at' => $sale->created_at,
                     'completed_at' => $sale->completed_at,
-                    'warranty_valid' => $warrantyValid,
-                    'warranty_expiry' => $warrantyExpiry->format('d/m/Y'),
-                    'warranty_days_remaining' => $warrantyValid ? $daysRemaining : 0,
+                    'warranty_valid' => $warranty['valid'],
+                    'warranty_expiry' => $warranty['expiry']->format('d/m/Y'),
+                    'warranty_days_remaining' => $warranty['days_remaining'],
                     'client_name' => $sale->client_name,
                     'customer' => $sale->customer ? [
                         'id'        => $sale->customer->id,
@@ -382,8 +282,6 @@ class SavController extends Controller
             $search = $m[1];
         }
 
-        $repairWarrantyDays = (int) Setting::get('repair_warranty_days', 30);
-
         $repairs = Repair::with(['customer'])
             ->whereIn('status', ['delivered', 'repaired', 'ready_for_pickup']) // Réparations terminées ou livrées
             ->where(function($query) use ($search) {
@@ -398,19 +296,9 @@ class SavController extends Controller
             ->orderBy('updated_at', 'desc')
             ->limit(10)
             ->get()
-            ->map(function($repair) use ($repairWarrantyDays) {
-                $warrantyValid = false;
-                $warrantyExpiry = null;
-                $daysRemaining = 0;
-                
-                // Calculer la garantie à partir de la date de livraison ou de réparation
-                $warrantyStartDate = $repair->delivered_at ?? $repair->repaired_at ?? $repair->updated_at;
-                if ($warrantyStartDate) {
-                    $warrantyExpiry = $warrantyStartDate->copy()->addDays($repairWarrantyDays);
-                    $warrantyValid = now()->lte($warrantyExpiry);
-                    $daysRemaining = now()->diffInDays($warrantyExpiry, false);
-                }
-                
+            ->map(function($repair) {
+                $warranty = $this->savService->calculateRepairWarranty($repair);
+
                 return [
                     'id' => $repair->id,
                     'repair_number' => $repair->repair_number,
@@ -420,9 +308,9 @@ class SavController extends Controller
                     'status_label' => $repair->status_label,
                     'delivered_at' => $repair->delivered_at,
                     'repaired_at' => $repair->repaired_at,
-                    'warranty_valid' => $warrantyValid,
-                    'warranty_expiry' => $warrantyExpiry?->format('d/m/Y'),
-                    'warranty_days_remaining' => $warrantyValid ? max(0, $daysRemaining) : 0,
+                    'warranty_valid' => $warranty['valid'],
+                    'warranty_expiry' => $warranty['expiry']?->format('d/m/Y'),
+                    'warranty_days_remaining' => $warranty['days_remaining'],
                     'customer' => $repair->customer ? [
                         'name'  => trim($repair->customer->full_name ?? '') ?: ($repair->customer->phone ?? 'Client'),
                         'phone' => $repair->customer->phone,
@@ -438,15 +326,20 @@ class SavController extends Controller
      */
     public function dashboard()
     {
+        // Calcul en PHP plutôt que TIMESTAMPDIFF() (MySQL uniquement, absent de
+        // SQLite utilisé par la suite de tests) : portable sur les deux moteurs.
+        $resolvedTickets = SavTicket::whereNotNull('resolved_at')->get(['created_at', 'resolved_at']);
+        $avgResolutionTime = $resolvedTickets->isNotEmpty()
+            ? $resolvedTickets->avg(fn($t) => $t->created_at->diffInHours($t->resolved_at))
+            : null;
+
         $stats = [
             'total_open' => SavTicket::open()->count(),
             'urgent' => SavTicket::open()->where('priority', 'urgent')->count(),
             'high' => SavTicket::open()->where('priority', 'high')->count(),
             'waiting_customer' => SavTicket::where('status', 'waiting_customer')->count(),
             'resolved_this_month' => SavTicket::whereMonth('resolved_at', now()->month)->count(),
-            'avg_resolution_time' => SavTicket::whereNotNull('resolved_at')
-                ->selectRaw('AVG(TIMESTAMPDIFF(HOUR, created_at, resolved_at)) as avg_hours')
-                ->value('avg_hours'),
+            'avg_resolution_time' => $avgResolutionTime,
         ];
 
         // Tickets par type
@@ -522,8 +415,8 @@ class SavController extends Controller
 
             return redirect()->route('sav.show', $ticket)->with('success', $message);
 
-        } catch (\DomainException|\LogicException $e) {
-            return back()->with('error', $e->getMessage());
+        } catch (HasHttpStatus $e) {
+            throw $e; // message + code HTTP gérés par le handler global (bootstrap/app.php)
         } catch (\Exception $e) {
             return back()->with('error', $this->handleException($e, 'Erreur lors du retour en stock'));
         }
@@ -545,6 +438,8 @@ class SavController extends Controller
 
             return back()->with('success', $message);
 
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->with('error', $this->handleException($e, 'sav.annulation'));
         }
@@ -596,13 +491,6 @@ class SavController extends Controller
             return back()->with('error', 'Cette pièce ne fait pas partie de la réparation.');
         }
 
-        $replacementProduct = Product::findOrFail($validated['replacement_product_id']);
-
-        // Vérifier le stock
-        if ($replacementProduct->quantity_in_stock < $validated['quantity']) {
-            return back()->with('error', 'Stock insuffisant pour la pièce de remplacement.');
-        }
-
         try {
             $replacedPart = $this->savService->processReplacePart($ticket, $validated, Auth::id());
             $cost = number_format((float) $replacedPart->defective_part_cost, 0, ',', ' ');
@@ -610,6 +498,8 @@ class SavController extends Controller
             return redirect()->route('sav.show', $ticket)
                 ->with('success', "Pièce remplacée avec succès. {$cost} F déduits du CA du technicien.");
 
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->with('error', $this->handleException($e, 'Erreur lors du remplacement'));
         }

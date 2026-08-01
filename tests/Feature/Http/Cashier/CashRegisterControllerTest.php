@@ -1,0 +1,180 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Http\Cashier;
+
+use App\Models\CashRegister;
+use App\Models\CashTransaction;
+use App\Models\Shop;
+use App\Models\User;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+final class CashRegisterControllerTest extends TestCase
+{
+    private Shop $shop;
+    private User $cashier;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'caissiere', 'guard_name' => 'web']);
+
+        $this->shop    = Shop::create(['name' => 'Boutique Test', 'code' => 'TST', 'is_active' => true]);
+        $this->cashier = User::factory()->create(['shop_id' => $this->shop->id, 'is_active' => true]);
+        $this->cashier->assignRole('caissiere');
+    }
+
+    public function test_guest_is_redirected_to_login(): void
+    {
+        $response = $this->get(route('cashier.cash-register.index'));
+
+        $response->assertRedirect(route('login'));
+    }
+
+    public function test_open_creates_register_with_opening_balance(): void
+    {
+        $response = $this->actingAs($this->cashier)->post(route('cashier.cash-register.open'), [
+            'opening_balance' => 50_000,
+        ]);
+
+        $response->assertRedirect(route('cashier.cash-register.index'));
+        $response->assertSessionHas('success');
+
+        $register = CashRegister::where('user_id', $this->cashier->id)->first();
+        $this->assertNotNull($register);
+        $this->assertSame('open', $register->status);
+        $this->assertSame(50_000.0, (float) $register->opening_balance);
+    }
+
+    public function test_open_twice_shows_error_without_creating_second_register(): void
+    {
+        $this->actingAs($this->cashier)->post(route('cashier.cash-register.open'), ['opening_balance' => 10_000]);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.cash-register.open'), ['opening_balance' => 20_000]);
+
+        $response->assertSessionHas('error');
+        $this->assertSame(1, CashRegister::where('user_id', $this->cashier->id)->count());
+    }
+
+    public function test_open_after_already_closed_today_is_rejected(): void
+    {
+        $register = CashRegister::create([
+            'shop_id'         => $this->shop->id,
+            'user_id'         => $this->cashier->id,
+            'date'            => today(),
+            'opening_balance' => 10_000,
+            'status'          => 'open',
+            'opened_at'       => now(),
+        ]);
+        $register->close(10_000);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.cash-register.open'), ['opening_balance' => 5_000]);
+
+        $response->assertSessionHas('error');
+        $this->assertSame(1, CashRegister::where('user_id', $this->cashier->id)->count());
+    }
+
+    public function test_close_computes_expected_balance_and_difference(): void
+    {
+        $register = CashRegister::create([
+            'shop_id'         => $this->shop->id,
+            'user_id'         => $this->cashier->id,
+            'date'            => today(),
+            'opening_balance' => 10_000,
+            'status'          => 'open',
+            'opened_at'       => now(),
+        ]);
+        $register->addTransaction(CashTransaction::TYPE_INCOME, CashTransaction::CATEGORY_SALE, 5_000, 'cash');
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.cash-register.close'), [
+            'closing_balance' => 14_000,
+        ]);
+
+        $response->assertRedirect(route('cashier.cash-register.index'));
+        $fresh = $register->fresh();
+        $this->assertSame('closed', $fresh->status);
+        $this->assertSame(15_000.0, (float) $fresh->expected_balance);
+        $this->assertSame(-1_000.0, (float) $fresh->difference);
+    }
+
+    public function test_close_without_open_register_shows_error(): void
+    {
+        $response = $this->actingAs($this->cashier)->post(route('cashier.cash-register.close'), [
+            'closing_balance' => 1_000,
+        ]);
+
+        $response->assertSessionHas('error');
+    }
+
+    private function openRegisterForCashier(): CashRegister
+    {
+        return CashRegister::create([
+            'shop_id'         => $this->shop->id,
+            'user_id'         => $this->cashier->id,
+            'date'            => today(),
+            'opening_balance' => 0,
+            'status'          => 'open',
+            'opened_at'       => now(),
+        ]);
+    }
+
+    public function test_add_expense_records_transaction_attributed_to_actor(): void
+    {
+        $this->openRegisterForCashier();
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.cash-register.add-expense'), [
+            'amount'         => 2_500,
+            'description'    => 'Achat fournitures',
+            'payment_method' => 'cash',
+        ]);
+
+        $response->assertSessionHas('success');
+
+        $tx = CashTransaction::where('category', CashTransaction::CATEGORY_EXPENSE)->first();
+        $this->assertNotNull($tx);
+        $this->assertSame(2_500.0, (float) $tx->amount);
+        $this->assertSame($this->cashier->id, $tx->user_id);
+    }
+
+    public function test_cash_in_and_cash_out_use_consistent_adjustment_category(): void
+    {
+        $this->openRegisterForCashier();
+
+        $this->actingAs($this->cashier)->post(route('cashier.cash-register.cash-in'), ['amount' => 3_000]);
+        $this->actingAs($this->cashier)->post(route('cashier.cash-register.cash-out'), [
+            'amount'      => 1_000,
+            'description' => 'Retrait test',
+        ]);
+
+        $in = CashTransaction::where('type', CashTransaction::TYPE_INCOME)
+            ->where('category', CashTransaction::CATEGORY_ADJUSTMENT)->first();
+        $out = CashTransaction::where('type', CashTransaction::TYPE_EXPENSE)
+            ->where('category', CashTransaction::CATEGORY_ADJUSTMENT)->first();
+
+        $this->assertNotNull($in);
+        $this->assertNotNull($out);
+        $this->assertSame(3_000.0, (float) $in->amount);
+        $this->assertSame(1_000.0, (float) $out->amount);
+        // Régression : cashIn/cashOut doivent attribuer la transaction à l'auteur
+        // réel de l'action (comme addExpense), pas uniquement au titulaire de la caisse.
+        $this->assertSame($this->cashier->id, $in->user_id);
+        $this->assertSame($this->cashier->id, $out->user_id);
+    }
+
+    public function test_admin_cannot_access_cashier_only_routes(): void
+    {
+        // Les routes /caisse/* exigent le rôle caissiere (middleware role:caissiere) :
+        // un admin est bloqué avant même le middleware cash.open.
+        $this->openRegisterForCashier();
+        $admin = User::factory()->create(['is_active' => true]);
+        $admin->assignRole('admin');
+
+        $response = $this->actingAs($admin)->post(route('cashier.cash-register.cash-in'), ['amount' => 7_000]);
+
+        $response->assertForbidden();
+        $this->assertSame(0, CashTransaction::where('category', CashTransaction::CATEGORY_ADJUSTMENT)->count());
+    }
+}

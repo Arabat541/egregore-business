@@ -4,18 +4,22 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\HasHttpStatus;
 use App\Http\Controllers\Controller;
-use App\Models\CashRegister;
-use App\Models\CashTransaction;
 use App\Models\Expense;
 use App\Models\ExpenseCategory;
 use App\Models\Shop;
+use App\Services\ExpenseService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class ExpenseController extends Controller
 {
+    public function __construct(
+        private readonly ExpenseService $expenseService,
+    ) {}
+
     /**
      * Afficher la liste des dépenses (toutes les boutiques pour super admin, ou sa boutique)
      */
@@ -170,35 +174,18 @@ class ExpenseController extends Controller
     public function approve(Expense $expense)
     {
         $user = Auth::user();
-        
+
         if ($user->shop_id && $expense->shop_id !== $user->shop_id) {
             abort(403);
         }
 
-        if ($expense->status !== 'pending') {
-            return back()->withErrors(['error' => 'Cette dépense ne peut pas être approuvée.']);
+        try {
+            $this->expenseService->approve($expense, $user);
+
+            return back()->with('success', 'Dépense approuvée avec succès.');
+        } catch (HasHttpStatus $e) {
+            return back()->withErrors(['error' => $e->getMessage()]);
         }
-
-        DB::transaction(function () use ($expense, $user) {
-            $expense->approve($user->id);
-
-            // Enregistrer la transaction de caisse pour les dépenses espèces approuvées a posteriori
-            if ($expense->payment_method === 'cash' && $expense->cash_register_id) {
-                $cashRegister = CashRegister::find($expense->cash_register_id);
-                if ($cashRegister) {
-                    $cashRegister->addTransaction(
-                        CashTransaction::TYPE_EXPENSE,
-                        CashTransaction::CATEGORY_EXPENSE,
-                        (float) $expense->amount,
-                        'cash',
-                        $expense,
-                        "Dépense: {$expense->description}"
-                    );
-                }
-            }
-        });
-
-        return back()->with('success', 'Dépense approuvée avec succès.');
     }
 
     /**
@@ -207,18 +194,18 @@ class ExpenseController extends Controller
     public function reject(Expense $expense)
     {
         $user = Auth::user();
-        
+
         if ($user->shop_id && $expense->shop_id !== $user->shop_id) {
             abort(403);
         }
 
-        if ($expense->status !== 'pending') {
-            return back()->withErrors(['error' => 'Cette dépense ne peut pas être rejetée.']);
+        try {
+            $this->expenseService->reject($expense, $user);
+
+            return back()->with('success', 'Dépense rejetée.');
+        } catch (HasHttpStatus $e) {
+            return back()->withErrors(['error' => $e->getMessage()]);
         }
-
-        $expense->reject($user->id);
-
-        return back()->with('success', 'Dépense rejetée.');
     }
 
     /**

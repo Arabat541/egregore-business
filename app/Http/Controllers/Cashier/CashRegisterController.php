@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Cashier;
 
+use App\Exceptions\HasHttpStatus;
 use App\Http\Controllers\Controller;
-use App\Models\ActivityLog;
 use App\Models\CashRegister;
-use App\Models\CashTransaction;
+use App\Services\CashRegisterService;
 use Illuminate\Http\Request;
 
 /**
@@ -15,6 +15,10 @@ use Illuminate\Http\Request;
  */
 class CashRegisterController extends Controller
 {
+    public function __construct(
+        private readonly CashRegisterService $cashRegisterService,
+    ) {}
+
     /**
      * Afficher la caisse actuelle
      */
@@ -82,24 +86,17 @@ class CashRegisterController extends Controller
             return back()->with('error', 'Une caisse est déjà ouverte.');
         }
 
-        // Vérifier si une caisse a déjà été fermée aujourd'hui
-        $todayRegister = CashRegister::getTodayRegisterForUser($user->id, $user->shop_id);
-        if ($todayRegister && $todayRegister->is_closed) {
-            return redirect()->route('cashier.cash-register.index')
-                ->with('error', 'Une caisse a déjà été fermée aujourd\'hui. Vous ne pouvez pas en ouvrir une nouvelle.');
-        }
-
         try {
-            $cashRegister = CashRegister::openRegister(
+            $this->cashRegisterService->open(
                 $user,
                 (float) $validated['opening_balance'],
                 $validated['notes'] ?? null
             );
 
-            ActivityLog::log('create', $cashRegister, null, $cashRegister->toArray(), 'Ouverture de caisse');
-
             return redirect()->route('cashier.cash-register.index')
                 ->with('success', 'Caisse ouverte avec succès.');
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Throwable $e) {
             return back()->with('error', $this->handleException($e, basename(__FILE__)));
         }
@@ -141,15 +138,16 @@ class CashRegisterController extends Controller
         }
 
         try {
-            $cashRegister->close(
+            $this->cashRegisterService->close(
+                $cashRegister,
                 (float) $validated['closing_balance'],
                 $validated['notes'] ?? null
             );
 
-            ActivityLog::log('update', $cashRegister, null, $cashRegister->toArray(), 'Clôture de caisse');
-
             return redirect()->route('cashier.cash-register.index')
                 ->with('success', 'Caisse clôturée avec succès.');
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Throwable $e) {
             return back()->with('error', $this->handleException($e, basename(__FILE__)));
         }
@@ -198,16 +196,13 @@ class CashRegisterController extends Controller
             return back()->with('error', 'Aucune caisse ouverte.');
         }
 
-        $transaction = $cashRegister->addTransaction(
-            CashTransaction::TYPE_EXPENSE,
-            CashTransaction::CATEGORY_EXPENSE,
-            $validated['amount'],
+        $this->cashRegisterService->addExpense(
+            $cashRegister,
+            (float) $validated['amount'],
+            $validated['description'],
             $validated['payment_method'],
-            null,
-            $validated['description']
+            auth()->id()
         );
-
-        ActivityLog::log('create', $transaction, null, $transaction->toArray(), "Dépense: {$validated['description']}");
 
         return back()->with('success', 'Dépense enregistrée.');
     }
@@ -229,17 +224,7 @@ class CashRegisterController extends Controller
             return back()->with('error', 'Aucune caisse ouverte.');
         }
 
-        $transaction = CashTransaction::create([
-            'cash_register_id' => $cashRegister->id,
-            'user_id'          => auth()->id(),
-            'type'             => CashTransaction::TYPE_INCOME,
-            'category'         => CashTransaction::CATEGORY_ADJUSTMENT,
-            'amount'           => $validated['amount'],
-            'payment_method'   => 'cash',
-            'description'      => $validated['description'] ?? 'Entrée de caisse',
-        ]);
-
-        ActivityLog::log('create', $transaction, null, $transaction->toArray(), "Entrée de caisse: {$validated['amount']} FCFA");
+        $this->cashRegisterService->cashIn($cashRegister, (float) $validated['amount'], $validated['description'] ?? null, auth()->id());
 
         return back()->with('success', 'Entrée de caisse enregistrée.');
     }
@@ -261,17 +246,7 @@ class CashRegisterController extends Controller
             return back()->with('error', 'Aucune caisse ouverte.');
         }
 
-        $transaction = CashTransaction::create([
-            'cash_register_id' => $cashRegister->id,
-            'user_id'          => auth()->id(),
-            'type'             => CashTransaction::TYPE_EXPENSE,
-            'category'         => CashTransaction::CATEGORY_ADJUSTMENT,
-            'amount'           => abs($validated['amount']),
-            'payment_method'   => 'cash',
-            'description'      => $validated['description'],
-        ]);
-
-        ActivityLog::log('create', $transaction, null, $transaction->toArray(), "Sortie de caisse: {$validated['amount']} FCFA - {$validated['description']}");
+        $this->cashRegisterService->cashOut($cashRegister, (float) $validated['amount'], $validated['description'], auth()->id());
 
         return back()->with('success', 'Sortie de caisse enregistrée.');
     }

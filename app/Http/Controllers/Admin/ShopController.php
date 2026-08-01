@@ -5,13 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\CashRegister;
-use App\Models\Repair;
 use App\Models\Shop;
 use App\Models\User;
-use App\Models\SavTicket;
+use App\Services\ShopService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 
 /**
  * Contrôleur pour la gestion des boutiques (multi-tenant)
@@ -19,6 +16,10 @@ use Illuminate\Support\Str;
  */
 class ShopController extends Controller
 {
+    public function __construct(
+        private readonly ShopService $shopService,
+    ) {}
+
     /**
      * Liste des boutiques
      */
@@ -31,27 +32,7 @@ class ShopController extends Controller
         // Caisse temps réel par boutique
         $shopCashData = [];
         foreach ($shops as $shop) {
-            $openRegister = CashRegister::where('shop_id', $shop->id)
-                ->where('status', 'open')
-                ->with(['user', 'transactions'])
-                ->first();
-
-            $todaySalesAmount = $shop->sales()
-                ->whereDate('created_at', today())
-                ->where('payment_status', '!=', 'cancelled')
-                ->sum('total_amount');
-
-            $todayRepairsAmount = $shop->repairs()
-                ->whereDate('created_at', today())
-                ->selectRaw('COALESCE(SUM(labor_cost), 0) + COALESCE(SUM(parts_cost), 0) as total')
-                ->value('total') ?? 0;
-
-            $shopCashData[$shop->id] = [
-                'register' => $openRegister,
-                'today_sales' => $todaySalesAmount,
-                'today_repairs' => $todayRepairsAmount,
-                'today_ca' => $todaySalesAmount + $todayRepairsAmount,
-            ];
+            $shopCashData[$shop->id] = $this->shopService->getTodayCashSnapshot($shop);
         }
 
         return view('admin.shops.index', compact('shops', 'shopCashData'));
@@ -82,7 +63,7 @@ class ShopController extends Controller
 
         // Générer un code automatique si non fourni
         if (empty($validated['code'])) {
-            $validated['code'] = $this->generateShopCode($validated['name']);
+            $validated['code'] = $this->shopService->generateCode($validated['name']);
         }
 
         $shop = Shop::create($validated);
@@ -211,54 +192,10 @@ class ShopController extends Controller
             ->withCount(['sales', 'repairs'])
             ->get()
             ->map(function ($shop) {
-                // CA du jour
-                $shop->today_revenue = $shop->sales()
-                    ->whereDate('created_at', today())
-                    ->where('payment_status', '!=', 'cancelled')
-                    ->sum('total_amount');
-
-                // Calcul du bénéfice: CA - (Prix d'achat + Dépenses + SAV produit)
-                $todaySales = $shop->sales()
-                    ->whereDate('created_at', today())
-                    ->where('payment_status', '!=', 'cancelled')
-                    ->with('items.product')
-                    ->get();
-                
-                // 1. Coût d'achat des produits vendus
-                $purchaseCost = $todaySales->sum(function ($sale) {
-                    return $sale->items->sum(function ($item) {
-                        $purchasePrice = $item->product->purchase_price ?? 0;
-                        return $purchasePrice * $item->quantity;
-                    });
-                });
-                
-                // 2. Dépenses du jour
-                $todayExpenses = $shop->expenses()
-                    ->whereDate('expense_date', today())
-                    ->where('status', 'approved')
-                    ->sum('amount');
-                
-                // 3. Coût SAV produit du jour (hors garantie réparation)
-                $todaySavCost = SavTicket::where('shop_id', $shop->id)
-                    ->whereDate('created_at', today())
-                    ->where('type', '!=', 'repair_warranty')
-                    ->whereIn('status', ['resolved', 'closed'])
-                    ->sum('refund_amount');
-                
-                // Bénéfice = CA - (Coût d'achat + Dépenses + SAV)
-                $shop->today_profit = $shop->today_revenue - ($purchaseCost + $todayExpenses + $todaySavCost);
-
-                // Ajouter le CA réparations (labor + parts) — identique à la page index()
-                $todayRepairsCa = $shop->repairs()
-                    ->whereDate('created_at', today())
-                    ->selectRaw('COALESCE(SUM(labor_cost), 0) + COALESCE(SUM(parts_cost), 0) as total')
-                    ->value('total') ?? 0;
-                $shop->today_revenue += $todayRepairsCa;
-                $shop->today_profit  += $todayRepairsCa;
-
-                $shop->pending_repairs = $shop->repairs()
-                    ->whereNotIn('status', ['delivered', 'cancelled'])
-                    ->count();
+                $breakdown = $this->shopService->getTodayProfitBreakdown($shop);
+                $shop->today_revenue   = $breakdown['revenue'];
+                $shop->today_profit    = $breakdown['profit'];
+                $shop->pending_repairs = $breakdown['pending_repairs'];
                 return $shop;
             });
 
@@ -271,22 +208,5 @@ class ShopController extends Controller
         ];
 
         return view('admin.shops.dashboard', compact('shops', 'totals'));
-    }
-
-    /**
-     * Générer un code boutique unique
-     */
-    private function generateShopCode(string $name): string
-    {
-        $base = strtoupper(Str::substr(Str::slug($name, ''), 0, 3));
-        $counter = 1;
-        $code = $base . $counter;
-
-        while (Shop::where('code', $code)->exists()) {
-            $counter++;
-            $code = $base . $counter;
-        }
-
-        return $code;
     }
 }

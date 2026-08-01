@@ -1,0 +1,206 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Http\Admin;
+
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\SaleItem;
+use App\Models\Shop;
+use App\Models\StockMovement;
+use App\Models\Supplier;
+use App\Models\SupplierProductPrice;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+final class ProductControllerTest extends TestCase
+{
+    private Shop $shop;
+    private Category $category;
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+
+        $this->shop     = Shop::create(['name' => 'Boutique Test', 'code' => 'TST', 'is_active' => true]);
+        $this->category = Category::factory()->create();
+        $this->admin    = User::factory()->create(['is_active' => true]);
+        $this->admin->assignRole('admin');
+    }
+
+    private function baseProductPayload(array $overrides = []): array
+    {
+        return array_merge([
+            'name'                  => 'Chargeur USB-C',
+            'category_id'           => $this->category->id,
+            'shop_id'               => $this->shop->id,
+            'purchase_price'        => 2_000,
+            'normal_price'          => 5_000,
+            'quantity_in_stock'     => 10,
+            'stock_alert_threshold' => 2,
+        ], $overrides);
+    }
+
+    public function test_guest_cannot_access_admin_products(): void
+    {
+        $response = $this->get(route('admin.products.index'));
+
+        $response->assertRedirect(route('login'));
+    }
+
+    public function test_store_creates_product_and_initial_stock_movement(): void
+    {
+        $response = $this->actingAs($this->admin)->post(route('admin.products.store'), $this->baseProductPayload());
+
+        $product = Product::where('name', 'Chargeur USB-C')->first();
+        $this->assertNotNull($product);
+        $response->assertRedirect(route('admin.products.index'));
+
+        $movement = StockMovement::where('product_id', $product->id)->first();
+        $this->assertNotNull($movement);
+        $this->assertSame(StockMovement::TYPE_ENTRY, $movement->type);
+        $this->assertSame(10, $movement->quantity_after);
+        $this->assertSame($this->admin->id, $movement->user_id);
+    }
+
+    public function test_store_without_initial_stock_creates_no_movement(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.products.store'), $this->baseProductPayload(['quantity_in_stock' => 0]));
+
+        $product = Product::where('name', 'Chargeur USB-C')->first();
+        $this->assertSame(0, StockMovement::where('product_id', $product->id)->count());
+    }
+
+    public function test_store_with_image_uploads_file(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        $image = UploadedFile::fake()->image('produit.jpg');
+
+        $this->actingAs($this->admin)->post(route('admin.products.store'), $this->baseProductPayload(['image' => $image]));
+
+        $product = Product::where('name', 'Chargeur USB-C')->first();
+        $this->assertNotNull($product->image);
+        \Illuminate\Support\Facades\Storage::disk('public')->assertExists($product->image);
+    }
+
+    public function test_store_with_characteristics_persists_key_value_pairs(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.products.store'), $this->baseProductPayload([
+            'char_keys'   => ['Couleur', 'Poids', ''],
+            'char_values' => ['Noir', '150g', 'ignoré'],
+        ]));
+
+        $product = Product::where('name', 'Chargeur USB-C')->first();
+        $this->assertSame(['Couleur' => 'Noir', 'Poids' => '150g'], $product->characteristics);
+    }
+
+    public function test_store_with_supplier_creates_price_and_history(): void
+    {
+        $supplier = Supplier::create(['company_name' => 'Fournisseur A', 'phone' => '0700000000', 'is_active' => true]);
+
+        $this->actingAs($this->admin)->post(route('admin.products.store'), $this->baseProductPayload([
+            'supplier_id'    => $supplier->id,
+            'supplier_price' => 1_800,
+        ]));
+
+        $product = Product::where('name', 'Chargeur USB-C')->first();
+        $price = SupplierProductPrice::where('product_id', $product->id)->first();
+        $this->assertNotNull($price);
+        $this->assertSame(1_800.0, (float) $price->unit_price);
+    }
+
+    public function test_update_replaces_product_fields(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'category_id' => $this->category->id, 'name' => 'Ancien nom']);
+
+        $response = $this->actingAs($this->admin)->put(route('admin.products.update', $product), $this->baseProductPayload(['name' => 'Nouveau nom']));
+
+        $response->assertRedirect(route('admin.products.index'));
+        $this->assertSame('Nouveau nom', $product->fresh()->name);
+    }
+
+    public function test_destroy_deletes_product_without_sales_or_repairs(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'category_id' => $this->category->id]);
+
+        $response = $this->actingAs($this->admin)->delete(route('admin.products.destroy', $product));
+
+        $response->assertRedirect(route('admin.products.index'));
+        $this->assertSoftDeleted('products', ['id' => $product->id]);
+    }
+
+    public function test_destroy_is_blocked_when_product_has_sales(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'category_id' => $this->category->id]);
+        SaleItem::create([
+            'sale_id'     => \App\Models\Sale::create([
+                'shop_id'         => $this->shop->id,
+                'user_id'         => $this->admin->id,
+                'client_type'     => 'customer',
+                'subtotal'        => 5_000,
+                'discount_amount' => 0,
+                'tax_amount'      => 0,
+                'total_amount'    => 5_000,
+                'amount_paid'     => 5_000,
+                'amount_given'    => 5_000,
+                'amount_due'      => 0,
+                'payment_status'  => 'paid',
+                'payment_method'  => 'cash',
+            ])->id,
+            'product_id'  => $product->id,
+            'quantity'    => 1,
+            'unit_price'  => 5_000,
+            'total_price' => 5_000,
+        ]);
+
+        $response = $this->actingAs($this->admin)->delete(route('admin.products.destroy', $product));
+
+        $response->assertSessionHas('error');
+        $this->assertDatabaseHas('products', ['id' => $product->id, 'deleted_at' => null]);
+    }
+
+    public function test_store_stock_entry_increments_stock_and_updates_purchase_price(): void
+    {
+        $product = Product::factory()->create([
+            'shop_id'           => $this->shop->id,
+            'category_id'       => $this->category->id,
+            'quantity_in_stock' => 5,
+            'purchase_price'    => 1_000,
+        ]);
+
+        $response = $this->actingAs($this->admin)->post(route('admin.products.store-stock-entry', $product), [
+            'quantity'   => 20,
+            'unit_price' => 1_200,
+        ]);
+
+        $response->assertRedirect(route('admin.products.show', $product));
+        $fresh = $product->fresh();
+        $this->assertSame(25, $fresh->quantity_in_stock);
+        $this->assertSame(1_200.0, (float) $fresh->purchase_price);
+    }
+
+    public function test_store_stock_entry_with_supplier_records_price_history(): void
+    {
+        $supplier = Supplier::create(['company_name' => 'Fournisseur B', 'phone' => '0700000001', 'is_active' => true]);
+        $product  = Product::factory()->create([
+            'shop_id'           => $this->shop->id,
+            'category_id'       => $this->category->id,
+            'quantity_in_stock' => 0,
+        ]);
+
+        $this->actingAs($this->admin)->post(route('admin.products.store-stock-entry', $product), [
+            'quantity'    => 10,
+            'unit_price'  => 900,
+            'supplier_id' => $supplier->id,
+        ]);
+
+        $price = SupplierProductPrice::where('product_id', $product->id)->where('supplier_id', $supplier->id)->first();
+        $this->assertNotNull($price);
+        $this->assertSame(900.0, (float) $price->unit_price);
+    }
+}

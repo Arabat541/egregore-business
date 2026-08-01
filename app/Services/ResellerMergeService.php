@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\Reseller\AtLeastOneDuplicateRequiredException;
 use App\Models\Reseller;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -29,7 +30,7 @@ final class ResellerMergeService
         ));
 
         if (empty($duplicateIds)) {
-            throw new \InvalidArgumentException('Au moins un doublon est requis.');
+            throw new AtLeastOneDuplicateRequiredException();
         }
 
         return DB::transaction(function () use ($primaryId, $duplicateIds): Reseller {
@@ -83,8 +84,8 @@ final class ResellerMergeService
                     DB::table('reseller_loyalty_bonuses')
                         ->where('id', $existing->id)
                         ->update([
-                            'total_purchases' => (float) $existing->total_purchases + (float) $bonus->total_purchases,
-                            'bonus_amount'    => (float) $existing->bonus_amount    + (float) $bonus->bonus_amount,
+                            'yearly_purchases' => (float) $existing->yearly_purchases + (float) $bonus->yearly_purchases,
+                            'bonus_amount'     => (float) $existing->bonus_amount     + (float) $bonus->bonus_amount,
                         ]);
                     DB::table('reseller_loyalty_bonuses')->where('id', $bonus->id)->delete();
                 } else {
