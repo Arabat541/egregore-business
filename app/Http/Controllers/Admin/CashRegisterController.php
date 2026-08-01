@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\CashRegister;
+use App\Models\CashTransaction;
 use App\Models\Shop;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -19,42 +20,110 @@ use Illuminate\Support\Str;
 class CashRegisterController extends Controller
 {
     /**
-     * Liste de toutes les caisses
+     * Liste de toutes les caisses, avec totaux par période et par boutique
      */
+    /**
+     * Raccourci de période → remplit date_from/date_to s'ils sont vides
+     */
+    private function applyPeriodShortcut(Request $request): void
+    {
+        if (!$request->filled('period') || $request->filled('date_from') || $request->filled('date_to')) {
+            return;
+        }
+
+        [$from, $to] = match ($request->period) {
+            'today'      => [today(), today()],
+            'week'       => [now()->startOfWeek(), now()->endOfWeek()],
+            'month'      => [now()->startOfMonth(), now()->endOfMonth()],
+            'last_month' => [now()->subMonth()->startOfMonth(), now()->subMonth()->endOfMonth()],
+            'year'       => [now()->startOfYear(), now()->endOfYear()],
+            default      => [null, null],
+        };
+
+        if ($from) {
+            $request->merge([
+                'date_from' => $from->format('Y-m-d'),
+                'date_to'   => $to->format('Y-m-d'),
+            ]);
+        }
+    }
+
     public function index(Request $request)
     {
-        $query = CashRegister::withoutGlobalScope('shop')->with(['user', 'transactions', 'shop']);
+        $this->applyPeriodShortcut($request);
 
-        // Filtre par boutique
-        if ($request->filled('shop_id')) {
-            $query->where('shop_id', $request->shop_id);
-        }
+        $applyFilters = function ($q) use ($request) {
+            if ($request->filled('shop_id'))   $q->where('shop_id', $request->shop_id);
+            if ($request->filled('user_id'))   $q->where('user_id', $request->user_id);
+            if ($request->filled('status'))    $q->where('status', $request->status);
+            if ($request->filled('date_from')) $q->whereDate('date', '>=', $request->date_from);
+            if ($request->filled('date_to'))   $q->whereDate('date', '<=', $request->date_to);
+            return $q;
+        };
 
-        // Filtres
-        if ($request->filled('user_id')) {
-            $query->where('user_id', $request->user_id);
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-
-        if ($request->filled('date_from')) {
-            $query->whereDate('date', '>=', $request->date_from);
-        }
-
-        if ($request->filled('date_to')) {
-            $query->whereDate('date', '<=', $request->date_to);
-        }
+        $query = $applyFilters(
+            CashRegister::withoutGlobalScope('shop')->with(['user', 'transactions', 'shop'])
+        );
 
         $cashRegisters = $query->orderBy('date', 'desc')
             ->orderBy('created_at', 'desc')
-            ->paginate(20);
+            ->paginate(20)
+            ->withQueryString();
+
+        // ── Totaux sur le périmètre filtré (toutes pages confondues) ──
+        $baseQuery   = $applyFilters(CashRegister::withoutGlobalScope('shop'));
+        $registerIds = (clone $baseQuery)->pluck('id');
+
+        $txTotals = CashTransaction::whereIn('cash_register_id', $registerIds)
+            ->selectRaw("
+                COALESCE(SUM(CASE WHEN type = 'income'  THEN amount ELSE 0 END), 0) as total_income,
+                COALESCE(SUM(CASE WHEN type = 'expense' THEN amount ELSE 0 END), 0) as total_expense,
+                COALESCE(SUM(CASE WHEN type = 'income' AND payment_method = 'cash' THEN amount ELSE 0 END), 0) as cash_income,
+                COALESCE(SUM(CASE WHEN type = 'income' AND payment_method = 'mobile_money' THEN amount ELSE 0 END), 0) as mobile_money_income,
+                COALESCE(SUM(CASE WHEN type = 'income' AND payment_method = 'card' THEN amount ELSE 0 END), 0) as card_income
+            ")
+            ->first();
+
+        $stats = [
+            'registers_count'     => $registerIds->count(),
+            'open_count'          => (clone $baseQuery)->where('status', 'open')->count(),
+            'closed_count'        => (clone $baseQuery)->where('status', 'closed')->count(),
+            'total_income'        => (float) $txTotals->total_income,
+            'total_expense'       => (float) $txTotals->total_expense,
+            'net'                 => (float) $txTotals->total_income - (float) $txTotals->total_expense,
+            'cash_income'         => (float) $txTotals->cash_income,
+            'mobile_money_income' => (float) $txTotals->mobile_money_income,
+            'card_income'         => (float) $txTotals->card_income,
+            'total_difference'    => (float) (clone $baseQuery)->where('status', 'closed')->sum('difference'),
+        ];
+
+        // ── Répartition par boutique (utile quand « Toutes » est sélectionné) ──
+        $byShop = CashTransaction::whereIn('cash_register_id', $registerIds)
+            ->join('cash_registers', 'cash_transactions.cash_register_id', '=', 'cash_registers.id')
+            ->leftJoin('shops', 'cash_registers.shop_id', '=', 'shops.id')
+            ->selectRaw("
+                cash_registers.shop_id,
+                COALESCE(shops.name, 'Sans boutique') as shop_name,
+                COUNT(DISTINCT cash_registers.id) as registers_count,
+                COALESCE(SUM(CASE WHEN cash_transactions.type = 'income'  THEN cash_transactions.amount ELSE 0 END), 0) as total_income,
+                COALESCE(SUM(CASE WHEN cash_transactions.type = 'expense' THEN cash_transactions.amount ELSE 0 END), 0) as total_expense
+            ")
+            ->groupBy('cash_registers.shop_id', 'shops.name')
+            ->orderByDesc('total_income')
+            ->get();
+
+        $differencesByShop = (clone $baseQuery)
+            ->where('status', 'closed')
+            ->selectRaw('shop_id, COALESCE(SUM(difference), 0) as total_difference')
+            ->groupBy('shop_id')
+            ->pluck('total_difference', 'shop_id');
 
         $cashiers = User::role('caissiere')->where('is_active', true)->get();
         $shops = Shop::active()->orderBy('name')->get();
 
-        return view('admin.cash-registers.index', compact('cashRegisters', 'cashiers', 'shops'));
+        return view('admin.cash-registers.index', compact(
+            'cashRegisters', 'cashiers', 'shops', 'stats', 'byShop', 'differencesByShop'
+        ));
     }
 
     /**
@@ -166,6 +235,8 @@ class CashRegisterController extends Controller
      */
     public function exportPdf(Request $request)
     {
+        $this->applyPeriodShortcut($request);
+
         $query = CashRegister::withoutGlobalScope('shop')->with(['user', 'transactions', 'shop']);
 
         $shopId = $request->input('shop_id');
@@ -209,8 +280,8 @@ class CashRegisterController extends Controller
         // Agrégats par catégorie
         $byCategory = $transactions->groupBy('category')->map(fn($g) => [
             'count'   => $g->count(),
-            'income'  => $g->where('amount', '>', 0)->sum('amount'),
-            'expense' => $g->where('amount', '<', 0)->sum(fn($t) => abs($t->amount)),
+            'income'  => $g->where('type', CashTransaction::TYPE_INCOME)->sum('amount'),
+            'expense' => $g->where('type', CashTransaction::TYPE_EXPENSE)->sum('amount'),
         ]);
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.cash-registers.show-pdf', compact(
@@ -227,8 +298,19 @@ class CashRegisterController extends Controller
      */
     public function export(Request $request)
     {
-        $query = CashRegister::with(['user', 'transactions']);
+        $this->applyPeriodShortcut($request);
 
+        $query = CashRegister::withoutGlobalScope('shop')->with(['user', 'transactions']);
+
+        if ($request->filled('shop_id')) {
+            $query->where('shop_id', $request->shop_id);
+        }
+        if ($request->filled('user_id')) {
+            $query->where('user_id', $request->user_id);
+        }
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
         if ($request->filled('date_from')) {
             $query->whereDate('date', '>=', $request->date_from);
         }

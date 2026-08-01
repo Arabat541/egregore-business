@@ -62,6 +62,17 @@
                     </select>
                 </div>
                 <div class="col-md-2">
+                    <label class="form-label">Période</label>
+                    <select name="period" class="form-select" onchange="this.form.date_from.value=''; this.form.date_to.value=''; this.form.submit();">
+                        <option value="">Personnalisée</option>
+                        <option value="today" {{ request('period') === 'today' ? 'selected' : '' }}>Aujourd'hui</option>
+                        <option value="week" {{ request('period') === 'week' ? 'selected' : '' }}>Cette semaine</option>
+                        <option value="month" {{ request('period') === 'month' ? 'selected' : '' }}>Ce mois</option>
+                        <option value="last_month" {{ request('period') === 'last_month' ? 'selected' : '' }}>Mois dernier</option>
+                        <option value="year" {{ request('period') === 'year' ? 'selected' : '' }}>Cette année</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
                     <label class="form-label">Date début</label>
                     <input type="date" name="date_from" class="form-control" value="{{ request('date_from') }}">
                 </div>
@@ -81,43 +92,111 @@
         </div>
     </div>
 
-    <!-- Statistiques rapides -->
+    <!-- Totaux du périmètre filtré (période + boutique + caissière) -->
     <div class="row g-3 mb-4">
         <div class="col-md-3">
-            <div class="card border-0 bg-success text-white">
+            <div class="card border-0 bg-success text-white h-100">
                 <div class="card-body">
-                    <h6 class="text-uppercase opacity-75">Caisses ouvertes</h6>
-                    <h3 class="mb-0">{{ \App\Models\CashRegister::open()->count() }}</h3>
+                    <h6 class="text-uppercase opacity-75">Total entrées</h6>
+                    <h3 class="mb-0">{{ number_format($stats['total_income'], 0, ',', ' ') }} F</h3>
+                    <small class="opacity-75">
+                        Espèces : {{ number_format($stats['cash_income'], 0, ',', ' ') }} F
+                        @if($stats['mobile_money_income'] > 0)
+                            · MM : {{ number_format($stats['mobile_money_income'], 0, ',', ' ') }} F
+                        @endif
+                        @if($stats['card_income'] > 0)
+                            · Carte : {{ number_format($stats['card_income'], 0, ',', ' ') }} F
+                        @endif
+                    </small>
                 </div>
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card border-0 bg-secondary text-white">
+            <div class="card border-0 bg-danger text-white h-100">
                 <div class="card-body">
-                    <h6 class="text-uppercase opacity-75">Fermées aujourd'hui</h6>
-                    <h3 class="mb-0">{{ \App\Models\CashRegister::closed()->whereDate('date', today())->count() }}</h3>
+                    <h6 class="text-uppercase opacity-75">Total sorties</h6>
+                    <h3 class="mb-0">{{ number_format($stats['total_expense'], 0, ',', ' ') }} F</h3>
+                    <small class="opacity-75">Net : {{ number_format($stats['net'], 0, ',', ' ') }} F</small>
                 </div>
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card border-0 bg-warning">
+            <div class="card border-0 bg-warning h-100">
                 <div class="card-body">
-                    <h6 class="text-uppercase opacity-75">Écarts aujourd'hui</h6>
-                    <h3 class="mb-0">
-                        {{ number_format(\App\Models\CashRegister::closed()->whereDate('date', today())->sum('difference'), 0, ',', ' ') }} F
-                    </h3>
+                    <h6 class="text-uppercase opacity-75">Écarts de clôture</h6>
+                    <h3 class="mb-0">{{ number_format($stats['total_difference'], 0, ',', ' ') }} F</h3>
+                    <small class="opacity-75">{{ $stats['closed_count'] }} caisse(s) fermée(s)</small>
                 </div>
             </div>
         </div>
         <div class="col-md-3">
-            <div class="card border-0 bg-info text-white">
+            <div class="card border-0 bg-info text-white h-100">
                 <div class="card-body">
-                    <h6 class="text-uppercase opacity-75">Total caisses</h6>
-                    <h3 class="mb-0">{{ \App\Models\CashRegister::count() }}</h3>
+                    <h6 class="text-uppercase opacity-75">Caisses sur la période</h6>
+                    <h3 class="mb-0">{{ $stats['registers_count'] }}</h3>
+                    <small class="opacity-75">dont {{ $stats['open_count'] }} ouverte(s)</small>
                 </div>
             </div>
         </div>
     </div>
+
+    <!-- Répartition par boutique -->
+    @if(!request('shop_id') && $byShop->count() > 1)
+    <div class="card mb-4">
+        <div class="card-header bg-white">
+            <h6 class="mb-0"><i class="bi bi-shop me-2"></i>Montants par boutique (période filtrée)</h6>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm table-hover mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Boutique</th>
+                            <th class="text-end">Caisses</th>
+                            <th class="text-end">Entrées</th>
+                            <th class="text-end">Sorties</th>
+                            <th class="text-end">Net</th>
+                            <th class="text-end">Écarts de clôture</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($byShop as $row)
+                        <tr>
+                            <td>
+                                @if($row->shop_id)
+                                    <a href="{{ route('admin.cash-registers.index', array_merge(request()->query(), ['shop_id' => $row->shop_id])) }}">
+                                        {{ $row->shop_name }}
+                                    </a>
+                                @else
+                                    {{ $row->shop_name }}
+                                @endif
+                            </td>
+                            <td class="text-end">{{ $row->registers_count }}</td>
+                            <td class="text-end text-success">{{ number_format($row->total_income, 0, ',', ' ') }} F</td>
+                            <td class="text-end text-danger">{{ number_format($row->total_expense, 0, ',', ' ') }} F</td>
+                            <td class="text-end fw-bold">{{ number_format($row->total_income - $row->total_expense, 0, ',', ' ') }} F</td>
+                            @php $diff = (float) ($differencesByShop[$row->shop_id] ?? 0); @endphp
+                            <td class="text-end {{ $diff < 0 ? 'text-danger' : ($diff > 0 ? 'text-success' : '') }}">
+                                {{ $diff > 0 ? '+' : '' }}{{ number_format($diff, 0, ',', ' ') }} F
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                    <tfoot class="table-light fw-bold">
+                        <tr>
+                            <td>Total</td>
+                            <td class="text-end">{{ $stats['registers_count'] }}</td>
+                            <td class="text-end text-success">{{ number_format($stats['total_income'], 0, ',', ' ') }} F</td>
+                            <td class="text-end text-danger">{{ number_format($stats['total_expense'], 0, ',', ' ') }} F</td>
+                            <td class="text-end">{{ number_format($stats['net'], 0, ',', ' ') }} F</td>
+                            <td class="text-end">{{ number_format($stats['total_difference'], 0, ',', ' ') }} F</td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+        </div>
+    </div>
+    @endif
 
     <!-- Liste des caisses -->
     <div class="card">
@@ -127,6 +206,9 @@
                     <thead class="table-light">
                         <tr>
                             <th>Date</th>
+                            @if(isset($shops) && $shops->count() > 1)
+                                <th>Boutique</th>
+                            @endif
                             <th>Caissière</th>
                             <th>Ouverture</th>
                             <th>Fermeture</th>
@@ -147,6 +229,9 @@
                                     <span class="badge bg-primary ms-1">Aujourd'hui</span>
                                 @endif
                             </td>
+                            @if(isset($shops) && $shops->count() > 1)
+                                <td>{{ $cr->shop?->name ?? '—' }}</td>
+                            @endif
                             <td>
                                 <div class="d-flex align-items-center">
                                     <div class="rounded-circle bg-primary text-white d-flex align-items-center justify-content-center me-2" 
@@ -319,7 +404,7 @@
                         </tr>
                         @empty
                         <tr>
-                            <td colspan="10" class="text-center py-5">
+                            <td colspan="11" class="text-center py-5">
                                 <i class="bi bi-inbox text-muted fs-1"></i>
                                 <p class="text-muted mb-0 mt-2">Aucune caisse trouvée</p>
                             </td>
