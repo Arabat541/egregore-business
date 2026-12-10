@@ -7,6 +7,18 @@
 @endsection
 
 @section('content')
+@push('styles')
+<style>
+    /* Téléphone : le panier tient dans l'écran sans défilement latéral. */
+    @@media (max-width: 767.98px) {
+        #cartTable th, #cartTable td { padding: .5rem .35rem !important; font-size: .9rem; }
+        #cartTable .cart-qty  { width: 48px !important; padding-left: 2px; padding-right: 2px; }
+        #cartTable .cart-disc { width: 60px !important; padding-left: 2px; padding-right: 4px; }
+        #cartTable .btn-sm    { padding: .15rem .4rem; }
+        #cartTable .text-nowrap { white-space: normal !important; }
+    }
+</style>
+@endpush
 <div class="d-flex justify-content-between align-items-center mb-2">
     <h2 class="mb-0"><i class="bi bi-cart-plus"></i> Nouvelle vente</h2>
     <span class="badge bg-secondary fs-6" id="cartCount">0 article</span>
@@ -100,16 +112,16 @@
     {{-- 3. Tableau articles (style Sage) ─────────────────────── --}}
     <div class="card mb-2 border-0 shadow-sm">
         <div class="table-responsive">
-            <table class="table table-hover mb-0" style="font-size:1rem;">
+            <table class="table table-hover mb-0" id="cartTable" style="font-size:1rem;">
                 <thead style="background:#2c3e50; color:#fff;">
                     <tr>
-                        <th style="width:12%; padding:.75rem 1rem;">Référence</th>
+                        <th class="d-none d-md-table-cell" style="width:12%; padding:.75rem 1rem;">Référence</th>
                         <th style="padding:.75rem 1rem;">Désignation</th>
-                        <th class="text-center" style="width:110px; padding:.75rem 1rem;">Quantité</th>
-                        <th class="text-end" style="width:140px; padding:.75rem 1rem;">P.U. TTC</th>
-                        <th class="text-end" style="width:120px; padding:.75rem 1rem;">Remise (F)</th>
-                        <th class="text-end" style="width:150px; padding:.75rem 1rem;">Montant TTC</th>
-                        <th style="width:52px;"></th>
+                        <th class="text-center" style="width:110px; padding:.75rem 1rem;"><span class="d-none d-md-inline">Quantité</span><span class="d-md-none">Qté</span></th>
+                        <th class="text-end d-none d-md-table-cell" style="width:140px; padding:.75rem 1rem;">P.U. TTC</th>
+                        <th class="text-end" style="width:120px; padding:.75rem 1rem;"><span class="d-none d-md-inline">Remise (F)</span><span class="d-md-none">Rem.</span></th>
+                        <th class="text-end" style="width:150px; padding:.75rem 1rem;"><span class="d-none d-md-inline">Montant TTC</span><span class="d-md-none">Total</span></th>
+                        <th style="width:52px;"><span class="visually-hidden">Retirer</span></th>
                     </tr>
                 </thead>
                 <tbody id="cartItems">
@@ -455,16 +467,17 @@ function renderCart() {
         const label   = product ? getPriceLabel(item.quantity, product) : '';
         const lineTotal = item.quantity * item.unit_price - (item.discount || 0);
         return `<tr>
-            <td class="font-monospace small text-muted">${esc(sku)}</td>
-            <td class="small">${esc(item.name)}${label}</td>
+            <td class="font-monospace small text-muted d-none d-md-table-cell">${esc(sku)}</td>
+            <td class="small">${esc(item.name)}${label}
+                <div class="d-md-none text-muted">${fmt(item.unit_price)} F / u</div></td>
             <td class="text-center">
-                <input type="number" class="form-control form-control-sm text-center"
+                <input type="number" class="form-control form-control-sm text-center cart-qty" aria-label="Quantité"
                        value="${item.quantity}" min="1" max="${item.max_stock}"
                        onchange="updateQuantity(${i}, this.value)" style="width:65px;">
             </td>
-            <td class="text-end small text-muted text-nowrap">${fmt(item.unit_price)} FCFA</td>
+            <td class="text-end small text-muted text-nowrap d-none d-md-table-cell">${fmt(item.unit_price)} FCFA</td>
             <td class="text-end">
-                <input type="number" class="form-control form-control-sm text-end"
+                <input type="number" class="form-control form-control-sm text-end cart-disc" aria-label="Remise"
                        value="${item.discount || 0}" min="0" max="${item.unit_price * item.quantity - 1}"
                        oninput="updateDiscount(${i}, this.value)"
                        placeholder="0" style="width:100px;" id="discountInput_${i}">

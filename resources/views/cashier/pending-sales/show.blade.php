@@ -54,7 +54,7 @@
                     $grossSubtotal = $pendingSale->items->sum(fn($i) => $i->unit_price * $i->quantity);
                     $lineDiscounts = $pendingSale->items->sum('discount');
                 @endphp
-                <table class="table table-striped mb-0">
+                <div class="table-responsive"><table class="table table-striped mb-0">
                     <thead>
                         <tr>
                             <th>Produit</th>
@@ -98,7 +98,7 @@
                             <th class="text-end">{{ number_format($pendingSale->total_amount, 0, ',', ' ') }} FCFA</th>
                         </tr>
                     </tfoot>
-                </table>
+                </table></div>
             </div>
         </div>
     </div>

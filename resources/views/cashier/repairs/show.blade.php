@@ -115,7 +115,7 @@
                 <i class="bi bi-box-seam"></i> Pièces utilisées
             </div>
             <div class="card-body">
-                <table class="table table-sm">
+                <div class="table-responsive"><table class="table table-sm">
                     <thead>
                         <tr>
                             <th>Pièce</th>
@@ -142,7 +142,7 @@
                             <th>{{ number_format($repair->parts->sum('total_cost'), 0, ',', ' ') }} FCFA</th>
                         </tr>
                     </tfoot>
-                </table>
+                </table></div>
             </div>
         </div>
         @endif
@@ -155,7 +155,7 @@
                 <i class="bi bi-clock-history"></i> Suivi
             </div>
             <div class="card-body">
-                <table class="table table-sm table-borderless">
+                <div class="table-responsive"><table class="table table-sm table-borderless">
                     <tr>
                         <td>Créée le:</td>
                         <td>{{ $repair->created_at->format('d/m/Y H:i') }}</td>
@@ -186,7 +186,7 @@
                         <td>Technicien:</td>
                         <td>{{ $repair->technician->name ?? 'Non assigné' }}</td>
                     </tr>
-                </table>
+                </table></div>
             </div>
         </div>
 
@@ -196,7 +196,7 @@
                 <i class="bi bi-currency-dollar"></i> Facturation
             </div>
             <div class="card-body">
-                <table class="table table-sm table-borderless">
+                <div class="table-responsive"><table class="table table-sm table-borderless">
                     @if($repair->parts_cost > 0)
                     <tr>
                         <td>Pièces:</td>
@@ -231,7 +231,7 @@
                         <td colspan="2" class="text-center"><strong>✅ PAYÉ EN TOTALITÉ</strong></td>
                     </tr>
                     @endif
-                </table>
+                </table></div>
             </div>
         </div>
 

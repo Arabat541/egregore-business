@@ -204,7 +204,7 @@
                 <i class="bi bi-info-circle"></i> Informations
             </div>
             <div class="card-body">
-                <table class="table table-sm table-borderless mb-0">
+                <div class="table-responsive"><table class="table table-sm table-borderless mb-0">
                     <tr>
                         <th>Référence</th>
                         <td><strong>{{ $stockTransfer->reference }}</strong></td>
@@ -233,7 +233,7 @@
                         <td>{{ $stockTransfer->received_at->format('d/m/Y H:i') }}</td>
                     </tr>
                     @endif
-                </table>
+                </table></div>
                 @if($stockTransfer->reception_notes)
                     <div class="mt-2 p-2 bg-light rounded">
                         <strong><i class="bi bi-chat-text me-1"></i>Notes :</strong>

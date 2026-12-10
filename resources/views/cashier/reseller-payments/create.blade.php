@@ -264,12 +264,12 @@
             <!-- Récapitulatif des retours -->
             <div class="card mt-3 d-none" id="returnSummary">
                 <div class="card-body">
-                    <table class="table table-sm mb-0">
+                    <div class="table-responsive"><table class="table table-sm mb-0">
                         <tr>
                             <td>Valeur des retours:</td>
                             <td class="text-end fw-bold" id="returnTotal">0 FCFA</td>
                         </tr>
-                    </table>
+                    </table></div>
                 </div>
             </div>
         </div>
@@ -374,7 +374,7 @@
                                 </div>
                             </div>
                             <div class="card-body p-0">
-                                <table class="table table-sm mb-0">
+                                <div class="table-responsive"><table class="table table-sm mb-0">
                                     <thead class="table-light">
                                         <tr>
                                             <th>Produit</th>
@@ -412,7 +412,7 @@
                                             </tr>
                                         @endforeach
                                     </tbody>
-                                </table>
+                                </table></div>
                             </div>
                         </div>
                         @endif

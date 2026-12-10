@@ -68,7 +68,7 @@
     <div class="card-body">
         <div class="row">
             <div class="col-md-6">
-                <table class="table table-sm">
+                <div class="table-responsive"><table class="table table-sm">
                     <tr>
                         <th width="40%">Référence</th>
                         <td>{{ $inventory->reference }}</td>
@@ -85,10 +85,10 @@
                         <th>Date de création</th>
                         <td>{{ $inventory->created_at->format('d/m/Y H:i') }}</td>
                     </tr>
-                </table>
+                </table></div>
             </div>
             <div class="col-md-6">
-                <table class="table table-sm">
+                <div class="table-responsive"><table class="table table-sm">
                     <tr>
                         <th width="40%">Statut</th>
                         <td><span class="badge bg-{{ $inventory->status_color }}">{{ $inventory->status_label }}</span></td>
@@ -105,7 +105,7 @@
                         <th>Validé le</th>
                         <td>{{ $inventory->validated_at?->format('d/m/Y H:i') ?? '-' }}</td>
                     </tr>
-                </table>
+                </table></div>
             </div>
         </div>
         @if($inventory->notes)

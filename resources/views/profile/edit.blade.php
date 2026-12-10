@@ -168,7 +168,7 @@
                 <i class="bi bi-info-circle"></i> Informations du compte
             </div>
             <div class="card-body">
-                <table class="table table-sm mb-0">
+                <div class="table-responsive"><table class="table table-sm mb-0">
                     <tr>
                         <td class="text-muted">Compte créé le</td>
                         <td>{{ $user->created_at->format('d/m/Y à H:i') }}</td>
@@ -187,7 +187,7 @@
                             @endif
                         </td>
                     </tr>
-                </table>
+                </table></div>
             </div>
         </div>
     </div>

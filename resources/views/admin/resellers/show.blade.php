@@ -37,7 +37,7 @@
                 <i class="bi bi-info-circle"></i> Informations
             </div>
             <div class="card-body">
-                <table class="table table-sm">
+                <div class="table-responsive"><table class="table table-sm">
                     <tr>
                         <th>Code</th>
                         <td><code>{{ $reseller->reseller_code ?: '-' }}</code></td>
@@ -68,7 +68,7 @@
                             @endif
                         </td>
                     </tr>
-                </table>
+                </table></div>
             </div>
         </div>
     </div>
@@ -79,7 +79,7 @@
                 <i class="bi bi-credit-card"></i> Conditions commerciales
             </div>
             <div class="card-body">
-                <table class="table table-sm">
+                <div class="table-responsive"><table class="table table-sm">
                     <tr>
                         <th>Limite crédit</th>
                         <td>{{ number_format($reseller->credit_limit, 0, ',', ' ') }} FCFA</td>
@@ -88,7 +88,7 @@
                         <th>Crédit disponible</th>
                         <td class="text-success">{{ number_format($reseller->available_credit, 0, ',', ' ') }} FCFA</td>
                     </tr>
-                </table>
+                </table></div>
             </div>
         </div>
     </div>

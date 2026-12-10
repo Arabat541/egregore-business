@@ -25,7 +25,7 @@
                 <i class="bi bi-info-circle"></i> Informations
             </div>
             <div class="card-body">
-                <table class="table table-borderless">
+                <div class="table-responsive"><table class="table table-borderless">
                     <tr>
                         <th width="40%">Date/Heure</th>
                         <td>{{ $stockMovement->created_at->format('d/m/Y H:i:s') }}</td>
@@ -68,7 +68,7 @@
                         <td>{{ $stockMovement->reason }}</td>
                     </tr>
                     @endif
-                </table>
+                </table></div>
             </div>
         </div>
     </div>
@@ -81,7 +81,7 @@
             </div>
             <div class="card-body">
                 @if($stockMovement->product)
-                    <table class="table table-borderless">
+                    <div class="table-responsive"><table class="table table-borderless">
                         <tr>
                             <th width="40%">Nom</th>
                             <td><strong>{{ $stockMovement->product->name }}</strong></td>
@@ -102,7 +102,7 @@
                                 </span>
                             </td>
                         </tr>
-                    </table>
+                    </table></div>
                     <a href="{{ route('admin.stock-movements.product-history', $stockMovement->product) }}" class="btn btn-outline-primary w-100">
                         <i class="bi bi-clock-history"></i> Voir historique du produit
                     </a>

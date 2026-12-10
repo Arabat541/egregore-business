@@ -27,7 +27,7 @@
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-header bg-white fw-bold"><i class="bi bi-box-seam me-1"></i>Articles commandés</div>
                 <div class="card-body p-0">
-                    <table class="table align-middle mb-0">
+                    <div class="table-responsive"><table class="table align-middle mb-0">
                         <thead class="bg-light">
                             <tr>
                                 <th class="ps-3">Produit</th>
@@ -69,7 +69,7 @@
                                 <td class="text-end pe-3 fw-bold fs-5 text-primary">{{ number_format($onlineOrder->total_amount, 0, ',', ' ') }} F</td>
                             </tr>
                         </tfoot>
-                    </table>
+                    </table></div>
                 </div>
             </div>
 

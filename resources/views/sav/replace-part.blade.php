@@ -47,7 +47,7 @@
                     </h5>
                 </div>
                 <div class="card-body">
-                    <table class="table table-sm">
+                    <div class="table-responsive"><table class="table table-sm">
                         <tr>
                             <th class="text-muted">Type:</th>
                             <td><span class="badge bg-warning">{{ $ticket->type_name }}</span></td>
@@ -76,7 +76,7 @@
                                 @endif
                             </td>
                         </tr>
-                    </table>
+                    </table></div>
                 </div>
             </div>
 
@@ -90,7 +90,7 @@
                 </div>
                 <div class="card-body p-0">
                     @if($ticket->repair->parts->count() > 0)
-                        <table class="table table-sm mb-0">
+                        <div class="table-responsive"><table class="table table-sm mb-0">
                             <thead class="table-light">
                                 <tr>
                                     <th>Pièce</th>
@@ -112,7 +112,7 @@
                                 </tr>
                                 @endforeach
                             </tbody>
-                        </table>
+                        </table></div>
                     @else
                         <p class="text-muted text-center p-3 mb-0">Aucune pièce utilisée</p>
                     @endif
@@ -223,7 +223,7 @@
                         <div class="card bg-light mb-4" id="summary" style="display: none;">
                             <div class="card-body">
                                 <h6 class="card-title"><i class="bi bi-calculator me-2"></i>Récapitulatif</h6>
-                                <table class="table table-sm mb-0">
+                                <div class="table-responsive"><table class="table table-sm mb-0">
                                     <tr>
                                         <td>Coût pièce défectueuse:</td>
                                         <td class="text-end text-danger fw-bold" id="defectiveCost">0 F</td>
@@ -232,7 +232,7 @@
                                         <td><strong>Montant déduit du CA technicien:</strong></td>
                                         <td class="text-end text-danger fw-bold" id="deductionAmount">0 F</td>
                                     </tr>
-                                </table>
+                                </table></div>
                             </div>
                         </div>
 

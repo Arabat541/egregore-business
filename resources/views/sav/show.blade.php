@@ -346,7 +346,7 @@
                     <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>Informations</h5>
                 </div>
                 <div class="card-body">
-                    <table class="table table-sm mb-0">
+                    <div class="table-responsive"><table class="table table-sm mb-0">
                         <tr>
                             <td class="text-muted">Créé par</td>
                             <td>{{ $sav->creator->name }}</td>
@@ -373,7 +373,7 @@
                                 <td>{{ $sav->closed_at->format('d/m/Y H:i') }}</td>
                             </tr>
                         @endif
-                    </table>
+                    </table></div>
                 </div>
             </div>
         </div>

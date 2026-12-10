@@ -60,7 +60,7 @@
             <div class="card-body">
                 <div class="row">
                     <div class="col-md-6">
-                        <table class="table table-sm">
+                        <div class="table-responsive"><table class="table table-sm">
                             <tr>
                                 <th width="40%">Référence</th>
                                 <td><strong>{{ $stockTransfer->reference }}</strong></td>
@@ -79,10 +79,10 @@
                                 <td class="text-muted">{{ $stockTransfer->notes }}</td>
                             </tr>
                             @endif
-                        </table>
+                        </table></div>
                     </div>
                     <div class="col-md-6">
-                        <table class="table table-sm">
+                        <div class="table-responsive"><table class="table table-sm">
                             <tr>
                                 <th width="45%">Créé par</th>
                                 <td>{{ $stockTransfer->user->name ?? '-' }}</td>
@@ -121,7 +121,7 @@
                                 <td>{{ $stockTransfer->validated_at?->format('d/m/Y H:i') ?? '-' }}</td>
                             </tr>
                             @endif
-                        </table>
+                        </table></div>
                     </div>
                 </div>
                 @if($stockTransfer->reception_notes)

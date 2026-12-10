@@ -432,7 +432,7 @@ function showCreateProductModal() {
             <div class="modal-content">
                 <div class="modal-header bg-success text-white">
                     <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Créer un nouveau produit</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body">
                     <form id="quickProductForm">
@@ -577,7 +577,7 @@ function showNotification(message, type = 'success') {
     toast.className = `toast align-items-center text-white bg-${type} border-0 position-fixed bottom-0 end-0 m-3`;
     toast.setAttribute('role', 'alert');
     toast.innerHTML = `<div class="d-flex"><div class="toast-body">${message}</div>
-        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button></div>`;
+        <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Fermer"></button></div>`;
     document.body.appendChild(toast);
     const t = new bootstrap.Toast(toast);
     t.show();

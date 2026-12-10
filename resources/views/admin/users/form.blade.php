@@ -59,7 +59,7 @@
                                 <small class="text-muted">(laisser vide pour ne pas modifier)</small>
                             @endif
                         </label>
-                        <input type="password" class="form-control @error('password') is-invalid @enderror" 
+                        <input type="password" class="form-control @error('password') is-invalid @enderror" aria-label="Mot de passe"
                                name="password" {{ !isset($user) ? 'required' : '' }}>
                         @error('password')
                             <div class="invalid-feedback">{{ $message }}</div>

@@ -117,7 +117,7 @@
                 <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>Informations</h6>
             </div>
             <div class="card-body">
-                <table class="table table-sm table-borderless mb-0">
+                <div class="table-responsive"><table class="table table-sm table-borderless mb-0">
                     <tr>
                         <td>Créée le:</td>
                         <td>{{ $shop->created_at->format('d/m/Y') }}</td>
@@ -130,7 +130,7 @@
                         <td>Utilisateurs:</td>
                         <td>{{ $shop->users()->count() }}</td>
                     </tr>
-                </table>
+                </table></div>
             </div>
         </div>
     </div>

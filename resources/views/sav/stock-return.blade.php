@@ -35,7 +35,7 @@
                     </h5>
                 </div>
                 <div class="card-body">
-                    <table class="table table-sm">
+                    <div class="table-responsive"><table class="table table-sm">
                         <tr>
                             <th class="text-muted">Type:</th>
                             <td>{{ $ticket->type_name }}</td>
@@ -66,7 +66,7 @@
                             <th class="text-muted">Produit:</th>
                             <td>{{ $ticket->product->name ?? $ticket->product_name ?? 'N/A' }}</td>
                         </tr>
-                    </table>
+                    </table></div>
 
                     @if($ticket->stock_returned)
                     <div class="alert alert-success mb-0">

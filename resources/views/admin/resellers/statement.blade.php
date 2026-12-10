@@ -228,7 +228,7 @@
                 </h2>
                 <div id="sale-{{ $sale->id }}" class="accordion-collapse collapse">
                     <div class="accordion-body p-0">
-                        <table class="table table-sm mb-0" style="font-size:.85rem;">
+                        <div class="table-responsive"><table class="table table-sm mb-0" style="font-size:.85rem;">
                             <thead class="table-light">
                                 <tr>
                                     <th>Produit</th>
@@ -283,7 +283,7 @@
                                 </tr>
                                 @endif
                             </tfoot>
-                        </table>
+                        </table></div>
                     </div>
                 </div>
             </div>
@@ -357,7 +357,7 @@
         </div>
         <div class="card-body">
             <div class="col-md-5 mx-auto">
-                <table class="table table-borderless mb-0" style="font-size:.95rem;">
+                <div class="table-responsive"><table class="table table-borderless mb-0" style="font-size:.95rem;">
                     <tr>
                         <td class="text-muted">Dette d'ouverture</td>
                         <td class="text-end fw-semibold">{{ number_format($openingBalance, 0, ',', ' ') }} F</td>
@@ -390,7 +390,7 @@
                             {{ number_format($summary['balance'], 0, ',', ' ') }} F
                         </td>
                     </tr>
-                </table>
+                </table></div>
             </div>
         </div>
     </div>

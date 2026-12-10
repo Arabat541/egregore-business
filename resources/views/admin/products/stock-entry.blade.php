@@ -21,7 +21,7 @@
                 <i class="bi bi-box-seam"></i> {{ $product->name }}
             </div>
             <div class="card-body">
-                <table class="table table-sm">
+                <div class="table-responsive"><table class="table table-sm">
                     <tr>
                         <th>Catégorie</th>
                         <td>{{ $product->category->name }}</td>
@@ -42,7 +42,7 @@
                         <th>Prix d'achat</th>
                         <td>{{ number_format($product->purchase_price, 0, ',', ' ') }} FCFA</td>
                     </tr>
-                </table>
+                </table></div>
             </div>
         </div>
     </div>
@@ -81,7 +81,7 @@
                             $currentSupplier = $product->supplierPrices()->with('supplier')->orderBy('unit_price', 'asc')->first();
                             $suppliers = \App\Models\Supplier::active()->orderBy('company_name')->get();
                         @endphp
-                        <select class="form-select @error('supplier_id') is-invalid @enderror" name="supplier_id">
+                        <select class="form-select @error('supplier_id') is-invalid @enderror" name="supplier_id" aria-label="Fournisseur">
                             <option value="">-- Aucun fournisseur --</option>
                             @foreach($suppliers as $supplier)
                                 <option value="{{ $supplier->id }}" 

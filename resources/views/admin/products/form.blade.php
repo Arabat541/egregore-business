@@ -134,12 +134,12 @@
                     <div class="col-md-4 text-center">
                         <div id="imagePreviewContainer" style="width:120px; height:120px; border:2px dashed var(--bs-border-color); border-radius:12px; display:flex; align-items:center; justify-content:center; margin:auto; overflow:hidden; background:#f8f9fa;">
                             @if(isset($product) && $product->image)
-                                <img src="{{ asset('storage/' . $product->image) }}" id="imagePreview" style="width:100%; height:100%; object-fit:cover;">
+                                <img src="{{ asset('storage/' . $product->image) }}" alt="Photo du produit" id="imagePreview" style="width:100%; height:100%; object-fit:cover;">
                             @else
                                 <div id="imagePreviewPlaceholder">
                                     <i class="bi bi-image text-muted" style="font-size:2rem;"></i>
                                 </div>
-                                <img src="" id="imagePreview" style="width:100%; height:100%; object-fit:cover; display:none;">
+                                <img src="" alt="Aperçu de la photo du produit" id="imagePreview" style="width:100%; height:100%; object-fit:cover; display:none;">
                             @endif
                         </div>
                     </div>

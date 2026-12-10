@@ -85,7 +85,7 @@
                 <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>Informations</h5>
             </div>
             <div class="card-body">
-                <table class="table table-borderless mb-0">
+                <div class="table-responsive"><table class="table table-borderless mb-0">
                     <tr>
                         <th width="30%">Adresse:</th>
                         <td>{{ $shop->address ?? '-' }}</td>
@@ -110,7 +110,7 @@
                         <th>CA du jour:</th>
                         <td class="text-success fw-bold">{{ number_format($stats['revenue_today'], 0, ',', ' ') }} F</td>
                     </tr>
-                </table>
+                </table></div>
             </div>
         </div>
     </div>

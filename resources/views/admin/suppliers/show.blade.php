@@ -27,7 +27,7 @@
                 <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>Informations</h5>
             </div>
             <div class="card-body">
-                <table class="table table-borderless">
+                <div class="table-responsive"><table class="table table-borderless">
                     <tr>
                         <td class="text-muted" style="width: 40%;">Entreprise</td>
                         <td><strong>{{ $supplier->company_name }}</strong></td>
@@ -89,7 +89,7 @@
                             @endif
                         </td>
                     </tr>
-                </table>
+                </table></div>
 
                 @if($supplier->notes)
                     <div class="alert alert-info mb-0">

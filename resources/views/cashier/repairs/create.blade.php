@@ -225,7 +225,7 @@
                         @endforeach
                     </div>
 
-                    <table class="table table-sm" id="partsTable">
+                    <div class="table-responsive"><table class="table table-sm" id="partsTable">
                         <thead>
                             <tr>
                                 <th>Pièce</th>
@@ -246,7 +246,7 @@
                                 <td></td>
                             </tr>
                         </tfoot>
-                    </table>
+                    </table></div>
                     <small class="text-muted">Le coût des pièces sera ajouté au coût de réparation.</small>
                 </div>
             </div>

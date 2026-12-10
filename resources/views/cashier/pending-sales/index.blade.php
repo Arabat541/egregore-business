@@ -81,7 +81,7 @@
                         
                         <!-- Liste des articles -->
                         <div class="small mb-3" style="max-height: 150px; overflow-y: auto;">
-                            <table class="table table-sm table-borderless mb-0">
+                            <div class="table-responsive"><table class="table table-sm table-borderless mb-0">
                                 @foreach($pendingSale->items as $item)
                                     <tr>
                                         <td>
@@ -94,7 +94,7 @@
                                         <td class="text-end">{{ number_format($item->total_price, 0, ',', ' ') }}</td>
                                     </tr>
                                 @endforeach
-                            </table>
+                            </table></div>
                         </div>
                         
                         <div class="border-top pt-2">

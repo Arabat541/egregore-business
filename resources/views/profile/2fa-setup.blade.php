@@ -74,7 +74,7 @@
                 <form action="{{ route('profile.2fa.confirm') }}" method="POST">
                     @csrf
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Code de vérification <span class="text-danger">*</span></label>
+                        <label for="code" class="form-label fw-semibold">Code de vérification <span class="text-danger">*</span></label>
                         <input type="text"
                                name="code"
                                id="code"

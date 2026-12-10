@@ -34,7 +34,7 @@
                 <i class="bi bi-cart"></i> Articles vendus
             </div>
             <div class="card-body">
-                <table class="table">
+                <div class="table-responsive"><table class="table">
                     <thead>
                         <tr>
                             <th>Produit</th>
@@ -80,7 +80,7 @@
                             <td class="text-end"><strong>{{ number_format($sale->total_amount, 0, ',', ' ') }} FCFA</strong></td>
                         </tr>
                     </tfoot>
-                </table>
+                </table></div>
             </div>
         </div>
     </div>
@@ -91,7 +91,7 @@
                 <i class="bi bi-info-circle"></i> Informations
             </div>
             <div class="card-body">
-                <table class="table table-sm table-borderless">
+                <div class="table-responsive"><table class="table table-sm table-borderless">
                     <tr>
                         <td class="text-muted">N° Facture:</td>
                         <td><code>{{ $sale->invoice_number }}</code></td>
@@ -116,7 +116,7 @@
                             @endif
                         </td>
                     </tr>
-                </table>
+                </table></div>
             </div>
         </div>
 
@@ -125,7 +125,7 @@
                 <i class="bi bi-person"></i> Client
             </div>
             <div class="card-body">
-                <table class="table table-sm table-borderless">
+                <div class="table-responsive"><table class="table table-sm table-borderless">
                     <tr>
                         <td class="text-muted">Type:</td>
                         <td>
@@ -154,7 +154,7 @@
                         <td>{{ $sale->reseller->phone }}</td>
                     </tr>
                     @endif
-                </table>
+                </table></div>
             </div>
         </div>
 
@@ -163,7 +163,7 @@
                 <i class="bi bi-credit-card"></i> Paiement
             </div>
             <div class="card-body">
-                <table class="table table-sm table-borderless">
+                <div class="table-responsive"><table class="table table-sm table-borderless">
                     <tr>
                         <td class="text-muted">Mode:</td>
                         <td>{{ $sale->paymentMethod->name ?? '-' }}</td>
@@ -182,7 +182,7 @@
                         <td class="text-danger fw-bold">{{ number_format($sale->remaining_amount, 0, ',', ' ') }} FCFA</td>
                     </tr>
                     @endif
-                </table>
+                </table></div>
             </div>
         </div>
 

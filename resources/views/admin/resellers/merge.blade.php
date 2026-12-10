@@ -24,7 +24,7 @@
         <h5 class="mb-0"><i class="bi bi-exclamation-triangle-fill text-warning me-2"></i>Doublons probables détectés ({{ $suggestedDuplicates->count() }} groupe(s))</h5>
     </div>
     <div class="card-body p-0">
-        <table class="table table-sm table-hover mb-0">
+        <div class="table-responsive"><table class="table table-sm table-hover mb-0">
             <thead class="table-light">
                 <tr>
                     <th>Nom commun</th>
@@ -53,7 +53,7 @@
             </tr>
             @endforeach
             </tbody>
-        </table>
+        </table></div>
     </div>
 </div>
 @endif
@@ -213,7 +213,7 @@ function addReseller(id) {
     span.dataset.id = id;
     span.innerHTML = `${esc(reseller.name)} <small class="opacity-75">${esc(reseller.phone)}</small>
         <input type="hidden" name="selected_ids[]" value="${Number(id)}">
-        <button type="button" class="btn-close btn-close-white ms-1" style="font-size:.6rem" onclick="removeBadge(this)"></button>`;
+        <button type="button" class="btn-close btn-close-white ms-1" style="font-size:.6rem" onclick="removeBadge(this)" aria-label="Retirer"></button>`;
     container.appendChild(span);
 
     document.getElementById('resellerSearch').value = '';

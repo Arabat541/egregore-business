@@ -227,7 +227,7 @@
                                 <h5 class="card-title mb-1"><i class="bi bi-percent me-2" style="color: var(--bs-indigo);"></i>Partage main d'oeuvre — par boutique</h5>
                                 <p class="text-muted small mb-3">Définissez la part du technicien pour chaque boutique. Laissez vide pour utiliser la valeur par défaut.</p>
 
-                                <table class="table table-bordered table-sm align-middle mb-3">
+                                <div class="table-responsive"><table class="table table-bordered table-sm align-middle mb-3">
                                     <thead class="table-light">
                                         <tr>
                                             <th>Boutique</th>
@@ -280,7 +280,7 @@
                                         </tr>
                                         @endforeach
                                     </tbody>
-                                </table>
+                                </table></div>
 
                                 <div class="d-flex justify-content-between align-items-center">
                                     <small class="text-muted">
@@ -490,10 +490,10 @@
                     <h6 class="mb-0"><i class="bi bi-info-circle me-2 text-primary"></i>Système</h6>
                 </div>
                 <div class="card-body py-2">
-                    <table class="table table-sm table-borderless mb-0">
+                    <div class="table-responsive"><table class="table table-sm table-borderless mb-0">
                         <tr><td class="text-muted">PHP</td><td class="text-end fw-medium">{{ phpversion() }}</td></tr>
                         <tr><td class="text-muted">Laravel</td><td class="text-end fw-medium">{{ app()->version() }}</td></tr>
-                    </table>
+                    </table></div>
                 </div>
             </div>
         </div>

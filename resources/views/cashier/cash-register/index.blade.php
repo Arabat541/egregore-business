@@ -73,7 +73,7 @@
     <div class="card mt-4">
         <div class="card-header">Transactions</div>
         <div class="card-body">
-            <table class="table table-sm">
+            <div class="table-responsive"><table class="table table-sm">
                 <thead>
                     <tr><th>Heure</th><th>Type</th><th>Description</th><th>Montant</th></tr>
                 </thead>
@@ -89,7 +89,7 @@
                     <tr><td colspan="4" class="text-center text-muted">Aucune transaction</td></tr>
                     @endforelse
                 </tbody>
-            </table>
+            </table></div>
         </div>
     </div>
 
@@ -156,7 +156,7 @@
     <div class="card mt-4">
         <div class="card-header">Historique</div>
         <div class="card-body">
-            <table class="table table-sm">
+            <div class="table-responsive"><table class="table table-sm">
                 <thead><tr><th>Date</th><th>Ouverture</th><th>Cloture</th><th>Initial</th><th>Final</th></tr></thead>
                 <tbody>
                     @foreach($history as $r)
@@ -169,7 +169,7 @@
                     </tr>
                     @endforeach
                 </tbody>
-            </table>
+            </table></div>
             {{ $history->links() }}
         </div>
     </div>

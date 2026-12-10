@@ -268,7 +268,7 @@
                 </nav>
 
                 <!-- Page Content -->
-                <div class="p-4">
+                <div class="p-3 p-md-4">
                     <!-- Alerts -->
                     @if(session('success'))
                         <div class="alert alert-success alert-dismissible fade show" role="alert">

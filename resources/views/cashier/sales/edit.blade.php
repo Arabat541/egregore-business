@@ -160,7 +160,7 @@
                     <i class="bi bi-calculator me-1"></i>Totaux
                 </div>
                 <div class="card-body">
-                    <table class="table table-sm table-borderless mb-0">
+                    <div class="table-responsive"><table class="table table-sm table-borderless mb-0">
                         <tr>
                             <td class="text-muted">Sous-total :</td>
                             <td class="text-end fw-bold" id="displaySubtotal">—</td>
@@ -187,7 +187,7 @@
                             <td class="text-muted">Différence :</td>
                             <td class="text-end fw-bold" id="displayDiff">—</td>
                         </tr>
-                    </table>
+                    </table></div>
                 </div>
             </div>
 

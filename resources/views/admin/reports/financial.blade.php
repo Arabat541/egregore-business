@@ -425,7 +425,7 @@
                     </h5>
                 </div>
                 <div class="card-body">
-                    <table class="table table-borderless">
+                    <div class="table-responsive"><table class="table table-borderless">
                         <tbody>
                             <tr class="border-bottom">
                                 <td><strong>Chiffre d'affaires Ventes</strong></td>
@@ -465,7 +465,7 @@
                                 <td class="text-end fw-bold fs-5">{{ number_format($netProfit, 0, ',', ' ') }} F</td>
                             </tr>
                         </tbody>
-                    </table>
+                    </table></div>
                     <div class="alert alert-info border-0 mb-0">
                         <small>
                             <i class="bi bi-info-circle me-2"></i>

@@ -137,7 +137,7 @@
             </div>
             <div class="card-body">
                 @if($repair->parts->count() > 0)
-                <table class="table table-sm">
+                <div class="table-responsive"><table class="table table-sm">
                     <thead>
                         <tr>
                             <th>Pièce</th>
@@ -174,7 +174,7 @@
                             <th colspan="2">{{ number_format($repair->parts->sum('total_cost'), 0, ',', ' ') }} FCFA</th>
                         </tr>
                     </tfoot>
-                </table>
+                </table></div>
                 @else
                 <p class="text-muted text-center mb-0">Aucune pièce ajoutée</p>
                 @endif
@@ -200,7 +200,7 @@
                 <i class="bi bi-info-circle"></i> Informations
             </div>
             <div class="card-body">
-                <table class="table table-sm table-borderless">
+                <div class="table-responsive"><table class="table table-sm table-borderless">
                     <tr>
                         <td>Créée le:</td>
                         <td>{{ $repair->created_at->format('d/m/Y') }}</td>
@@ -217,7 +217,7 @@
                         <td>Acompte:</td>
                         <td>{{ number_format($repair->deposit_amount, 0, ',', ' ') }} FCFA</td>
                     </tr>
-                </table>
+                </table></div>
             </div>
         </div>
 

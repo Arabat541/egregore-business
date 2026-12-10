@@ -62,7 +62,7 @@
                 <i class="bi bi-info-circle"></i> Informations
             </div>
             <div class="card-body">
-                <table class="table table-sm table-borderless">
+                <div class="table-responsive"><table class="table table-sm table-borderless">
                     <tr>
                         <th>Référence:</th>
                         <td>{{ $order->reference }}</td>
@@ -103,7 +103,7 @@
                         <th>Créé par:</th>
                         <td>{{ $order->user->name ?? '-' }}</td>
                     </tr>
-                </table>
+                </table></div>
             </div>
         </div>
 

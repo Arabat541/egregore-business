@@ -149,7 +149,7 @@
                 </div>
                 <div class="card-body p-0" style="max-height: 500px; overflow-y: auto;">
                     @if($priceHistory->count() > 0)
-                        <table class="table table-sm mb-0">
+                        <div class="table-responsive"><table class="table table-sm mb-0">
                             <thead class="table-light sticky-top">
                                 <tr>
                                     <th>Date</th>
@@ -176,7 +176,7 @@
                                     </tr>
                                 @endforeach
                             </tbody>
-                        </table>
+                        </table></div>
                     @else
                         <div class="text-center py-5">
                             <i class="bi bi-clock display-4 text-muted"></i>

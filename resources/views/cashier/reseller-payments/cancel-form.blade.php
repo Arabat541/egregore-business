@@ -59,7 +59,7 @@
                     <strong>PAY-{{ str_pad($payment->id, 5, '0', STR_PAD_LEFT) }}</strong>
                 </div>
                 <div class="card-body">
-                    <table class="table table-sm table-borderless mb-0">
+                    <div class="table-responsive"><table class="table table-sm table-borderless mb-0">
                         <tr>
                             <td class="text-muted">Revendeur</td>
                             <td class="fw-bold">{{ $reseller->company_name }}</td>
@@ -92,7 +92,7 @@
                             <td class="small">{{ number_format($payment->return_amount, 0, ',', ' ') }} FCFA</td>
                         </tr>
                         @endif
-                    </table>
+                    </table></div>
 
                     @if($payment->sale)
                     <div class="alert alert-warning mt-3 mb-0 py-2 px-3">
