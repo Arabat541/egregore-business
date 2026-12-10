@@ -160,6 +160,17 @@ class ResellerController extends Controller
         return back()->with('success', 'Plafond de crédit mis à jour.');
     }
 
+    /**
+     * Remplace le lien secret de l'espace revendeur (lien perdu ou partagé).
+     */
+    public function regeneratePortalLink(Reseller $reseller)
+    {
+        $reseller->regeneratePortalToken();
+        ActivityLog::log('update', $reseller, null, ['portal_link' => 'regenerated'], "Nouveau lien espace revendeur: {$reseller->company_name}");
+
+        return back()->with('success', 'Nouveau lien généré. L\'ancien ne fonctionne plus.');
+    }
+
     // ─────────────────────────────────────────────────────────
     //  Relevé de compte
     // ─────────────────────────────────────────────────────────

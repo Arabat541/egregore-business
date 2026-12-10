@@ -25,31 +25,25 @@ class ResellerPortalController extends Controller
         return view('public.reseller-portal.login');
     }
 
-    public function authenticate(Request $request)
+    /**
+     * Connexion par lien secret (envoyé par la boutique). Le numéro de téléphone
+     * seul n'est plus accepté : il est connu de tous et ne prouve rien.
+     */
+    public function access(Request $request, string $token)
     {
-        $request->validate([
-            'phone' => 'required|string|max:30',
-        ]);
-
-        // Normalize: strip spaces, dashes, dots, parentheses
-        $phone  = preg_replace('/[\s\-\.\(\)]+/', '', $request->phone);
-        $digits = preg_replace('/[^0-9]/', '', $phone); // purely numeric variant
-
-        $reseller = Reseller::where('is_active', true)
-            ->where(fn($q) =>
-                $q->where('phone', $phone)
-                  ->orWhere('phone', $digits)
-                  ->orWhereRaw("REPLACE(REPLACE(REPLACE(phone,' ',''),'-',''),'.','') = ?", [$digits])
-            )
-            ->first();
+        $reseller = strlen($token) === 48
+            ? Reseller::where('is_active', true)->where('portal_token', $token)->first()
+            : null;
 
         if (! $reseller) {
-            return back()->withErrors(['phone' => 'Aucun compte trouvé pour ce numéro de téléphone.']);
+            return redirect()->route('reseller-portal.index')
+                ->withErrors(['link' => 'Ce lien n\'est pas valide ou a été remplacé. Demandez un nouveau lien à votre boutique.']);
         }
 
         $request->session()->regenerate(); // prevent session fixation
         $request->session()->put('reseller_portal_id', $reseller->id);
         $request->session()->put('reseller_portal_name', $reseller->company_name);
+        $request->session()->put('reseller_portal_token', $reseller->portal_token);
 
         return redirect()->route('reseller-portal.dashboard');
     }
@@ -64,9 +58,16 @@ class ResellerPortalController extends Controller
 
         $reseller = Reseller::find($resellerId);
         if (! $reseller || ! $reseller->is_active) {
-            $request->session()->forget(['reseller_portal_id', 'reseller_portal_name']);
+            $request->session()->forget(['reseller_portal_id', 'reseller_portal_name', 'reseller_portal_token']);
             return redirect()->route('reseller-portal.index')
-                ->withErrors(['phone' => 'Ce compte n\'est plus actif.']);
+                ->withErrors(['link' => 'Ce compte n\'est plus actif.']);
+        }
+
+        // Lien régénéré par la boutique : les sessions ouvertes avec l'ancien lien tombent.
+        if (! $reseller->portal_token || ! hash_equals($reseller->portal_token, (string) $request->session()->get('reseller_portal_token'))) {
+            $request->session()->forget(['reseller_portal_id', 'reseller_portal_name', 'reseller_portal_token']);
+            return redirect()->route('reseller-portal.index')
+                ->withErrors(['link' => 'Ce lien a été remplacé. Demandez un nouveau lien à votre boutique.']);
         }
 
         try {
@@ -108,7 +109,7 @@ class ResellerPortalController extends Controller
 
     public function logout(Request $request)
     {
-        $request->session()->forget(['reseller_portal_id', 'reseller_portal_name']);
+        $request->session()->forget(['reseller_portal_id', 'reseller_portal_name', 'reseller_portal_token']);
         return redirect()->route('reseller-portal.index')
             ->with('success', 'Vous avez été déconnecté.');
     }

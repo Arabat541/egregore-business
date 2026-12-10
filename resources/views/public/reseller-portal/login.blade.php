@@ -87,36 +87,19 @@
                     </div>
                     @endif
 
-                    <p class="text-muted mb-4 text-center">
-                        Entrez votre numéro de téléphone pour accéder à votre espace.
+                    @error('link')
+                    <div class="alert alert-danger rounded-3 mb-3">
+                        <i class="bi bi-exclamation-triangle me-2"></i>{{ $message }}
+                    </div>
+                    @enderror
+
+                    <p class="text-muted mb-3 text-center">
+                        Votre espace s'ouvre avec le <strong>lien personnel</strong>
+                        que votre boutique vous a envoyé (par WhatsApp ou SMS).
                     </p>
-
-                    <form method="POST" action="{{ route('reseller-portal.authenticate') }}">
-                        @csrf
-                        <div class="mb-4">
-                            <label class="form-label fw-semibold">
-                                <i class="bi bi-telephone me-1"></i>Numéro de téléphone
-                            </label>
-                            <input type="tel" name="phone"
-                                   class="form-control @error('phone') is-invalid @enderror"
-                                   placeholder="Ex : 07 00 00 00 00"
-                                   value="{{ old('phone') }}"
-                                   autofocus autocomplete="tel">
-                            @error('phone')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
-                        </div>
-
-                        <button type="submit" class="btn btn-login">
-                            <i class="bi bi-box-arrow-in-right me-2"></i>Accéder à mon espace
-                        </button>
-                    </form>
-
-                    <hr class="my-4">
-                    <p class="info-text">
-                        <i class="bi bi-lock me-1"></i>
-                        Votre numéro de téléphone est votre identifiant.<br>
-                        Aucun mot de passe requis.
+                    <p class="text-muted mb-0 text-center">
+                        Vous n'avez pas de lien, ou il ne fonctionne plus ?
+                        Demandez-le à votre boutique.
                     </p>
                 </div>
             </div>

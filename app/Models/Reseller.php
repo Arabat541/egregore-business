@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Modèle pour les revendeurs
@@ -17,6 +18,9 @@ use Illuminate\Support\Facades\DB;
 class Reseller extends Model
 {
     use HasFactory, SoftDeletes;
+
+    // Le jeton ne doit pas finir dans les journaux d'activité (toArray()).
+    protected $hidden = ['portal_token'];
 
     protected $fillable = [
         'company_name',
@@ -117,6 +121,24 @@ class Reseller extends Model
             ->where('shop_id', $shopId)
             ->where('amount_due', '>', 0)
             ->sum('amount_due');
+    }
+
+    /**
+     * Jeton du lien secret de l'espace revendeur, créé au premier besoin.
+     */
+    public function portalToken(): string
+    {
+        return $this->portal_token ?? $this->regeneratePortalToken();
+    }
+
+    /**
+     * Nouveau jeton : l'ancien lien et les sessions ouvertes avec lui cessent de fonctionner.
+     */
+    public function regeneratePortalToken(): string
+    {
+        $this->forceFill(['portal_token' => Str::random(48)])->save();
+
+        return $this->portal_token;
     }
 
     public function canPurchaseOnCredit(float $amount): bool

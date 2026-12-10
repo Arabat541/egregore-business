@@ -115,6 +115,34 @@
     </div>
 </div>
 
+<!-- Lien secret de l'espace revendeur -->
+@php($portalUrl = route('reseller-portal.access', $reseller->portalToken()))
+<div class="card mt-4">
+    <div class="card-header">
+        <i class="bi bi-link-45deg"></i> Lien de l'espace revendeur
+    </div>
+    <div class="card-body">
+        <p class="text-muted small mb-2">
+            Envoyez ce lien personnel au revendeur (WhatsApp, SMS). Il lui donne accès à son compte :
+            ne le partagez avec personne d'autre.
+        </p>
+        <div class="input-group">
+            <input type="text" class="form-control font-monospace" id="portalLink" value="{{ $portalUrl }}" readonly>
+            <button type="button" class="btn btn-outline-primary"
+                    onclick="navigator.clipboard.writeText(document.getElementById('portalLink').value); this.innerHTML='<i class=&quot;bi bi-check2&quot;></i> Copié';">
+                <i class="bi bi-clipboard"></i> Copier
+            </button>
+            <form method="POST" action="{{ route($routePrefix . '.resellers.portal-link', $reseller) }}"
+                  onsubmit="return confirm('L\'ancien lien ne fonctionnera plus. Continuer ?');">
+                @csrf
+                <button type="submit" class="btn btn-outline-danger rounded-start-0">
+                    <i class="bi bi-arrow-repeat"></i> Nouveau lien
+                </button>
+            </form>
+        </div>
+    </div>
+</div>
+
 <!-- Programme de fidélité -->
 <div class="card mt-4">
     <div class="card-header bg-primary text-white">

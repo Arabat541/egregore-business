@@ -63,9 +63,9 @@ Route::get('/dashboard', function () {
 // ==================== PORTAIL RÉPARATEUR (Accès public par téléphone) ====================
 Route::prefix('mon-espace')->name('reseller-portal.')->group(function () {
     Route::get('/',         [App\Http\Controllers\ResellerPortalController::class, 'index'])->name('index');
-    Route::post('/connexion', [App\Http\Controllers\ResellerPortalController::class, 'authenticate'])
-        ->middleware('throttle:5,1')
-        ->name('authenticate');
+    Route::get('/acces/{token}', [App\Http\Controllers\ResellerPortalController::class, 'access'])
+        ->middleware('throttle:10,1')
+        ->name('access');
     Route::get('/tableau-de-bord', [App\Http\Controllers\ResellerPortalController::class, 'dashboard'])->name('dashboard');
     Route::post('/deconnexion', [App\Http\Controllers\ResellerPortalController::class, 'logout'])->name('logout');
 });
@@ -270,6 +270,7 @@ Route::prefix('admin')
         // Gestion des revendeurs (paramétrage crédit)
         Route::resource('resellers', ResellerController::class);
         Route::put('/resellers/{reseller}/credit-limit', [ResellerController::class, 'updateCreditLimit'])->name('resellers.update-credit-limit');
+        Route::post('/resellers/{reseller}/portal-link', [ResellerController::class, 'regeneratePortalLink'])->name('resellers.portal-link');
         Route::get('/resellers/{reseller}/statement', [ResellerController::class, 'accountStatement'])->name('resellers.statement');
         Route::get('/resellers/{reseller}/export-statement', [ResellerController::class, 'exportAccountStatement'])->name('resellers.export-statement');
         
@@ -455,6 +456,7 @@ Route::prefix('caisse')
         Route::get('/reparateurs/{reseller}', [ResellerController::class, 'show'])->name('resellers.show');
         Route::get('/reparateurs/{reseller}/edit', [ResellerController::class, 'edit'])->name('resellers.edit');
         Route::put('/reparateurs/{reseller}', [ResellerController::class, 'update'])->name('resellers.update');
+        Route::post('/reparateurs/{reseller}/portal-link', [ResellerController::class, 'regeneratePortalLink'])->name('resellers.portal-link');
 
         // Transferts de stock : initiation sortante + confirmation réception entrante
         Route::get('/transferts',                      [\App\Http\Controllers\Cashier\StockTransferController::class, 'index'])->name('stock-transfers.index');
