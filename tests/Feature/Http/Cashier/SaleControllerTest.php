@@ -238,4 +238,59 @@ final class SaleControllerTest extends TestCase
         $this->assertSame('credit', $sale->payment_status);
         $this->assertSame(3_000.0, (float) $reseller->fresh()->current_debt);
     }
+
+    // ── annulation ───────────────────────────────────────────────────────────
+
+    public function test_cancel_restores_stock_and_refunds_cash(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'normal_price' => 5_000]);
+        $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 2],
+            ['paid_amount' => 10_000]
+        ));
+        $sale = Sale::firstOrFail();
+
+        $this->actingAs($this->cashier)->post(route('cashier.sales.cancel', $sale), ['cancel_reason' => 'Erreur de saisie'])
+            ->assertSessionHas('success');
+
+        $this->assertSame('cancelled', $sale->fresh()->payment_status);
+        $this->assertSame(10, (int) $product->fresh()->quantity_in_stock);
+        $this->assertSame(10_000.0, (float) \App\Models\CashTransaction::where('type', \App\Models\CashTransaction::TYPE_EXPENSE)->sum('amount'));
+    }
+
+    public function test_cancel_reseller_credit_sale_removes_debt_and_refunds_only_what_was_paid(): void
+    {
+        $reseller = Reseller::create([
+            'company_name' => 'ACME', 'contact_name' => 'Jean', 'phone' => '0700000000',
+            'credit_limit' => 100_000, 'current_debt' => 0, 'credit_allowed' => true,
+        ]);
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'reseller_price' => 5_000]);
+        $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 1],
+            ['client_type' => 'reseller', 'reseller_id' => $reseller->id, 'paid_amount' => 2_000]
+        ));
+        $sale = Sale::firstOrFail();
+
+        $this->actingAs($this->cashier)->post(route('cashier.sales.cancel', $sale), ['cancel_reason' => 'Retour'])
+            ->assertSessionHas('success');
+
+        $this->assertSame(0.0, (float) $reseller->fresh()->current_debt);
+        $this->assertSame(2_000.0, (float) \App\Models\CashTransaction::where('type', \App\Models\CashTransaction::TYPE_EXPENSE)->sum('amount'));
+    }
+
+    public function test_cancelling_twice_does_not_refund_twice(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'normal_price' => 5_000]);
+        $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 1],
+            ['paid_amount' => 5_000]
+        ));
+        $sale = Sale::firstOrFail();
+
+        $this->actingAs($this->cashier)->post(route('cashier.sales.cancel', $sale), ['cancel_reason' => 'Erreur']);
+        $this->actingAs($this->cashier)->post(route('cashier.sales.cancel', $sale), ['cancel_reason' => 'Erreur']);
+
+        $this->assertSame(10, (int) $product->fresh()->quantity_in_stock);
+        $this->assertSame(5_000.0, (float) \App\Models\CashTransaction::where('type', \App\Models\CashTransaction::TYPE_EXPENSE)->sum('amount'));
+    }
 }
