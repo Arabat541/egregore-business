@@ -115,21 +115,38 @@ final class ExpenseService
         }
 
         DB::transaction(function () use ($expense, $user): void {
-            $expense->approve($user->id);
+            // Verrou + relecture : un double clic n'approuve / ne décaisse pas deux fois.
+            Expense::withoutGlobalScopes()->whereKey($expense->id)->lockForUpdate()->first();
+            $expense->refresh();
+            if (!$expense->isPending()) {
+                throw new ExpenseNotPendingException('Cette dépense ne peut pas être approuvée.');
+            }
 
-            if ($expense->payment_method === 'cash' && $expense->cash_register_id) {
-                $cashRegister = CashRegister::find($expense->cash_register_id);
-                if ($cashRegister) {
-                    $cashRegister->addTransaction(
-                        CashTransaction::TYPE_EXPENSE,
-                        CashTransaction::CATEGORY_EXPENSE,
-                        (float) $expense->amount,
-                        'cash',
-                        $expense,
-                        "Dépense: {$expense->description}"
+            if ($expense->payment_method === 'cash') {
+                // L'argent sort quand la dépense est approuvée. Une caisse clôturée ne
+                // bouge plus : on prend la caisse ouverte de la caissière qui a fait la demande.
+                $cashRegister = CashRegister::withoutGlobalScope('shop')->find($expense->cash_register_id);
+                if ($cashRegister?->status !== 'open') {
+                    $cashRegister = CashRegister::getOpenRegisterForUser($expense->user_id);
+                }
+                if (!$cashRegister) {
+                    throw new CashRegisterClosedException(
+                        "La caisse de {$expense->user?->name} est fermée. Approuvez cette dépense quand elle aura ouvert sa caisse : l'argent doit en sortir."
                     );
                 }
+
+                $expense->cash_register_id = $cashRegister->id;
+                $cashRegister->addTransaction(
+                    CashTransaction::TYPE_EXPENSE,
+                    CashTransaction::CATEGORY_EXPENSE,
+                    (float) $expense->amount,
+                    'cash',
+                    $expense,
+                    "Dépense: {$expense->description}"
+                );
             }
+
+            $expense->approve($user->id);
         });
     }
 
@@ -139,6 +156,15 @@ final class ExpenseService
             throw new ExpenseNotPendingException('Cette dépense ne peut pas être rejetée.');
         }
 
-        $expense->reject($user->id);
+        DB::transaction(function () use ($expense, $user): void {
+            // Même verrou que approve() : un rejet ne peut pas écraser une approbation déjà décaissée.
+            Expense::withoutGlobalScopes()->whereKey($expense->id)->lockForUpdate()->first();
+            $expense->refresh();
+            if (!$expense->isPending()) {
+                throw new ExpenseNotPendingException('Cette dépense ne peut pas être rejetée.');
+            }
+
+            $expense->reject($user->id);
+        });
     }
 }
