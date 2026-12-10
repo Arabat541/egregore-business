@@ -277,21 +277,7 @@ class SaleController extends Controller
             'notes'               => 'nullable|string|max:1000',
         ]);
 
-        $productIds = array_column($request->items, 'product_id');
-        $products   = Product::whereIn('id', $productIds)->get()->keyBy('id');
-
-        foreach ($request->items as $item) {
-            $product = $products->get($item['product_id']);
-            if (!$product) {
-                return back()->with('error', 'Produit introuvable.');
-            }
-            // Vérifier uniquement que le prix est supérieur au prix minimum autorisé
-            $minPrice = max(0, (float) ($product->minimum_price ?? $product->purchase_price ?? 0));
-            if ((float) $item['unit_price'] < $minPrice) {
-                return back()->with('error', "Le prix de « {$product->name} » ({$item['unit_price']} FCFA) est inférieur au prix minimum autorisé ({$minPrice} FCFA).");
-            }
-        }
-
+        // Grille tarifaire, remises et crédit revendeur : vérifiés par le service.
         try {
             $sale = $this->saleService->update(
                 $sale,

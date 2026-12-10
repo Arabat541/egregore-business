@@ -300,8 +300,20 @@ final class SaleService
         }
 
         return DB::transaction(function () use ($sale, $items, $discountAmount, $notes, $user): Sale {
+            // Verrou + relecture : une annulation ou une autre correction en même temps
+            // ne doit pas être écrasée.
+            Sale::withoutGlobalScopes()->whereKey($sale->id)->lockForUpdate()->first();
+            $sale->refresh();
+            if ($sale->payment_status === 'cancelled') {
+                throw new SaleCannotBeModifiedException();
+            }
+
             $oldTotal = (float) $sale->total_amount;
             $sale->load(['items.product']);
+
+            // Prix d'origine par produit : une ligne gardée telle quelle conserve
+            // son prix même si le tarif a changé depuis la vente.
+            $originalLines = $sale->items->keyBy('product_id');
 
             // Restaurer le stock des anciens articles
             foreach ($sale->items as $oldItem) {
@@ -340,6 +352,22 @@ final class SaleService
 
                 if ($product->quantity_in_stock < $qty) {
                     throw InsufficientStockException::forProduct($product->name, $product->quantity_in_stock);
+                }
+
+                // Même grille tarifaire qu'à la création.
+                $original  = $originalLines->get($product->id);
+                $keptAsIs  = $original
+                    && (int) $original->quantity === $qty
+                    && abs((float) $original->unit_price - $unitPrice) <= 0.01;
+                if (!$keptAsIs) {
+                    $correctPrice = $this->calculateCorrectPrice($product, $qty, $sale->client_type);
+                    if (abs($unitPrice - $correctPrice) > 0.01) {
+                        throw PriceTamperedException::forProduct($product->name, $correctPrice);
+                    }
+                }
+
+                if ($discount > $unitPrice * $qty) {
+                    throw LineDiscountExceedsAmountException::forProduct($product->name, $unitPrice * $qty);
                 }
 
                 SaleItem::create([
@@ -437,8 +465,12 @@ final class SaleService
                 $newDebtPart = $newAmountDue;
                 $delta       = $newDebtPart - $oldDebtPart;
 
-                $reseller = Reseller::find($sale->reseller_id);
+                $reseller = Reseller::whereKey($sale->reseller_id)->lockForUpdate()->first();
                 if ($reseller) {
+                    if ($delta > 0 && !$reseller->canPurchaseOnCredit($delta)) {
+                        throw InsufficientCreditException::forReseller($delta, (float) $reseller->available_credit);
+                    }
+
                     if ($delta > 0) {
                         $reseller->addDebt($delta);
                     } elseif ($delta < 0) {

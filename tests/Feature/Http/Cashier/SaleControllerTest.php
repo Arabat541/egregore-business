@@ -126,6 +126,70 @@ final class SaleControllerTest extends TestCase
         $this->assertSame(10_000.0, (float) $sale->fresh()->total_amount);
     }
 
+    public function test_update_rejects_price_outside_the_grid(): void
+    {
+        $product = Product::factory()->create([
+            'shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'normal_price' => 5_000, 'purchase_price' => 500,
+        ]);
+        $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 2],
+            ['paid_amount' => 10_000]
+        ));
+        $sale = Sale::firstOrFail();
+
+        // 5 000 → 1 000 l'unité : au-dessus du coût, mais hors grille tarifaire.
+        $this->actingAs($this->cashier)->put(route('cashier.sales.update', $sale), [
+            'items' => [['product_id' => $product->id, 'quantity' => 2, 'unit_price' => 1_000]],
+        ])->assertSessionHas('error');
+
+        $this->assertSame(10_000.0, (float) $sale->fresh()->total_amount);
+    }
+
+    public function test_update_keeps_original_price_of_unchanged_line(): void
+    {
+        $product = Product::factory()->create([
+            'shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'normal_price' => 5_000, 'purchase_price' => 500,
+        ]);
+        $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 2],
+            ['paid_amount' => 10_000]
+        ));
+        $sale = Sale::firstOrFail();
+        $product->update(['normal_price' => 6_000]); // le tarif change après la vente
+
+        $this->actingAs($this->cashier)->put(route('cashier.sales.update', $sale), [
+            'items' => [['product_id' => $product->id, 'quantity' => 2, 'unit_price' => 5_000]],
+            'notes' => 'Correction du nom du client',
+        ])->assertSessionHasNoErrors();
+
+        $this->assertSame(10_000.0, (float) $sale->fresh()->total_amount);
+    }
+
+    public function test_update_cannot_push_reseller_debt_over_credit_limit(): void
+    {
+        $reseller = Reseller::create([
+            'company_name' => 'ACME', 'contact_name' => 'Jean', 'phone' => '0700000000',
+            'credit_limit' => 15_000, 'current_debt' => 0, 'credit_allowed' => true,
+        ]);
+        $product = Product::factory()->create([
+            'shop_id' => $this->shop->id, 'quantity_in_stock' => 20, 'purchase_price' => 500,
+            'reseller_price' => 5_000, 'semi_wholesale_price' => 5_000, 'wholesale_price' => 5_000,
+        ]);
+        $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 1],
+            ['client_type' => 'reseller', 'reseller_id' => $reseller->id, 'paid_amount' => 0]
+        ))->assertSessionHasNoErrors();
+        $sale = Sale::firstOrFail();
+
+        // 1 → 5 pièces : dette 25 000 > plafond 15 000.
+        $this->actingAs($this->cashier)->put(route('cashier.sales.update', $sale), [
+            'items' => [['product_id' => $product->id, 'quantity' => 5, 'unit_price' => 5_000]],
+        ])->assertSessionHas('error');
+
+        $this->assertSame(5_000.0, (float) $reseller->fresh()->current_debt);
+        $this->assertSame(5_000.0, (float) $sale->fresh()->total_amount);
+    }
+
     public function test_store_rejects_insufficient_stock(): void
     {
         $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 1, 'normal_price' => 5_000]);
