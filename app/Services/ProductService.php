@@ -180,16 +180,24 @@ final class ProductService
      */
     public function adjustStock(Product $product, int $shopId, string $adjustmentType, int $quantity, string $reason, User $user): StockMovement
     {
-        $currentStock = (int) $product->quantity_in_stock;
+        if (!in_array($adjustmentType, ['add', 'remove', 'set'], true)) {
+            throw new \InvalidArgumentException("Type d'ajustement invalide : {$adjustmentType}");
+        }
 
-        [$movementQuantity, $newStock] = match ($adjustmentType) {
-            'add'    => [$quantity, $currentStock + $quantity],
-            'remove' => [-$quantity, max(0, $currentStock - $quantity)],
-            'set'    => [$quantity - $currentStock, $quantity],
-            default  => throw new \InvalidArgumentException("Type d'ajustement invalide : {$adjustmentType}"),
-        };
+        return DB::transaction(function () use ($product, $shopId, $adjustmentType, $quantity, $reason, $user): StockMovement {
+            // Verrou + relecture : une vente passée entre l'affichage du formulaire
+            // et l'enregistrement ne doit pas être effacée du stock.
+            Product::withoutGlobalScopes()->whereKey($product->id)->lockForUpdate()->first();
+            $product->refresh();
+            $currentStock = (int) $product->quantity_in_stock;
 
-        return DB::transaction(function () use ($product, $shopId, $movementQuantity, $currentStock, $newStock, $reason, $user): StockMovement {
+            $newStock = match ($adjustmentType) {
+                'add'    => $currentStock + $quantity,
+                'remove' => max(0, $currentStock - $quantity),
+                'set'    => $quantity,
+            };
+            $movementQuantity = $newStock - $currentStock; // retrait plafonné : le mouvement trace ce qui a vraiment bougé
+
             $movement = StockMovement::create([
                 'shop_id'         => $shopId,
                 'product_id'      => $product->id,

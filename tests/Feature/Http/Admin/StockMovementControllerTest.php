@@ -67,6 +67,23 @@ final class StockMovementControllerTest extends TestCase
         ]);
 
         $this->assertSame(0, (int) $product->fresh()->quantity_in_stock);
+        // Le mouvement trace les 3 pièces réellement retirées, pas les 10 demandées.
+        $this->assertSame(-3, StockMovement::where('product_id', $product->id)->firstOrFail()->quantity);
+    }
+
+    public function test_adjustment_does_not_erase_a_sale_made_meanwhile(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10]);
+        $stale   = Product::findOrFail($product->id);   // lu par l'admin : 10 en stock
+
+        Product::whereKey($product->id)->decrement('quantity_in_stock', 4); // vente de 4 entre-temps
+
+        app(\App\Services\ProductService::class)->adjustStock($stale, $this->shop->id, 'add', 5, 'Réception', $this->admin);
+
+        $this->assertSame(11, (int) $product->fresh()->quantity_in_stock); // 6 + 5, pas 10 + 5
+        $movement = StockMovement::where('product_id', $product->id)->firstOrFail();
+        $this->assertSame(6, $movement->quantity_before);
+        $this->assertSame(11, $movement->quantity_after);
     }
 
     public function test_set_adjustment_computes_correct_delta(): void
