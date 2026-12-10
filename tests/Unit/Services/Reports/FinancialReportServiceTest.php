@@ -44,6 +44,35 @@ final class FinancialReportServiceTest extends TestCase
         $this->assertSame(0.0, $one['finalNetProfit']);
     }
 
+    public function test_changing_a_purchase_price_does_not_rewrite_past_margins(): void
+    {
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $shop    = Shop::create(['name' => 'Boutique', 'code' => 'B1', 'is_active' => true]);
+        $user    = \App\Models\User::factory()->create(['shop_id' => $shop->id]);
+        $product = \App\Models\Product::factory()->create(['shop_id' => $shop->id, 'purchase_price' => 5_000]);
+
+        $sale = \App\Models\Sale::create([
+            'shop_id' => $shop->id, 'user_id' => $user->id, 'client_type' => 'customer',
+            'subtotal' => 16_000, 'discount_amount' => 0, 'tax_amount' => 0, 'total_amount' => 16_000,
+            'amount_paid' => 16_000, 'amount_given' => 16_000, 'amount_due' => 0,
+            'payment_status' => 'paid', 'payment_method' => 'cash',
+        ]);
+        $item = \App\Models\SaleItem::create([
+            'sale_id' => $sale->id, 'product_id' => $product->id, 'quantity' => 2,
+            'unit_price' => 8_000, 'discount' => 0, 'total_price' => 16_000,
+        ]);
+        $this->assertSame(5_000.0, (float) $item->fresh()->purchase_cost);
+
+        // Le fournisseur augmente : nouveau prix d'achat pour les PROCHAINES ventes.
+        $product->update(['purchase_price' => 6_000]);
+
+        $today  = today()->toDateString();
+        $margin = app(FinancialReportService::class)->getMargin($today, $today, $shop->id, 16_000, 0, 0, 0);
+
+        $this->assertSame(10_000.0, $margin['costOfGoodsSold']); // 2 × 5 000, pas 2 × 6 000
+        $this->assertSame(6_000.0, $margin['grossProfit']);
+    }
+
     public function test_financial_report_page_and_pdf_show_the_bonus(): void
     {
         \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);

@@ -130,24 +130,23 @@ final class DashboardService
             ->selectRaw('COUNT(*) as count, SUM(total_amount) as total')
             ->first();
 
+        // Coût d'achat figé à la vente (sale_items.purchase_cost), pas le prix du jour.
         $todayPurchaseCost = SaleItem::join('sales', 'sale_items.sale_id', '=', 'sales.id')
-            ->join('products', 'sale_items.product_id', '=', 'products.id')
             ->whereDate('sales.created_at', today())
             ->whereNull('sales.deleted_at')
             ->where('sales.payment_status', '!=', 'cancelled')
             ->where('sales.is_repair_parts', false)
             ->when($shopId, fn($q) => $q->where('sales.shop_id', $shopId))
-            ->sum(DB::raw('sale_items.quantity * products.purchase_price'));
+            ->sum(DB::raw('sale_items.quantity * sale_items.purchase_cost'));
 
         $monthPurchaseCost = SaleItem::join('sales', 'sale_items.sale_id', '=', 'sales.id')
-            ->join('products', 'sale_items.product_id', '=', 'products.id')
             ->whereMonth('sales.created_at', now()->month)
             ->whereYear('sales.created_at', now()->year)
             ->whereNull('sales.deleted_at')
             ->where('sales.payment_status', '!=', 'cancelled')
             ->where('sales.is_repair_parts', false)
             ->when($shopId, fn($q) => $q->where('sales.shop_id', $shopId))
-            ->sum(DB::raw('sale_items.quantity * products.purchase_price'));
+            ->sum(DB::raw('sale_items.quantity * sale_items.purchase_cost'));
 
         $todayReturns = (float) ProductReturn::whereDate('created_at', today())
             ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
@@ -158,16 +157,14 @@ final class DashboardService
             ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
             ->sum('total_value');
 
-        $todayReturnsPurchaseCost = (float) ProductReturn::join('products', 'product_returns.product_id', '=', 'products.id')
-            ->whereDate('product_returns.created_at', today())
+        $todayReturnsPurchaseCost = (float) ProductReturn::whereDate('product_returns.created_at', today())
             ->when($shopId, fn($q) => $q->where('product_returns.shop_id', $shopId))
-            ->sum(DB::raw('product_returns.quantity * products.purchase_price'));
+            ->sum(DB::raw('product_returns.quantity * product_returns.purchase_cost'));
 
-        $monthReturnsPurchaseCost = (float) ProductReturn::join('products', 'product_returns.product_id', '=', 'products.id')
-            ->whereMonth('product_returns.created_at', now()->month)
+        $monthReturnsPurchaseCost = (float) ProductReturn::whereMonth('product_returns.created_at', now()->month)
             ->whereYear('product_returns.created_at', now()->year)
             ->when($shopId, fn($q) => $q->where('product_returns.shop_id', $shopId))
-            ->sum(DB::raw('product_returns.quantity * products.purchase_price'));
+            ->sum(DB::raw('product_returns.quantity * product_returns.purchase_cost'));
 
         return [
             'today_sales_count'    => (int) ($todayStats->count ?? 0),
@@ -219,8 +216,7 @@ final class DashboardService
         $todayRepairPartsCost = (float) \App\Models\RepairPart::whereIn(
                 'repair_id', $todayDeliveredRepairs->pluck('id')
             )
-            ->join('products', 'repair_parts.product_id', '=', 'products.id')
-            ->sum(DB::raw('repair_parts.quantity * products.purchase_price'));
+            ->sum(DB::raw('repair_parts.quantity * repair_parts.purchase_cost'));
 
         $monthSavRepairDeductions = (float) SavReplacedPart::where('ca_deducted', true)
             ->whereMonth('deducted_at', now()->month)

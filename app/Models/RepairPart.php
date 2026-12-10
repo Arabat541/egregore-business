@@ -22,11 +22,13 @@ class RepairPart extends Model
         'quantity',
         'unit_cost',
         'total_cost',
+        'purchase_cost',
     ];
 
     protected $casts = [
         'unit_cost' => 'decimal:2',
         'total_cost' => 'decimal:2',
+        'purchase_cost' => 'decimal:2',
     ];
 
     protected static function boot()
@@ -37,6 +39,8 @@ class RepairPart extends Model
             if (empty($part->total_cost)) {
                 $part->total_cost = $part->unit_cost * $part->quantity;
             }
+            // unit_cost = prix facturé au client ; purchase_cost = coût d'achat figé.
+            $part->purchase_cost ??= Product::withoutGlobalScopes()->whereKey($part->product_id)->value('purchase_price');
         });
     }
 

@@ -121,6 +121,14 @@ class ProductReturn extends Model
     {
         parent::boot();
 
+        static::creating(function ($return) {
+            // Coût d'achat de la vente d'origine si connue, sinon celui du jour du retour.
+            $return->purchase_cost ??= ($return->sale_item_id
+                    ? SaleItem::whereKey($return->sale_item_id)->value('purchase_cost')
+                    : null)
+                ?? Product::withoutGlobalScopes()->whereKey($return->product_id)->value('purchase_price');
+        });
+
         static::created(function ($return) {
             if ($return->restock && $return->condition !== self::CONDITION_DAMAGED) {
                 $product = $return->product;

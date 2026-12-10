@@ -687,7 +687,7 @@ class ReportController extends Controller
                 DB::raw('SUM(sale_items.quantity) as total_qty'),
                 DB::raw('SUM(sale_items.total_price) as total_revenue'),
                 DB::raw('SUM(sale_items.total_price * COALESCE(sales.discount_amount, 0) / NULLIF(sales.subtotal, 0)) as total_discount'),
-                DB::raw('SUM(sale_items.quantity * products.purchase_price) as total_cost')
+                DB::raw('SUM(sale_items.quantity * sale_items.purchase_cost) as total_cost') // coût figé à la vente
             )
             ->groupBy('products.id', 'products.name', 'products.sku')
             ->orderByDesc('total_revenue')

@@ -149,14 +149,12 @@ final class FinancialReportService
               ->where('is_repair_parts', false)
               ->where('payment_status', '!=', 'cancelled');
             if ($shopId) $q->where('shop_id', $shopId);
-        })->join('products', 'sale_items.product_id', '=', 'products.id')
-          ->sum(DB::raw('sale_items.quantity * products.purchase_price'));
+        })->sum(DB::raw('sale_items.quantity * sale_items.purchase_cost')); // coût figé à la vente
 
         $returnedPurchaseCost = (float) ProductReturn::withoutGlobalScope('shop')
             ->whereBetween('product_returns.created_at', [$start, $end . ' 23:59:59'])
             ->when($shopId, fn($q) => $q->where('product_returns.shop_id', $shopId))
-            ->join('products', 'product_returns.product_id', '=', 'products.id')
-            ->sum(DB::raw('product_returns.quantity * products.purchase_price'));
+            ->sum(DB::raw('product_returns.quantity * product_returns.purchase_cost'));
         $costOfGoodsSold -= $returnedPurchaseCost;
 
         // Coût d'achat des pièces de réparation : leur CA (repairs.parts_cost)
@@ -167,8 +165,7 @@ final class FinancialReportService
               ->whereBetween('created_at', [$start, $end . ' 23:59:59'])
               ->where('status', '!=', \App\Models\Repair::STATUS_CANCELLED);
             if ($shopId) $q->where('shop_id', $shopId);
-        })->join('products', 'repair_parts.product_id', '=', 'products.id')
-          ->sum(DB::raw('repair_parts.quantity * products.purchase_price'));
+        })->sum(DB::raw('repair_parts.quantity * repair_parts.purchase_cost'));
         $costOfGoodsSold += $repairPartsCost;
 
         // La main d'œuvre est partagée : le technicien perçoit technician_labor_share %
