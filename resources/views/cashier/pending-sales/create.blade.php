@@ -229,6 +229,14 @@
 
 @push('scripts')
 <script>
+// Noms saisis par le personnel (revendeurs, produits) : toujours neutralisés
+// avant d'être insérés dans la page.
+function esc(value) {
+    const div = document.createElement('div');
+    div.textContent = value ?? '';
+    return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
 const resellers = @json($resellersJson);
 const searchInput = document.getElementById('resellerSearch');
 const dropdown = document.getElementById('resellerDropdown');
@@ -242,7 +250,7 @@ searchInput.addEventListener('input', function() {
     if (q.length === 0) { dropdown.style.display = 'none'; return; }
     const matches = resellers.filter(r => r.name.toLowerCase().includes(q)).slice(0, 8);
     if (matches.length === 0) { dropdown.innerHTML = '<div class="list-group-item text-muted small">Aucun résultat</div>'; dropdown.style.display = 'block'; return; }
-    dropdown.innerHTML = matches.map(r => `<button type="button" class="list-group-item list-group-item-action py-2" data-id="${r.id}" data-name="${r.name}">${r.name}</button>`).join('');
+    dropdown.innerHTML = matches.map(r => `<button type="button" class="list-group-item list-group-item-action py-2" data-id="${Number(r.id)}" data-name="${esc(r.name)}">${esc(r.name)}</button>`).join('');
     dropdown.style.display = 'block';
 });
 
@@ -308,10 +316,10 @@ function renderProducts(filter) {
 
         return `<tr>
             <td>
-                <div class="fw-semibold">${p.name}</div>
-                ${p.sku ? `<small class="text-muted">[${p.sku}]</small>` : ''}
+                <div class="fw-semibold">${esc(p.name)}</div>
+                ${p.sku ? `<small class="text-muted">[${esc(p.sku)}]</small>` : ''}
             </td>
-            <td>${catName ? `<span class="badge bg-secondary">${catName}</span>` : '<span class="text-muted">—</span>'}</td>
+            <td>${catName ? `<span class="badge bg-secondary">${esc(catName)}</span>` : '<span class="text-muted">—</span>'}</td>
             <td class="text-center"><span class="badge ${stockCls}">${p.quantity_in_stock}</span></td>
             <td class="text-end">
                 <span id="price-${p.id}">${fmt(price)}</span> FCFA

@@ -159,6 +159,15 @@
 <script>
 const allResellers = @json($resellersData);
 
+// Noms et téléphones sont saisis par le personnel (une caissière peut créer un
+// revendeur) : toujours les neutraliser avant de les insérer dans la page.
+function esc(value) {
+    const div = document.createElement('div');
+    div.textContent = value ?? '';
+    return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+const resellerById = id => allResellers.find(r => r.id == id);
+
 let selectedIds = new Set(@json($selected->pluck('id')));
 
 // ── Recherche ──────────────────────────────────────────────────────────
@@ -173,12 +182,17 @@ document.getElementById('resellerSearch').addEventListener('input', function() {
 
     results.innerHTML = hits.map(r => `
         <button type="button" class="list-group-item list-group-item-action d-flex justify-content-between"
-                onclick="addReseller(${r.id}, '${r.name.replace(/'/g,"\\'")}', '${r.phone}', ${r.debt})">
-            <span><strong>${r.name}</strong> <span class="text-muted small">${r.phone}</span></span>
+                data-reseller-id="${Number(r.id)}">
+            <span><strong>${esc(r.name)}</strong> <span class="text-muted small">${esc(r.phone)}</span></span>
             <span class="badge bg-${r.debt > 0 ? 'danger' : 'secondary'}">${r.debt > 0 ? 'Dette: ' + fmt(r.debt) + ' F' : 'OK'}</span>
         </button>
     `).join('') || '<div class="list-group-item text-muted">Aucun résultat</div>';
     results.style.display = 'block';
+});
+
+document.getElementById('searchResults').addEventListener('click', function(e) {
+    const btn = e.target.closest('[data-reseller-id]');
+    if (btn) addReseller(Number(btn.dataset.resellerId));
 });
 
 document.addEventListener('click', function(e) {
@@ -188,16 +202,17 @@ document.addEventListener('click', function(e) {
 });
 
 // ── Ajout / retrait ────────────────────────────────────────────────────
-function addReseller(id, name, phone, debt) {
-    if (selectedIds.has(id)) return;
+function addReseller(id) {
+    const reseller = resellerById(id);
+    if (!reseller || selectedIds.has(id)) return;
     selectedIds.add(id);
 
     const container = document.getElementById('selectedResellers');
     const span = document.createElement('span');
     span.className = 'badge bg-primary fs-6 d-flex align-items-center gap-1 px-3 py-2 selected-badge';
     span.dataset.id = id;
-    span.innerHTML = `${name} <small class="opacity-75">${phone}</small>
-        <input type="hidden" name="selected_ids[]" value="${id}">
+    span.innerHTML = `${esc(reseller.name)} <small class="opacity-75">${esc(reseller.phone)}</small>
+        <input type="hidden" name="selected_ids[]" value="${Number(id)}">
         <button type="button" class="btn-close btn-close-white ms-1" style="font-size:.6rem" onclick="removeBadge(this)"></button>`;
     container.appendChild(span);
 
@@ -241,20 +256,20 @@ function refreshPrimaryChoices() {
 
     container.innerHTML = badges.map(b => {
         const id = b.dataset.id;
-        const nameEl = b.querySelector('strong') || b;
-        const name = allResellers.find(r => r.id == id)?.name ?? id;
+        const safeId = esc(id);
+        const name = resellerById(id)?.name ?? id;
         const checked = id === currentPrimary ? 'checked' : '';
         return `<div class="form-check border rounded p-2">
-            <input class="form-check-input" type="radio" name="_primary_choice" id="prim_${id}"
-                   value="${id}" ${checked} onchange="setPrimary('${id}', '${name.replace(/'/g,"\\'")}')">
-            <label class="form-check-label fw-semibold" for="prim_${id}">${name}</label>
+            <input class="form-check-input" type="radio" name="_primary_choice" id="prim_${safeId}"
+                   value="${safeId}" ${checked} onchange="setPrimary(this.value)">
+            <label class="form-check-label fw-semibold" for="prim_${safeId}">${esc(name)}</label>
         </div>`;
     }).join('');
 
     updatePreview();
 }
 
-function setPrimary(id, name) {
+function setPrimary(id) {
     document.getElementById('primaryId').value = id;
     updatePreview();
 }
@@ -276,7 +291,7 @@ function updatePreview() {
     const dupNames = duplicates.map(b => allResellers.find(r => r.id == b.dataset.id)?.name ?? b.dataset.id).join(', ');
 
     document.getElementById('previewText').innerHTML =
-        `<strong>${duplicates.length} doublon(s)</strong> (${dupNames}) seront fusionné(s) dans <strong>${primaryName}</strong>.`;
+        `<strong>${duplicates.length} doublon(s)</strong> (${esc(dupNames)}) seront fusionné(s) dans <strong>${esc(primaryName)}</strong>.`;
     preview.classList.remove('d-none');
     submit.disabled = false;
 
