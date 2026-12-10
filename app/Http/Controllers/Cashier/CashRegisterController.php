@@ -179,35 +179,6 @@ class CashRegisterController extends Controller
     }
 
     /**
-     * Ajouter une dépense
-     */
-    public function addExpense(Request $request)
-    {
-        $validated = $request->validate([
-            'amount' => 'required|numeric|min:0.01',
-            'description' => 'required|string|max:255',
-            'payment_method' => 'required|in:cash,mobile_money,card',
-        ]);
-
-        $user = auth()->user();
-        $cashRegister = CashRegister::getOpenRegisterForUser($user->id);
-
-        if (!$cashRegister) {
-            return back()->with('error', 'Aucune caisse ouverte.');
-        }
-
-        $this->cashRegisterService->addExpense(
-            $cashRegister,
-            (float) $validated['amount'],
-            $validated['description'],
-            $validated['payment_method'],
-            auth()->id()
-        );
-
-        return back()->with('success', 'Dépense enregistrée.');
-    }
-
-    /**
      * Entrée de caisse
      */
     public function cashIn(Request $request)

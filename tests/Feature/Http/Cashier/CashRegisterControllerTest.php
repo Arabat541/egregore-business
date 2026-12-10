@@ -142,24 +142,6 @@ final class CashRegisterControllerTest extends TestCase
         ]);
     }
 
-    public function test_add_expense_records_transaction_attributed_to_actor(): void
-    {
-        $this->openRegisterForCashier();
-
-        $response = $this->actingAs($this->cashier)->post(route('cashier.cash-register.add-expense'), [
-            'amount'         => 2_500,
-            'description'    => 'Achat fournitures',
-            'payment_method' => 'cash',
-        ]);
-
-        $response->assertSessionHas('success');
-
-        $tx = CashTransaction::where('category', CashTransaction::CATEGORY_EXPENSE)->first();
-        $this->assertNotNull($tx);
-        $this->assertSame(2_500.0, (float) $tx->amount);
-        $this->assertSame($this->cashier->id, $tx->user_id);
-    }
-
     public function test_cash_in_and_cash_out_use_consistent_adjustment_category(): void
     {
         $this->openRegisterForCashier();
@@ -180,7 +162,7 @@ final class CashRegisterControllerTest extends TestCase
         $this->assertSame(3_000.0, (float) $in->amount);
         $this->assertSame(1_000.0, (float) $out->amount);
         // Régression : cashIn/cashOut doivent attribuer la transaction à l'auteur
-        // réel de l'action (comme addExpense), pas uniquement au titulaire de la caisse.
+        // réel de l'action, pas uniquement au titulaire de la caisse.
         $this->assertSame($this->cashier->id, $in->user_id);
         $this->assertSame($this->cashier->id, $out->user_id);
     }

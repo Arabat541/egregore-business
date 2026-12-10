@@ -407,7 +407,6 @@ Route::prefix('caisse')
         Route::middleware(['cash.open'])->group(function () {
             
             // Opérations de caisse
-            Route::post('/caisse/depense', [CashRegisterController::class, 'addExpense'])->name('cash-register.add-expense');
             Route::post('/caisse/entree', [CashRegisterController::class, 'cashIn'])->name('cash-register.cash-in');
             Route::post('/caisse/sortie', [CashRegisterController::class, 'cashOut'])->name('cash-register.cash-out');
 

@@ -303,6 +303,36 @@
     </div>
     @endif
 
+    @if($manualCashOuts->isNotEmpty())
+    <!-- Sorties manuelles : argent retiré par une caissière sans dépense approuvée -->
+    <div class="card border-0 shadow-sm mb-4 border-start border-danger border-3" id="sorties-manuelles">
+        <div class="card-header bg-white">
+            <h6 class="mb-0 text-danger">
+                <i class="bi bi-exclamation-triangle me-2"></i>
+                Sorties manuelles de caisse ({{ $manualCashOuts->count() }}) — sans dépense approuvée, à contrôler
+            </h6>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead><tr><th>Date</th><th>Boutique</th><th>Par</th><th>Motif</th><th class="text-end">Montant</th></tr></thead>
+                    <tbody>
+                        @foreach($manualCashOuts as $out)
+                            <tr>
+                                <td>{{ $out->created_at->format('d/m/Y H:i') }}</td>
+                                <td>{{ $out->cashRegister?->shop?->name }}</td>
+                                <td>{{ $out->user?->name }}</td>
+                                <td>{{ $out->description }}</td>
+                                <td class="text-end text-danger">{{ number_format($out->amount, 0, ',', ' ') }} F</td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    @endif
+
     <!-- Indicateurs secondaires -->
     <div class="row g-4 mb-4">
         <div class="col-md-3">
@@ -320,6 +350,11 @@
                     <i class="bi bi-arrow-up-circle fs-1 text-danger"></i>
                     <h3 class="my-2 text-danger">{{ number_format(abs($cashOut), 0, ',', ' ') }} F</h3>
                     <p class="text-muted mb-0">Sorties de caisse</p>
+                    @if($manualCashOuts->isNotEmpty())
+                        <a href="#sorties-manuelles" class="small text-danger">
+                            dont {{ number_format($manualCashOuts->sum('amount'), 0, ',', ' ') }} F de sorties manuelles
+                        </a>
+                    @endif
                 </div>
             </div>
         </div>
@@ -327,7 +362,7 @@
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-body text-center">
                     <i class="bi bi-wallet2 fs-1 text-info"></i>
-                    <h3 class="my-2 text-info">{{ number_format($cashIn + $cashOut, 0, ',', ' ') }} F</h3>
+                    <h3 class="my-2 text-info">{{ number_format($cashIn - abs($cashOut), 0, ',', ' ') }} F</h3>
                     <p class="text-muted mb-0">Solde net caisse</p>
                 </div>
             </div>

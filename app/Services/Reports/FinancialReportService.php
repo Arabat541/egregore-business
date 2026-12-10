@@ -252,6 +252,24 @@ final class FinancialReportService
     //  Flux de caisse
     // ──────────────────────────────────────────────────────────────
 
+    /**
+     * Sorties manuelles de caisse (« Sortie de caisse » d'une caissière) : de l'argent
+     * retiré avec une simple description, sans dépense approuvée ni pièce liée. Elles
+     * ne sont pas des charges (ex. dépôt en banque), donc hors bénéfice, mais l'admin
+     * doit pouvoir les contrôler une à une.
+     */
+    public function getManualCashOuts(string $start, string $end, ?int $shopId): \Illuminate\Support\Collection
+    {
+        return CashTransaction::with(['user', 'cashRegister.shop'])
+            ->whereBetween('created_at', [$start, $end . ' 23:59:59'])
+            ->where('type', CashTransaction::TYPE_EXPENSE)
+            ->where('category', CashTransaction::CATEGORY_ADJUSTMENT)
+            ->whereNull('transactionable_type')
+            ->when($shopId, fn($q) => $q->whereHas('cashRegister', fn($r) => $r->where('shop_id', $shopId)))
+            ->orderByDesc('created_at')
+            ->get();
+    }
+
     /** @return array{cashIn:float,cashOut:float} */
     public function getCashFlow(string $start, string $end, ?int $shopId): array
     {

@@ -253,6 +253,7 @@ class ReportController extends Controller
 
         ['cashIn' => $cashIn, 'cashOut' => $cashOut] =
             $this->financialService->getCashFlow($startDate, $endDate, $shopId);
+        $manualCashOuts = $this->financialService->getManualCashOuts($startDate, $endDate, $shopId);
 
         $dates            = $this->financialService->getDailyBreakdown($startDate, $endDate, $shopId);
         $revenueByPayment = $this->financialService->getByPayment($startDate, $endDate, $shopId);
@@ -263,7 +264,7 @@ class ReportController extends Controller
             'salesRevenue', 'repairsRevenue', 'totalRevenue', 'netRevenue',
             'savStats', 'savTotalImpact',
             'salesCredit', 'resellerDebt',
-            'cashIn', 'cashOut',
+            'cashIn', 'cashOut', 'manualCashOuts',
             'totalCashCollected',
             'dates', 'revenueByPayment', 'cashRegisters',
             'costOfGoodsSold', 'grossProfit', 'profitMargin', 'technicianCommission', 'netProfit',

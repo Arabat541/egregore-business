@@ -31,23 +31,6 @@ final class CashRegisterService
      * @param  int  $performedBy  Utilisateur ayant réellement effectué l'opération
      *                            (un admin peut agir sur la caisse d'une caissière).
      */
-    public function addExpense(CashRegister $cashRegister, float $amount, string $description, string $paymentMethod, int $performedBy): CashTransaction
-    {
-        $transaction = $cashRegister->addTransaction(
-            CashTransaction::TYPE_EXPENSE,
-            CashTransaction::CATEGORY_EXPENSE,
-            $amount,
-            $paymentMethod,
-            null,
-            $description,
-            $performedBy
-        );
-
-        ActivityLog::log('create', $transaction, null, $transaction->toArray(), "Dépense: {$description}");
-
-        return $transaction;
-    }
-
     /**
      * Entrée de caisse manuelle (espèces uniquement — ajustement de tiroir).
      */
@@ -55,8 +38,6 @@ final class CashRegisterService
     {
         $description ??= 'Entrée de caisse';
 
-        // addTransaction() partout : cashIn()/cashOut() créaient la transaction
-        // directement via CashTransaction::create(), en incohérence avec addExpense().
         $transaction = $cashRegister->addTransaction(
             CashTransaction::TYPE_INCOME,
             CashTransaction::CATEGORY_ADJUSTMENT,
