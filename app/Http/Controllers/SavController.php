@@ -372,23 +372,11 @@ class SavController extends Controller
      */
     public function stockReturnForm(SavTicket $ticket)
     {
-        $ticket->load(['customer', 'product', 'sale.items.product']);
-        
-        // Récupérer les produits concernés et les quantités de la facture
-        $products = collect();
-        $invoiceQuantities = []; // product_id => quantité sur la facture
+        $ticket->load(['customer', 'product']);
 
-        if ($ticket->product_id) {
-            $products->push($ticket->product);
-            $invoiceQuantities[$ticket->product_id] = 1;
-        } elseif ($ticket->sale_id) {
-            foreach ($ticket->sale->items as $item) {
-                if ($item->product) {
-                    $products->push($item->product);
-                    $invoiceQuantities[$item->product_id] = (int) $item->quantity;
-                }
-            }
-        }
+        // Mêmes règles que le serveur : articles du dossier, moins ceux déjà revenus.
+        $invoiceQuantities = array_filter($this->savService->returnableQuantities($ticket)); // product_id => quantité max
+        $products          = Product::whereIn('id', array_keys($invoiceQuantities))->get();
 
         return view('sav.stock-return', compact('ticket', 'products', 'invoiceQuantities'));
     }

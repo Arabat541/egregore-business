@@ -17,6 +17,7 @@ use App\Models\CashRegister;
 use App\Models\CashTransaction;
 use App\Models\Product;
 use App\Models\Repair;
+use App\Models\RepairPart;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SavReplacedPart;
@@ -253,19 +254,20 @@ final class SavService
             $totalRefund      = 0.0;
             $returnDetails    = [];
 
+            // Seuls les articles du dossier (facture, pièces posées, produit du ticket)
+            // peuvent revenir, et pas plus que ce qui n'est pas déjà revenu.
+            $returnable = $this->returnableQuantities($ticket);
+            $requested  = [];
+
             foreach ($validated['products'] as $productData) {
                 $product   = Product::findOrFail($productData['product_id']);
                 $quantity  = (int) $productData['quantity'];
                 $condition = $productData['condition'];
 
-                // Vérifier que la quantité ne dépasse pas ce qui figure sur la facture
-                if ($ticket->sale_id) {
-                    $saleItem = SaleItem::where('sale_id', $ticket->sale_id)
-                        ->where('product_id', $product->id)
-                        ->first();
-                    if ($saleItem && $quantity > (int) $saleItem->quantity) {
-                        throw ReturnQuantityExceedsPurchasedException::create($quantity, (int) $saleItem->quantity, $product->name);
-                    }
+                $requested[$product->id] = ($requested[$product->id] ?? 0) + $quantity;
+                $max = $returnable[$product->id] ?? 0;
+                if ($requested[$product->id] > $max) {
+                    throw ReturnQuantityExceedsPurchasedException::create($requested[$product->id], $max, $product->name);
                 }
 
                 $refund = $this->calculateRefundAmount($ticket, $product, $quantity);
@@ -302,10 +304,9 @@ final class SavService
                 }
             }
 
-            // Plafonner le remboursement caisse au montant réellement encaissé.
-            // Une vente à crédit a amount_paid = 0 → aucun argent ne sort de la caisse.
-            $amountPaid = $ticket->sale ? (float) $ticket->sale->amount_paid : $totalRefund;
-            $cashRefund = min($totalRefund, $amountPaid);
+            // Plafonner le remboursement caisse à ce qui a été encaissé et pas encore
+            // rendu. Une vente à crédit a amount_paid = 0 → aucun argent ne sort.
+            $cashRefund = min($totalRefund, $this->refundableAmount($ticket));
 
             if ($cashRefund > 0) {
                 // Sans caisse ouverte, le remboursement était noté sur le ticket et la
@@ -552,6 +553,64 @@ final class SavService
 
             return $replacedPart;
         });
+    }
+
+    /**
+     * Quantités que ce ticket peut encore remettre en stock, par produit : ce qui a
+     * été vendu (vente liée) ou posé (réparation liée), moins ce que les tickets SAV
+     * du même dossier ont déjà remis en stock (retours nets de leurs annulations).
+     * Un ticket qui ne pointe que vers un produit : une pièce de ce produit.
+     *
+     * @return array<int,int> product_id => quantité maximale
+     */
+    public function returnableQuantities(SavTicket $ticket): array
+    {
+        if ($ticket->sale_id) {
+            $supplied  = SaleItem::where('sale_id', $ticket->sale_id)
+                ->selectRaw('product_id, SUM(quantity) as qty')->groupBy('product_id')->pluck('qty', 'product_id');
+            $ticketIds = SavTicket::withoutGlobalScopes()->where('sale_id', $ticket->sale_id)->pluck('id');
+        } elseif ($ticket->repair_id) {
+            $supplied  = RepairPart::where('repair_id', $ticket->repair_id)->whereNotNull('product_id')
+                ->selectRaw('product_id, SUM(quantity) as qty')->groupBy('product_id')->pluck('qty', 'product_id');
+            $ticketIds = SavTicket::withoutGlobalScopes()->where('repair_id', $ticket->repair_id)->pluck('id');
+        } elseif ($ticket->product_id) {
+            $supplied  = collect([$ticket->product_id => 1]);
+            $ticketIds = collect([$ticket->id]);
+        } else {
+            return [];
+        }
+
+        $alreadyBack = StockMovement::withoutGlobalScopes()
+            ->where('moveable_type', SavTicket::class)
+            ->whereIn('moveable_id', $ticketIds)
+            ->selectRaw('product_id, SUM(quantity) as qty')->groupBy('product_id')->pluck('qty', 'product_id');
+
+        $returnable = [];
+        foreach ($supplied as $productId => $qty) {
+            $returnable[(int) $productId] = max(0, (int) $qty - (int) ($alreadyBack[$productId] ?? 0));
+        }
+
+        return $returnable;
+    }
+
+    /** Argent encaissé sur le dossier et pas encore rendu par un remboursement SAV. */
+    private function refundableAmount(SavTicket $ticket): float
+    {
+        if ($ticket->sale) {
+            return max(0.0, (float) $ticket->sale->amount_paid - (float) ($ticket->sale->refund_amount ?? 0));
+        }
+
+        if ($ticket->repair) {
+            $alreadyRefunded = (float) SavTicket::withoutGlobalScopes()
+                ->where('repair_id', $ticket->repair_id)
+                ->where('id', '!=', $ticket->id)
+                ->where('stock_returned', true)
+                ->sum('refund_amount');
+
+            return max(0.0, (float) $ticket->repair->amount_paid - $alreadyRefunded);
+        }
+
+        return 0.0;
     }
 
     private function calculateRefundAmount(SavTicket $ticket, Product $product, int $quantity): float

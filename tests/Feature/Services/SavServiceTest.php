@@ -97,26 +97,18 @@ final class SavServiceTest extends TestCase
             'quantity_in_stock' => 5,
         ]);
 
-        $ticket = SavTicket::create([
-            'shop_id'           => $this->shop->id,
-            'ticket_number'     => 'SAV-TEST-001',
-            'type'              => 'return',
-            'issue_description' => 'Defective screen',
-            'priority'          => 'medium',
-            'status'            => 'open',
-            'created_by'        => $this->user->id,
-        ]);
+        $ticket = $this->paidSaleTicket($product, 'SAV-TEST-001');
 
         $result = $this->service->processStockReturn($ticket, [
             'products' => [
-                ['product_id' => $product->id, 'quantity' => 3, 'condition' => 'good'],
+                ['product_id' => $product->id, 'quantity' => 2, 'condition' => 'good'],
             ],
         ], $this->user->id);
 
-        $this->assertSame(3, $result['total_returned']);
-        $this->assertSame(8, (int) $product->fresh()->quantity_in_stock);
+        $this->assertSame(2, $result['total_returned']);
+        $this->assertSame(7, (int) $product->fresh()->quantity_in_stock);
         $this->assertTrue((bool) $ticket->fresh()->stock_returned);
-        $this->assertSame(3, (int) $ticket->fresh()->quantity_returned);
+        $this->assertSame(2, (int) $ticket->fresh()->quantity_returned);
     }
 
     public function test_process_stock_return_skips_stock_for_damaged_condition(): void
@@ -126,15 +118,7 @@ final class SavServiceTest extends TestCase
             'quantity_in_stock' => 5,
         ]);
 
-        $ticket = SavTicket::create([
-            'shop_id'           => $this->shop->id,
-            'ticket_number'     => 'SAV-TEST-002',
-            'type'              => 'return',
-            'issue_description' => 'Damaged item',
-            'priority'          => 'medium',
-            'status'            => 'open',
-            'created_by'        => $this->user->id,
-        ]);
+        $ticket = $this->paidSaleTicket($product, 'SAV-TEST-002');
 
         $result = $this->service->processStockReturn($ticket, [
             'products'       => [
@@ -236,24 +220,16 @@ final class SavServiceTest extends TestCase
             'quantity_in_stock' => 5,
         ]);
 
-        $ticket = SavTicket::create([
-            'shop_id'           => $this->shop->id,
-            'ticket_number'     => 'SAV-TEST-005',
-            'type'              => 'return',
-            'issue_description' => 'Cancel test',
-            'priority'          => 'medium',
-            'status'            => 'open',
-            'created_by'        => $this->user->id,
-        ]);
+        $ticket = $this->paidSaleTicket($product, 'SAV-TEST-005');
 
         // First: perform a stock return
         $this->service->processStockReturn($ticket, [
             'products' => [
-                ['product_id' => $product->id, 'quantity' => 3, 'condition' => 'new'],
+                ['product_id' => $product->id, 'quantity' => 2, 'condition' => 'new'],
             ],
         ], $this->user->id);
 
-        $this->assertSame(8, (int) $product->fresh()->quantity_in_stock);
+        $this->assertSame(7, (int) $product->fresh()->quantity_in_stock);
 
         // Then: cancel it
         $this->service->cancelStockReturn($ticket->fresh(), $this->user->id);
@@ -357,16 +333,102 @@ final class SavServiceTest extends TestCase
         $this->assertSame(0, $this->cashRegister->transactions()->count());
     }
 
+    // ── on ne retourne que ce qui a été vendu / posé, et une seule fois ─────
+
+    public function test_product_not_on_the_invoice_cannot_be_returned(): void
+    {
+        $sold   = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5]);
+        $iphone = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 1, 'normal_price' => 500_000]);
+        $ticket = $this->paidSaleTicket($sold, 'SAV-OTHER');
+
+        try {
+            $this->service->processStockReturn($ticket, [
+                'products' => [['product_id' => $iphone->id, 'quantity' => 1, 'condition' => 'good']],
+            ], $this->user->id);
+            $this->fail('Un produit absent de la facture aurait dû être refusé.');
+        } catch (\App\Exceptions\Sav\ReturnQuantityExceedsPurchasedException) {
+        }
+
+        $this->assertSame(1, (int) $iphone->fresh()->quantity_in_stock);
+        $this->assertSame(0, $this->cashRegister->transactions()->count());
+    }
+
+    public function test_second_ticket_on_same_sale_cannot_return_or_refund_more_than_sold(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5]);
+        $first   = $this->paidSaleTicket($product, 'SAV-FIRST'); // vente : 2 pièces, 10 000 payés
+        $this->service->processStockReturn($first, [
+            'products' => [['product_id' => $product->id, 'quantity' => 1, 'condition' => 'good']],
+        ], $this->user->id);
+        $first->update(['status' => 'closed']);
+
+        $second = SavTicket::create([
+            'shop_id' => $this->shop->id, 'ticket_number' => 'SAV-SECOND', 'sale_id' => $first->sale_id,
+            'type' => 'return', 'issue_description' => 'Encore', 'priority' => 'medium',
+            'status' => 'open', 'created_by' => $this->user->id,
+        ]);
+
+        try {
+            $this->service->processStockReturn($second, [
+                'products' => [['product_id' => $product->id, 'quantity' => 2, 'condition' => 'good']],
+            ], $this->user->id);
+            $this->fail('Il ne restait qu\'une pièce à retourner.');
+        } catch (\App\Exceptions\Sav\ReturnQuantityExceedsPurchasedException) {
+        }
+
+        // La pièce restante peut revenir : total remboursé = 10 000, jamais plus.
+        $this->service->processStockReturn($second, [
+            'products' => [['product_id' => $product->id, 'quantity' => 1, 'condition' => 'good']],
+        ], $this->user->id);
+
+        $this->assertSame(7, (int) $product->fresh()->quantity_in_stock);
+        $this->assertSame(10_000.0, (float) $first->sale->fresh()->refund_amount);
+        $this->assertSame(10_000.0, (float) $this->cashRegister->transactions()->where('category', 'sav_refund')->sum('amount'));
+    }
+
+    public function test_repair_ticket_only_returns_its_parts_and_refunds_at_most_what_was_paid(): void
+    {
+        $part   = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 0, 'purchase_price' => 8_000]);
+        $iphone = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 0, 'purchase_price' => 300_000]);
+        $repair = \App\Models\Repair::create([
+            'shop_id' => $this->shop->id,
+            'customer_id' => \App\Models\Customer::factory()->create(['shop_id' => $this->shop->id])->id,
+            'created_by' => $this->user->id, 'device_type' => 'smartphone', 'device_brand' => 'Samsung',
+            'device_model' => 'S21', 'reported_issue' => 'Écran', 'status' => \App\Models\Repair::STATUS_DELIVERED,
+            'amount_paid' => 5_000,
+        ]);
+        \App\Models\RepairPart::create([
+            'repair_id' => $repair->id, 'product_id' => $part->id, 'quantity' => 1, 'unit_cost' => 8_000, 'total_cost' => 8_000,
+        ]);
+        $ticket = SavTicket::create([
+            'shop_id' => $this->shop->id, 'ticket_number' => 'SAV-REPAIR', 'type' => 'repair_warranty',
+            'repair_id' => $repair->id, 'issue_description' => 'Écran', 'priority' => 'medium',
+            'status' => 'open', 'created_by' => $this->user->id,
+        ]);
+
+        try {
+            $this->service->processStockReturn($ticket, [
+                'products' => [['product_id' => $iphone->id, 'quantity' => 10, 'condition' => 'good']],
+            ], $this->user->id);
+            $this->fail('Seules les pièces posées peuvent revenir.');
+        } catch (\App\Exceptions\Sav\ReturnQuantityExceedsPurchasedException) {
+        }
+
+        $this->service->processStockReturn($ticket, [
+            'products' => [['product_id' => $part->id, 'quantity' => 1, 'condition' => 'good']],
+        ], $this->user->id);
+
+        $this->assertSame(0, (int) $iphone->fresh()->quantity_in_stock);
+        // Pièce valant 8 000 mais le client n'a payé que 5 000 : on ne rend pas plus.
+        $this->assertSame(5_000.0, (float) $this->cashRegister->transactions()->where('category', 'sav_refund')->sum('amount'));
+    }
+
     // ── double envoi (deux requêtes qui ont lu le même ticket) ──────────────
 
     public function test_simultaneous_stock_returns_only_apply_once(): void
     {
         $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5]);
-        $ticket  = SavTicket::create([
-            'shop_id' => $this->shop->id, 'ticket_number' => 'SAV-TEST-DBL', 'type' => 'return',
-            'issue_description' => 'Double clic', 'priority' => 'medium', 'status' => 'open',
-            'created_by' => $this->user->id,
-        ]);
+        $ticket  = $this->paidSaleTicket($product, 'SAV-TEST-DBL');
         $first  = SavTicket::findOrFail($ticket->id);
         $second = SavTicket::findOrFail($ticket->id);
         $data   = ['products' => [['product_id' => $product->id, 'quantity' => 2, 'condition' => 'good']]];
@@ -384,11 +446,7 @@ final class SavServiceTest extends TestCase
     public function test_simultaneous_return_cancellations_only_apply_once(): void
     {
         $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5]);
-        $ticket  = SavTicket::create([
-            'shop_id' => $this->shop->id, 'ticket_number' => 'SAV-TEST-DBL2', 'type' => 'return',
-            'issue_description' => 'Double clic', 'priority' => 'medium', 'status' => 'open',
-            'created_by' => $this->user->id,
-        ]);
+        $ticket  = $this->paidSaleTicket($product, 'SAV-TEST-DBL2');
         $this->service->processStockReturn($ticket, [
             'products' => [['product_id' => $product->id, 'quantity' => 2, 'condition' => 'good']],
         ], $this->user->id);

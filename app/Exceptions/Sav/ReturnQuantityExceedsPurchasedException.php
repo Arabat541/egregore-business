@@ -8,10 +8,11 @@ use App\Exceptions\BusinessRuleException;
 
 final class ReturnQuantityExceedsPurchasedException extends BusinessRuleException
 {
-    public static function create(int $returned, int $purchased, string $productName): self
+    public static function create(int $returned, int $returnable, string $productName): self
     {
         return new self(
-            "La quantité retournée ({$returned}) dépasse la quantité achetée ({$purchased}) pour « {$productName} »."
+            "La quantité retournée ({$returned}) dépasse ce qui peut encore être retourné ({$returnable}) pour « {$productName} » : "
+            . "quantité vendue ou posée sur ce dossier, moins les retours déjà faits."
         );
     }
 }
