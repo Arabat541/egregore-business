@@ -23,6 +23,11 @@
                             <input aria-label="Numéro de commande" type="text" name="order_number" class="form-control form-control-lg" placeholder="Ex: WEB-20250327-0001" value="{{ old('order_number') }}" required
                                    style="border-radius:var(--sf-radius-sm); border-color:var(--sf-border); font-size:.95rem;">
                         </div>
+                        <div class="mb-3">
+                            <label for="track-phone" class="form-label fw-semibold" style="font-size:.85rem;">Téléphone donné à la commande</label>
+                            <input id="track-phone" type="tel" name="customer_phone" class="form-control form-control-lg" placeholder="Ex: 07 00 00 00 00" value="{{ old('customer_phone') }}" required autocomplete="tel"
+                                   style="border-radius:var(--sf-radius-sm); border-color:var(--sf-border); font-size:.95rem;">
+                        </div>
                         <button type="submit" class="btn btn-sf-primary w-100" style="padding:.7rem;">
                             <i class="bi bi-search me-2"></i>Rechercher
                         </button>

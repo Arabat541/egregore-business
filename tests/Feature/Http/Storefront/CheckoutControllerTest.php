@@ -242,15 +242,53 @@ final class CheckoutControllerTest extends TestCase
             'delivery_method' => 'pickup',
         ]);
 
-        $response = $this->post(route('storefront.track.search'), ['order_number' => $order->order_number]);
+        // Le téléphone peut être tapé avec espaces ou indicatif.
+        $response = $this->post(route('storefront.track.search'), [
+            'order_number'   => $order->order_number,
+            'customer_phone' => '+225 07 00 00 00 01',
+        ]);
 
         $response->assertOk();
         $response->assertViewHas('order', fn ($o) => $o->id === $order->id);
     }
 
+    /** Le numéro de commande se devine : sans le bon téléphone, rien n'est montré. */
+    public function test_track_order_with_wrong_phone_shows_nothing(): void
+    {
+        $order = OnlineOrder::create([
+            'shop_id'         => $this->shop->id,
+            'customer_name'   => 'Cliente Secrète',
+            'customer_phone'  => '0700000001',
+            'subtotal'        => 5_000,
+            'shipping_cost'   => 0,
+            'total_amount'    => 5_000,
+            'payment_method'  => 'cash_on_delivery',
+            'delivery_method' => 'pickup',
+        ]);
+
+        foreach (['0799999999', ''] as $phone) {
+            $response = $this->post(route('storefront.track.search'), [
+                'order_number'   => $order->order_number,
+                'customer_phone' => $phone,
+            ]);
+            $response->assertRedirect();
+            $this->assertStringNotContainsString('Cliente Secrète', (string) $response->getContent());
+        }
+    }
+
+    public function test_track_order_is_rate_limited(): void
+    {
+        for ($i = 0; $i < 10; $i++) {
+            $this->post(route('storefront.track.search'), ['order_number' => "WEB-20260101-000{$i}", 'customer_phone' => '0700000001']);
+        }
+
+        $this->post(route('storefront.track.search'), ['order_number' => 'WEB-20260101-0011', 'customer_phone' => '0700000001'])
+            ->assertStatus(429);
+    }
+
     public function test_track_order_not_found_shows_error(): void
     {
-        $response = $this->post(route('storefront.track.search'), ['order_number' => 'WEB-99999999-9999']);
+        $response = $this->post(route('storefront.track.search'), ['order_number' => 'WEB-99999999-9999', 'customer_phone' => '0700000001']);
 
         $response->assertRedirect();
         $response->assertSessionHas('error');

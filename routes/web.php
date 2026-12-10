@@ -122,7 +122,9 @@ Route::name('storefront.')->group(function () {
 
     // Suivi commande
     Route::get('/suivi', [\App\Http\Controllers\Storefront\CheckoutController::class, 'track'])->name('track');
-    Route::post('/suivi', [\App\Http\Controllers\Storefront\CheckoutController::class, 'trackOrder'])->name('track.search');
+    Route::post('/suivi', [\App\Http\Controllers\Storefront\CheckoutController::class, 'trackOrder'])
+        ->middleware('throttle:10,1') // empêche de parcourir les numéros de commande
+        ->name('track.search');
 });
 
 // ==================== 2FA Google Authenticator (accessible sans être connecté) ==
@@ -255,8 +257,10 @@ Route::prefix('admin')
             Route::get('/{inventory}/report', [\App\Http\Controllers\Admin\InventoryController::class, 'report'])->name('report');
             Route::get('/{inventory}/print-list', [\App\Http\Controllers\Admin\InventoryController::class, 'printList'])->name('print-list');
             Route::post('/{inventory}/search', [\App\Http\Controllers\Admin\InventoryController::class, 'searchProduct'])->name('search');
-            Route::get('/{inventory}/items/{item}', [\App\Http\Controllers\Admin\InventoryController::class, 'getItem'])->name('get-item');
-            Route::put('/{inventory}/items/{item}', [\App\Http\Controllers\Admin\InventoryController::class, 'updateItem'])->name('update-item');
+            Route::get('/{inventory}/items/{item}', [\App\Http\Controllers\Admin\InventoryController::class, 'getItem'])->name('get-item')
+                ->scopeBindings(); // la ligne doit appartenir à CET inventaire
+            Route::put('/{inventory}/items/{item}', [\App\Http\Controllers\Admin\InventoryController::class, 'updateItem'])->name('update-item')
+                ->scopeBindings();
         });
 
         // ==================== MOUVEMENTS DE STOCK ====================

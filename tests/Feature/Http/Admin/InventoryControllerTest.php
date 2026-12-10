@@ -61,6 +61,32 @@ final class InventoryControllerTest extends TestCase
         $this->assertSame(-1, (int) $movement->quantity);
     }
 
+    /** Une ligne ne se modifie que via SON inventaire : un inventaire terminé reste figé. */
+    public function test_item_of_a_completed_inventory_cannot_be_edited_through_another_inventory(): void
+    {
+        $otherShop = Shop::create(['name' => 'Boutique 2', 'code' => 'B2', 'is_active' => true]);
+        $product   = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'is_active' => true]);
+        Product::factory()->create(['shop_id' => $otherShop->id, 'quantity_in_stock' => 5, 'is_active' => true]);
+
+        $this->actingAs($this->admin)->post(route('admin.inventory.store'), ['shop_id' => $this->shop->id]);
+        $completed = Inventory::where('shop_id', $this->shop->id)->firstOrFail();
+        $this->countItem($completed, $product, 10);
+        $this->actingAs($this->admin)->post(route('admin.inventory.complete', $completed));
+
+        $this->actingAs($this->admin)->post(route('admin.inventory.store'), ['shop_id' => $otherShop->id]);
+        $inProgress = Inventory::where('shop_id', $otherShop->id)->firstOrFail();
+
+        $item = InventoryItem::where('inventory_id', $completed->id)->firstOrFail();
+        $this->actingAs($this->admin)
+            ->putJson(route('admin.inventory.update-item', [$inProgress, $item]), ['physical_quantity' => 0])
+            ->assertNotFound();
+        $this->actingAs($this->admin)
+            ->getJson(route('admin.inventory.get-item', [$inProgress, $item]))
+            ->assertNotFound();
+
+        $this->assertSame(10, (int) $item->fresh()->physical_quantity);
+    }
+
     public function test_validating_twice_corrects_stock_once(): void
     {
         $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'is_active' => true]);

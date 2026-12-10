@@ -90,19 +90,34 @@ class CheckoutController extends Controller
     public function trackOrder(Request $request)
     {
         $request->validate([
-            'order_number' => 'required|string',
+            'order_number'   => 'required|string',
+            'customer_phone' => 'required|string|max:50',
         ]);
 
         $order = OnlineOrder::with('items.product', 'shop')
             ->where('order_number', $request->order_number)
             ->first();
 
-        if (!$order) {
-            return back()->with('error', 'Aucune commande trouvée avec ce numéro.');
+        // Les numéros de commande se suivent et se devinent : on exige aussi le téléphone
+        // de la commande, et la même réponse pour « inconnue » et « mauvais téléphone ».
+        if (!$order || !$this->samePhone($order->customer_phone, $request->customer_phone)) {
+            return back()->withInput()->with('error', 'Aucune commande ne correspond à ce numéro et ce téléphone.');
         }
 
         $companyName = Setting::get('company_name', 'EGREGORE BUSINESS');
 
         return view('storefront.track-result', compact('order', 'companyName'));
+    }
+
+    /** « +225 07 00 00 00 01 » et « 0700000001 » désignent le même numéro. */
+    private function samePhone(?string $stored, string $typed): bool
+    {
+        $a = preg_replace('/\D/', '', (string) $stored);
+        $b = preg_replace('/\D/', '', $typed);
+        if (strlen($a) < 8 || strlen($b) < 8) {
+            return false;
+        }
+
+        return str_ends_with($a, $b) || str_ends_with($b, $a);
     }
 }

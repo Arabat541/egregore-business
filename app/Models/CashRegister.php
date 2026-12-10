@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Exceptions\CashRegisterClosedException;
 use App\Traits\BelongsToShop;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Modèle pour la gestion de la caisse
@@ -240,17 +242,27 @@ class CashRegister extends Model
         // Règle de la boutique : en fin de journée, la caisse = fond d'ouverture
         // + espèces + Mobile Money (+ carte), entrées moins sorties. C'est le même
         // « solde attendu » que sur la fiche caisse, les PDF et le tableau de bord.
-        $expectedBalance = $this->calculated_balance;
-        $difference = $closingBalance - $expectedBalance;
+        // Verrou + relecture : une seconde clôture (caissière et admin en même temps)
+        // est refusée, et une écriture en cours attend la fin du calcul (voir addTransaction).
+        DB::transaction(function () use ($closingBalance, $notes): void {
+            self::withoutGlobalScopes()->whereKey($this->id)->lockForUpdate()->first();
+            $this->refresh();
+            if ($this->status !== 'open') {
+                throw new CashRegisterClosedException('Cette caisse est déjà clôturée.');
+            }
 
-        $this->update([
-            'closing_balance' => $closingBalance,
-            'expected_balance' => $expectedBalance,
-            'difference' => $difference,
-            'status' => 'closed',
-            'closed_at' => now(),
-            'closing_notes' => $notes,
-        ]);
+            $expectedBalance = $this->calculated_balance;
+            $difference = $closingBalance - $expectedBalance;
+
+            $this->update([
+                'closing_balance' => $closingBalance,
+                'expected_balance' => $expectedBalance,
+                'difference' => $difference,
+                'status' => 'closed',
+                'closed_at' => now(),
+                'closing_notes' => $notes,
+            ]);
+        });
     }
 
     /**
@@ -261,6 +273,13 @@ class CashRegister extends Model
      */
     public function addTransaction(string $type, string $category, float $amount, string $paymentMethod, $transactionable = null, ?string $description = null, ?int $userId = null): CashTransaction
     {
+        // Relue sous verrou : une caisse clôturée entre-temps ne reçoit plus rien,
+        // sinon l'écriture manquerait à son solde attendu.
+        $status = self::withoutGlobalScopes()->whereKey($this->id)->lockForUpdate()->value('status');
+        if ($status !== 'open') {
+            throw new CashRegisterClosedException('Cette caisse vient d\'être clôturée. Ouvrez une caisse pour enregistrer l\'opération.');
+        }
+
         return $this->transactions()->create([
             'user_id' => $userId ?? $this->user_id,
             'type' => $type,
