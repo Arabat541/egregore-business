@@ -165,15 +165,17 @@
                                             </a>
                                         @endif
                                         @if($order->status === 'draft')
-                                            <form action="{{ route('admin.suppliers.orders.destroy', $order) }}" method="POST" class="d-inline" onsubmit="return confirm('Supprimer cette facture ?')">
-                                                @csrf
-                                                @method('DELETE')
-                                                <button type="submit" class="btn btn-outline-danger" title="Supprimer">
-                                                    <i class="bi bi-trash"></i>
-                                                </button>
-                                            </form>
+                                            <button type="submit" form="delete-order-{{ $order->id }}" class="btn btn-outline-danger" title="Supprimer" aria-label="Supprimer">
+                                                <i class="bi bi-trash"></i>
+                                            </button>
                                         @endif
                                     </div>
+                                    @if($order->status === 'draft')
+                                        <form id="delete-order-{{ $order->id }}" action="{{ route('admin.suppliers.orders.destroy', $order) }}" method="POST" class="d-none" onsubmit="return confirm('Supprimer cette facture ?')">
+                                            @csrf
+                                            @method('DELETE')
+                                        </form>
+                                    @endif
                                 </td>
                             </tr>
                         @endforeach

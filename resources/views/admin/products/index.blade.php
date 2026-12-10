@@ -85,14 +85,13 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-md-2">
-                <button type="submit" class="btn btn-primary w-100">
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1">
                     <i class="bi bi-search"></i> Filtrer
                 </button>
-            </div>
-            <div class="col-md-2">
-                <a href="{{ route('admin.products.index') }}" class="btn btn-outline-secondary w-100">
-                    <i class="bi bi-x-circle"></i> Reset
+                <a href="{{ route('admin.products.index') }}" class="btn btn-outline-secondary"
+                   title="Réinitialiser les filtres" aria-label="Réinitialiser les filtres">
+                    <i class="bi bi-arrow-counterclockwise"></i>
                 </a>
             </div>
         </form>
@@ -172,15 +171,15 @@
                                 <a href="{{ route('admin.products.stock-entry', $product) }}" class="btn btn-sm btn-outline-success" title="Entrée stock">
                                     <i class="bi bi-plus-circle"></i>
                                 </a>
-                                <form action="{{ route('admin.products.destroy', $product) }}" method="POST" class="d-inline">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer"
-                                            onclick="return confirm('Supprimer ce produit ?')">
-                                        <i class="bi bi-trash"></i>
-                                    </button>
-                                </form>
+                                <button type="submit" form="delete-product-{{ $product->id }}" class="btn btn-sm btn-outline-danger" title="Supprimer"
+                                        onclick="return confirm('Supprimer ce produit ?')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
                             </div>
+                            <form id="delete-product-{{ $product->id }}" action="{{ route('admin.products.destroy', $product) }}" method="POST" class="d-none">
+                                @csrf
+                                @method('DELETE')
+                            </form>
                         </td>
                     </tr>
                     @empty

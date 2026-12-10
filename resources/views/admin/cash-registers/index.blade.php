@@ -320,16 +320,18 @@
                                     @endif
 
                                     @if($cr->transactions->count() === 0)
-                                        <form action="{{ route('admin.cash-registers.destroy', $cr) }}" method="POST" class="d-inline"
-                                              onsubmit="return confirm('Supprimer cette caisse vide ?');">
-                                            @csrf
-                                            @method('DELETE')
-                                            <button type="submit" class="btn btn-outline-danger btn-sm" title="Supprimer">
-                                                <i class="bi bi-trash"></i>
-                                            </button>
-                                        </form>
+                                        <button type="submit" form="delete-register-{{ $cr->id }}" class="btn btn-outline-danger btn-sm" title="Supprimer" aria-label="Supprimer">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
                                     @endif
                                 </div>
+                                @if($cr->transactions->count() === 0)
+                                    <form id="delete-register-{{ $cr->id }}" action="{{ route('admin.cash-registers.destroy', $cr) }}" method="POST" class="d-none"
+                                          onsubmit="return confirm('Supprimer cette caisse vide ?');">
+                                        @csrf
+                                        @method('DELETE')
+                                    </form>
+                                @endif
 
                                 <!-- Modal Réouvrir -->
                                 <div class="modal fade" id="reopenModal{{ $cr->id }}" tabindex="-1">

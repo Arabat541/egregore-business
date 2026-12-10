@@ -113,15 +113,16 @@
                                class="btn btn-outline-success btn-sm">
                                 <i class="bi bi-check-lg"></i> Valider
                             </a>
-                            <form action="{{ route('cashier.pending-sales.cancel', $pendingSale) }}" method="POST" 
-                                  onsubmit="return confirm('Annuler cette vente en attente ?')">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-outline-danger btn-sm" title="Retirer" aria-label="Retirer">
-                                    <i class="bi bi-x-lg"></i>
-                                </button>
-                            </form>
+                            <button type="submit" form="cancel-pending-{{ $pendingSale->id }}" class="btn btn-outline-danger btn-sm"
+                                    title="Annuler la vente en attente" aria-label="Annuler la vente en attente">
+                                <i class="bi bi-x-lg"></i>
+                            </button>
                         </div>
+                        <form id="cancel-pending-{{ $pendingSale->id }}" action="{{ route('cashier.pending-sales.cancel', $pendingSale) }}" method="POST" class="d-none"
+                              onsubmit="return confirm('Annuler cette vente en attente ?')">
+                            @csrf
+                            @method('DELETE')
+                        </form>
                     </div>
                 </div>
             </div>
