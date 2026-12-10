@@ -243,10 +243,12 @@ class RepairController extends Controller
         }
 
         try {
-            $this->repairService->removePart($repair, $part);
+            $this->repairService->removePart($repair, $part, auth()->id());
 
             return back()->with('success', 'Pièce retirée et vente annulée.');
 
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->with('error', $this->handleException($e, 'Erreur'));
         }

@@ -369,8 +369,45 @@ final class RepairServiceTest extends TestCase
 
         $this->assertSame(5, (int) $product->fresh()->quantity_in_stock);
 
-        $this->service->removePart($repair, $repairPart);
+        $this->service->removePart($repair, $repairPart, $this->user->id);
 
         $this->assertSame(8, (int) $product->fresh()->quantity_in_stock);
+    }
+
+    public function test_remove_part_keeps_history_and_cancels_the_parts_sale(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 8]);
+        $repair  = $this->makeRepair();
+        $part    = $this->service->addPart($repair, ['product_id' => $product->id, 'quantity' => 3, 'unit_price' => 3_000.0], $this->user->id);
+        $saleId  = $part->sale_id;
+
+        $this->service->removePart($repair, $part, $this->user->id);
+
+        $sale = \App\Models\Sale::withoutGlobalScopes()->find($saleId);
+        $this->assertNotNull($sale);                                  // plus supprimée
+        $this->assertSame('cancelled', $sale->payment_status);
+        $movements = \App\Models\StockMovement::where('product_id', $product->id)->orderBy('id')->get();
+        $this->assertCount(2, $movements);                            // sortie + retour, rien d'effacé
+        $this->assertSame(3, (int) $movements->last()->quantity);
+        $this->assertSame(8, (int) $movements->last()->quantity_after);
+    }
+
+    public function test_remove_part_is_refused_once_the_repair_is_delivered(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 8]);
+        $repair  = $this->makeRepair();
+        $part    = $this->service->addPart($repair, ['product_id' => $product->id, 'quantity' => 3, 'unit_price' => 3_000.0], $this->user->id);
+        $repair->update(['status' => \App\Models\Repair::STATUS_DELIVERED]);
+        \App\Models\Sale::withoutGlobalScopes()->whereKey($part->sale_id)->update(['payment_status' => 'paid', 'amount_paid' => 9_000, 'amount_due' => 0]);
+
+        try {
+            $this->service->removePart($repair, $part, $this->user->id);
+            $this->fail('Retirer une pièce d\'une réparation livrée aurait dû être refusé.');
+        } catch (\App\Exceptions\Repair\RepairPartsLockedException) {
+        }
+
+        $this->assertSame(5, (int) $product->fresh()->quantity_in_stock);      // la pièce est chez le client
+        $this->assertSame('paid', \App\Models\Sale::withoutGlobalScopes()->find($part->sale_id)->payment_status);
+        $this->assertNotNull($part->fresh());
     }
 }

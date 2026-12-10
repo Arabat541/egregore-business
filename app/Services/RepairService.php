@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Exceptions\InsufficientStockException;
 use App\Exceptions\Repair\InvalidDeliveryPaymentException;
+use App\Exceptions\Repair\RepairPartsLockedException;
 use App\Models\ActivityLog;
 use App\Models\CashRegister;
 use App\Models\CashTransaction;
@@ -421,20 +422,45 @@ final class RepairService
         });
     }
 
-    public function removePart(Repair $repair, RepairPart $part): void
+    public function removePart(Repair $repair, RepairPart $part, int $userId): void
     {
-        DB::transaction(function () use ($repair, $part): void {
-            if ($part->sale_id) {
-                $sale = Sale::find($part->sale_id);
-                if ($sale) {
-                    $sale->stockMovements()->delete();
-                    $sale->items()->delete();
-                    $sale->delete();
-                }
+        DB::transaction(function () use ($repair, $part, $userId): void {
+            // Verrou + relecture : mêmes statuts que pour l'ajout. Sur une réparation
+            // livrée, la pièce est dans le téléphone du client et sa vente est payée.
+            Repair::withoutGlobalScopes()->whereKey($repair->id)->lockForUpdate()->first();
+            $repair->refresh();
+            if (!$repair->canAddParts()) {
+                throw new RepairPartsLockedException();
+            }
+            if (!RepairPart::whereKey($part->id)->where('repair_id', $repair->id)->exists()) {
+                return; // déjà retirée (double clic)
             }
 
-            if ($part->product) {
-                $part->product->incrementStock($part->quantity);
+            // La vente de la pièce est annulée, pas effacée : l'historique reste.
+            if ($part->sale_id) {
+                Sale::withoutGlobalScopes()
+                    ->whereKey($part->sale_id)
+                    ->where('payment_status', '!=', 'cancelled')
+                    ->update(['payment_status' => 'cancelled', 'amount_due' => 0]);
+            }
+
+            $product = $part->product_id ? Product::withoutGlobalScopes()->find($part->product_id) : null;
+            if ($product) {
+                $product->incrementStock((int) $part->quantity);
+                $after = (int) $product->quantity_in_stock;
+
+                StockMovement::create([
+                    'shop_id'         => $repair->shop_id,
+                    'product_id'      => $product->id,
+                    'user_id'         => $userId,
+                    'type'            => StockMovement::TYPE_REPAIR_CANCEL,
+                    'quantity'        => (int) $part->quantity,
+                    'quantity_before' => $after - (int) $part->quantity,
+                    'quantity_after'  => $after,
+                    'moveable_type'   => Repair::class,
+                    'moveable_id'     => $repair->id,
+                    'reason'          => "Pièce retirée de la réparation #{$repair->repair_number}",
+                ]);
             }
 
             $productName = $part->description ?? $part->product?->name ?? 'Pièce';
