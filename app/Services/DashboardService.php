@@ -219,6 +219,8 @@ final class DashboardService
         $monthSavRepairDeductions = (float) SavReplacedPart::where('ca_deducted', true)
             ->whereMonth('deducted_at', now()->month)
             ->whereYear('deducted_at', now()->year)
+            // Filtre boutique comme les autres chiffres (via le ticket SAV).
+            ->when($shopId, fn($q) => $q->whereHas('savTicket', fn($t) => $t->withoutGlobalScope('shop')->where('shop_id', $shopId)))
             ->sum('defective_part_cost');
 
         return [

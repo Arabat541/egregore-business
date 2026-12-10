@@ -112,7 +112,7 @@ class ResellerLoyaltyBonus extends Model
 
         // Si payé en crédit : le bonus s'impute sur les factures comme un paiement
         // normal, sinon current_debt divergerait de SUM(amount_due) et serait
-        // écrasé au premier recalcul (annulation de paiement, repair:reseller-debt).
+        // écrasé au premier recalcul (annulation de paiement).
         if ($paymentMethod === 'credit') {
             $reseller = $this->reseller;
             $debtBefore = (float) $reseller->current_debt;
