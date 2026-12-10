@@ -85,7 +85,7 @@ class RepairController extends Controller
         ]);
 
         // Non payée, livrée ou annulée : le statut ne se change pas depuis l'atelier.
-        if (in_array($repair->status, self::LOCKED_STATUSES, true)) {
+        if ($repair->isLockedForWorkshop()) {
             return response()->json([
                 'message' => 'Le statut de cette réparation ne peut pas être modifié (' . $repair->status . ').',
             ], 422);
@@ -98,12 +98,6 @@ class RepairController extends Controller
             'repair'  => $this->formatRepair($repair->fresh()),
         ]);
     }
-
-    private const LOCKED_STATUSES = [
-        Repair::STATUS_PENDING_PAYMENT,
-        Repair::STATUS_DELIVERED,
-        Repair::STATUS_CANCELLED,
-    ];
 
     /**
      * Un technicien n'accède qu'aux réparations qui lui sont assignées,

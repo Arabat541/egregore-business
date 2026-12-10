@@ -313,6 +313,20 @@ class Repair extends Model
     /**
      * Vérifie si on peut ajouter des pièces (diagnostic + réparation)
      */
+    /**
+     * Non payée, livrée ou annulée : l'atelier (web et API) ne peut plus changer
+     * le statut ni le travail. Sinon une réparation annulée pouvait être rouverte
+     * puis réannulée (acompte remboursé et pièces remises en stock deux fois).
+     */
+    public function isLockedForWorkshop(): bool
+    {
+        return in_array($this->status, [
+            self::STATUS_PENDING_PAYMENT,
+            self::STATUS_DELIVERED,
+            self::STATUS_CANCELLED,
+        ], true);
+    }
+
     public function canAddParts(): bool
     {
         return in_array($this->status, [

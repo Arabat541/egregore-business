@@ -103,16 +103,149 @@ final class OnlineOrderControllerTest extends TestCase
         $this->assertSame(8, (int) $product->fresh()->quantity_in_stock);
     }
 
-    public function test_update_payment_status(): void
+    private function setStatus(OnlineOrder $order, string $status)
+    {
+        return $this->actingAs($this->admin)->patch(route('admin.online-orders.update-status', $order), ['status' => $status]);
+    }
+
+    public function test_cancel_reopen_cancel_does_not_create_phantom_stock(): void
+    {
+        [$order, $product] = $this->makeOrderWithItem(productQty: 5, orderedQty: 3);
+
+        $this->setStatus($order, 'cancelled');
+        $this->setStatus($order, 'confirmed')->assertSessionHas('error');
+        $this->setStatus($order, 'cancelled');
+
+        $this->assertSame('cancelled', $order->fresh()->status);
+        $this->assertSame(8, (int) $product->fresh()->quantity_in_stock); // 5 + 3, une seule fois
+    }
+
+    public function test_cancellation_records_a_stock_movement(): void
+    {
+        [$order, $product] = $this->makeOrderWithItem(productQty: 5, orderedQty: 3);
+
+        $this->setStatus($order, 'cancelled');
+
+        $movement = \App\Models\StockMovement::where('product_id', $product->id)->firstOrFail();
+        $this->assertSame(3, (int) $movement->quantity);
+        $this->assertSame(5, (int) $movement->quantity_before);
+        $this->assertSame(8, (int) $movement->quantity_after);
+    }
+
+    public function test_delivered_order_cannot_be_cancelled(): void
+    {
+        [$order, $product] = $this->makeOrderWithItem(productQty: 5, orderedQty: 3);
+        $order->update(['status' => 'delivered']);
+
+        $this->setStatus($order, 'cancelled')->assertSessionHas('error');
+
+        $this->assertSame('delivered', $order->fresh()->status);
+        $this->assertSame(5, (int) $product->fresh()->quantity_in_stock);
+    }
+
+    // ── paiement : vente + entrée en caisse ─────────────────────────────────
+
+    private function openRegister(?Shop $shop = null): \App\Models\CashRegister
+    {
+        Role::firstOrCreate(['name' => 'caissiere', 'guard_name' => 'web']);
+        $shop ??= $this->shop;
+        $cashier = User::factory()->create(['shop_id' => $shop->id, 'is_active' => true]);
+        $cashier->assignRole('caissiere');
+
+        return \App\Models\CashRegister::create([
+            'shop_id' => $shop->id, 'user_id' => $cashier->id, 'date' => today(),
+            'opening_balance' => 0, 'status' => 'open', 'opened_at' => now(),
+        ]);
+    }
+
+    private function markPaid(OnlineOrder $order, ?int $registerId)
+    {
+        return $this->actingAs($this->admin)->patch(route('admin.online-orders.update-payment', $order), [
+            'payment_status' => 'paid', 'cash_register_id' => $registerId,
+        ]);
+    }
+
+    public function test_paid_order_enters_the_chosen_register_and_the_reports(): void
+    {
+        [$order, $product] = $this->makeOrderWithItem(productQty: 5, orderedQty: 2); // 10 000 F
+        $register = $this->openRegister();
+
+        $this->markPaid($order, $register->id)->assertSessionHas('success');
+
+        $fresh = $order->fresh();
+        $this->assertSame('paid', $fresh->payment_status);
+        $this->assertNotNull($fresh->sale_id);
+        $this->assertSame(10_000.0, $register->fresh()->calculated_balance);   // l'argent est dans la caisse
+        $this->assertSame(5, (int) $product->fresh()->quantity_in_stock);      // pas de 2e sortie de stock
+
+        $sale = \App\Models\Sale::withoutGlobalScopes()->findOrFail($fresh->sale_id);
+        $this->assertSame(10_000.0, (float) $sale->total_amount);
+        $this->assertSame(1, $sale->items()->count());
+
+        $today   = today()->toDateString();
+        $revenue = app(\App\Services\Reports\FinancialReportService::class)->getRevenue($today, $today, $this->shop->id, 0, 0, 0);
+        $this->assertSame(10_000.0, (float) $revenue['salesRevenue']);          // compté dans le CA
+    }
+
+    public function test_paid_requires_an_open_register_of_the_orders_shop(): void
     {
         [$order] = $this->makeOrderWithItem();
+        $otherShop     = Shop::create(['name' => 'Autre', 'code' => 'AUT', 'is_active' => true]);
+        $otherRegister = $this->openRegister($otherShop);
+        $closed        = $this->openRegister();
+        $closed->update(['status' => 'closed', 'closed_at' => now()]);
 
-        $response = $this->actingAs($this->admin)->patch(route('admin.online-orders.update-payment', $order), [
-            'payment_status' => 'paid',
-        ]);
+        $this->markPaid($order, null)->assertSessionHasErrors('cash_register_id');
+        $this->markPaid($order, $otherRegister->id)->assertSessionHas('error');
+        $this->markPaid($order, $closed->id)->assertSessionHas('error');
 
-        $response->assertRedirect();
-        $this->assertSame('paid', $order->fresh()->payment_status);
+        $this->assertSame('pending', $order->fresh()->payment_status);
+        $this->assertSame(0, \App\Models\Sale::withoutGlobalScopes()->count());
+        $this->assertSame(0, \App\Models\CashTransaction::count());
+    }
+
+    public function test_marking_paid_twice_records_the_money_once(): void
+    {
+        [$order] = $this->makeOrderWithItem();
+        $register = $this->openRegister();
+
+        $this->markPaid($order, $register->id);
+        $this->markPaid($order, $register->id);
+
+        $this->assertSame(1, \App\Models\Sale::withoutGlobalScopes()->count());
+        $this->assertSame(10_000.0, $register->fresh()->calculated_balance);
+    }
+
+    public function test_paid_order_is_refunded_through_its_sale_then_cancelled_without_double_restock(): void
+    {
+        [$order, $product] = $this->makeOrderWithItem(productQty: 5, orderedQty: 2);
+        $register = $this->openRegister();
+        $this->markPaid($order, $register->id);
+
+        // Annuler la commande directement est refusé : l'argent doit d'abord ressortir.
+        $this->setStatus($order, 'cancelled')->assertSessionHas('error');
+        $this->assertSame(5, (int) $product->fresh()->quantity_in_stock);
+
+        // La caissière annule la vente : remboursement + stock remis.
+        $sale = \App\Models\Sale::withoutGlobalScopes()->findOrFail($order->fresh()->sale_id);
+        app(\App\Services\SaleService::class)->cancel($sale, 'Client rembourse', $register->user);
+        $this->assertSame(7, (int) $product->fresh()->quantity_in_stock);
+
+        // La commande peut alors être annulée, sans remettre le stock une 2e fois.
+        $this->setStatus($order, 'cancelled')->assertSessionHas('success');
+        $this->assertSame(7, (int) $product->fresh()->quantity_in_stock);
+        $this->assertSame(0.0, $register->fresh()->calculated_balance);
+    }
+
+    public function test_show_lists_open_registers_of_the_orders_shop(): void
+    {
+        [$order] = $this->makeOrderWithItem();
+        $register = $this->openRegister();
+
+        $this->actingAs($this->admin)->get(route('admin.online-orders.show', $order))
+            ->assertOk()
+            ->assertSee('value="' . $register->id . '"', false)
+            ->assertSee($register->user->name);
     }
 
     public function test_add_note(): void

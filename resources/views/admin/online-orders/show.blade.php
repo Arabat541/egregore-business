@@ -153,16 +153,33 @@
                             {{ $onlineOrder->payment_status === 'paid' ? 'Payé' : ($onlineOrder->payment_status === 'refunded' ? 'Remboursé' : 'En attente') }}
                         </span>
                     </p>
+                    @if($onlineOrder->payment_status === 'paid')
+                        <p class="small text-muted mb-0">
+                            Encaissée{{ $onlineOrder->sale ? ' — vente ' . $onlineOrder->sale->invoice_number : '' }}.
+                            Pour rembourser le client, annulez cette vente depuis la caisse.
+                        </p>
+                    @else
                     <form action="{{ route('admin.online-orders.update-payment', $onlineOrder) }}" method="POST">
                         @csrf
                         @method('PATCH')
                         <select name="payment_status" class="form-select mb-2">
                             <option value="pending" {{ $onlineOrder->payment_status === 'pending' ? 'selected' : '' }}>En attente</option>
-                            <option value="paid" {{ $onlineOrder->payment_status === 'paid' ? 'selected' : '' }}>Payé</option>
+                            <option value="paid">Payé</option>
                             <option value="refunded" {{ $onlineOrder->payment_status === 'refunded' ? 'selected' : '' }}>Remboursé</option>
                         </select>
+                        <label class="form-label small mb-1">Caisse qui reçoit l'argent (si « Payé ») :</label>
+                        <select name="cash_register_id" class="form-select mb-2">
+                            <option value="">— Choisir une caisse ouverte —</option>
+                            @foreach($openRegisters as $register)
+                                <option value="{{ $register->id }}">{{ $register->user?->name }} — ouverte le {{ $register->opened_at?->format('d/m H:i') }}</option>
+                            @endforeach
+                        </select>
+                        @if($openRegisters->isEmpty())
+                            <p class="small text-danger mb-2">Aucune caisse ouverte dans cette boutique : une caissière doit ouvrir sa caisse pour encaisser la commande.</p>
+                        @endif
                         <button type="submit" class="btn btn-outline-primary w-100 btn-sm">Mettre à jour le paiement</button>
                     </form>
+                    @endif
                 </div>
             </div>
 

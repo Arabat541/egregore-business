@@ -44,9 +44,16 @@ class OnlineOrderController extends Controller
 
     public function show(OnlineOrder $onlineOrder)
     {
-        $onlineOrder->load('items.product', 'shop', 'processedBy');
+        $onlineOrder->load('items.product', 'shop', 'processedBy', 'sale');
 
-        return view('admin.online-orders.show', compact('onlineOrder'));
+        // Caisses où l'argent d'une commande payée peut entrer : celles ouvertes dans sa boutique.
+        $openRegisters = \App\Models\CashRegister::withoutGlobalScope('shop')
+            ->with('user:id,name')
+            ->where('shop_id', $onlineOrder->shop_id)
+            ->where('status', 'open')
+            ->get();
+
+        return view('admin.online-orders.show', compact('onlineOrder', 'openRegisters'));
     }
 
     public function updateStatus(Request $request, OnlineOrder $onlineOrder)
@@ -62,11 +69,19 @@ class OnlineOrderController extends Controller
 
     public function updatePayment(Request $request, OnlineOrder $onlineOrder)
     {
-        $request->validate([
-            'payment_status' => 'required|in:pending,paid,refunded',
+        $validated = $request->validate([
+            'payment_status'   => 'required|in:pending,paid,refunded',
+            'cash_register_id' => 'nullable|required_if:payment_status,paid|integer',
+        ], [
+            'cash_register_id.required_if' => 'Choisissez la caisse dans laquelle l\'argent entre.',
         ]);
 
-        $this->onlineOrderService->updatePaymentStatus($onlineOrder, $request->payment_status);
+        $this->onlineOrderService->updatePaymentStatus(
+            $onlineOrder,
+            $validated['payment_status'],
+            isset($validated['cash_register_id']) ? (int) $validated['cash_register_id'] : null,
+            auth()->user()
+        );
 
         return back()->with('success', 'Statut de paiement mis à jour.');
     }

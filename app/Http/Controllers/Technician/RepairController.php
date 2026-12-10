@@ -135,6 +135,10 @@ class RepairController extends Controller
     {
         $this->authorizeRepair($repair);
 
+        if ($repair->isLockedForWorkshop()) {
+            return back()->with('error', 'Cette réparation est non payée, livrée ou annulée : elle ne peut plus être modifiée depuis l\'atelier.');
+        }
+
         $validated = $request->validate([
             'status' => 'required|in:in_diagnosis,waiting_parts,in_repair,repaired,ready_for_pickup,unrepairable',
             'repair_notes' => 'nullable|string',
@@ -172,6 +176,10 @@ class RepairController extends Controller
     public function update(Request $request, Repair $repair)
     {
         $this->authorizeRepair($repair);
+
+        if ($repair->isLockedForWorkshop()) {
+            return back()->with('error', 'Cette réparation est non payée, livrée ou annulée : elle ne peut plus être modifiée depuis l\'atelier.');
+        }
 
         $validated = $request->validate([
             'diagnosis' => 'nullable|string',
@@ -250,6 +258,10 @@ class RepairController extends Controller
     public function markAsRepaired(Request $request, Repair $repair)
     {
         $this->authorizeRepair($repair);
+
+        if ($repair->isLockedForWorkshop()) {
+            return back()->with('error', 'Cette réparation est non payée, livrée ou annulée : elle ne peut plus être modifiée depuis l\'atelier.');
+        }
 
         $validated = $request->validate([
             'final_cost' => 'required|numeric|min:0',

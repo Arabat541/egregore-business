@@ -17,6 +17,7 @@ class OnlineOrder extends Model
         'order_number',
         'confirmation_token',
         'shop_id',
+        'sale_id',
         'customer_name',
         'customer_phone',
         'customer_email',
@@ -160,6 +161,12 @@ class OnlineOrder extends Model
     public function shop()
     {
         return $this->belongsTo(Shop::class);
+    }
+
+    /** Vente créée quand la commande est marquée payée. */
+    public function sale()
+    {
+        return $this->belongsTo(Sale::class)->withoutGlobalScope('shop');
     }
 
     public function processedBy()

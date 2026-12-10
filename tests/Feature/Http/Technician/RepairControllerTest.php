@@ -77,4 +77,54 @@ final class RepairControllerTest extends TestCase
         $response->assertForbidden();
         $this->assertNotSame(Repair::STATUS_REPAIRED, $this->repair->fresh()->status);
     }
+
+    /** @return array<string, array{string}> */
+    public static function lockedStatuses(): array
+    {
+        return [
+            'non payée' => [Repair::STATUS_PENDING_PAYMENT],
+            'livrée'    => [Repair::STATUS_DELIVERED],
+            'annulée'   => [Repair::STATUS_CANCELLED],
+        ];
+    }
+
+    /** @dataProvider lockedStatuses */
+    public function test_locked_repair_status_cannot_be_changed(string $status): void
+    {
+        $this->repair->update(['status' => $status]);
+
+        $this->actingAs($this->technician)->put(route('technician.repairs.update-status', $this->repair), [
+            'status' => Repair::STATUS_IN_REPAIR,
+        ])->assertSessionHas('error');
+
+        $this->assertSame($status, $this->repair->fresh()->status);
+    }
+
+    /** @dataProvider lockedStatuses */
+    public function test_locked_repair_work_and_price_cannot_be_changed(string $status): void
+    {
+        $this->repair->update(['status' => $status, 'labor_cost' => 5_000, 'final_cost' => 8_000]);
+
+        $this->actingAs($this->technician)->put(route('technician.repairs.update', $this->repair), [
+            'labor_cost' => 50_000,
+        ])->assertSessionHas('error');
+
+        $this->actingAs($this->technician)->post(route('technician.repairs.mark-repaired', $this->repair), [
+            'final_cost' => 1_000,
+        ])->assertSessionHas('error');
+
+        $fresh = $this->repair->fresh();
+        $this->assertSame($status, $fresh->status);
+        $this->assertSame(5_000.0, (float) $fresh->labor_cost);
+        $this->assertSame(8_000.0, (float) $fresh->final_cost);
+    }
+
+    public function test_active_repair_status_can_still_be_changed(): void
+    {
+        $this->actingAs($this->technician)->put(route('technician.repairs.update-status', $this->repair), [
+            'status' => Repair::STATUS_WAITING_PARTS,
+        ])->assertSessionHas('success');
+
+        $this->assertSame(Repair::STATUS_WAITING_PARTS, $this->repair->fresh()->status);
+    }
 }
