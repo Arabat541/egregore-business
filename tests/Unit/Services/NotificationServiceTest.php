@@ -74,6 +74,38 @@ final class NotificationServiceTest extends TestCase
         $this->assertSame(0, Notification::where('user_id', $adminShopB->id)->count());
     }
 
+    public function test_stock_alerts_reach_global_admins_without_shop(): void
+    {
+        // Cas normal en production : l'admin n'est rattaché à aucune boutique.
+        $globalAdmin = $this->makeUser('admin', null);
+        $product     = Product::factory()->create(['shop_id' => $this->shopA->id, 'quantity_in_stock' => 0]);
+
+        $this->service->stockLow($product);
+        $this->service->stockCritical($product);
+
+        $this->assertSame(2, Notification::where('user_id', $globalAdmin->id)->count());
+    }
+
+    public function test_stale_repairs_and_weekly_report_reach_global_admins(): void
+    {
+        $globalAdmin = $this->makeUser('admin', null);
+        $cashier     = $this->makeUser('caissiere', $this->shopA->id);
+        $customer    = Customer::factory()->create(['shop_id' => $this->shopA->id]);
+        $repair      = \App\Models\Repair::create([
+            'shop_id' => $this->shopA->id, 'customer_id' => $customer->id, 'created_by' => $cashier->id,
+            'device_type' => 'smartphone', 'device_brand' => 'Samsung', 'device_model' => 'S21',
+            'reported_issue' => 'Écran', 'status' => \App\Models\Repair::STATUS_IN_REPAIR,
+            'estimated_cost' => 10_000, 'amount_paid' => 0,
+        ]);
+        \App\Models\Repair::whereKey($repair->id)->update(['updated_at' => now()->subDays(10)]);
+
+        $this->artisan('app:check-stale-repairs')->assertSuccessful();
+        $this->artisan('app:weekly-report')->assertSuccessful();
+
+        $this->assertSame(1, Notification::where('user_id', $globalAdmin->id)->where('title', 'like', 'Réparation inactive%')->count());
+        $this->assertSame(2, Notification::where('user_id', $globalAdmin->id)->where('title', 'like', '%Rapport semaine%')->count()); // une par boutique
+    }
+
     public function test_sav_created_notifies_shop_staff_and_super_admins_without_shop(): void
     {
         $shopStaff  = $this->makeUser('caissiere', $this->shopA->id);

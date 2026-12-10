@@ -7,7 +7,6 @@ namespace App\Console\Commands;
 use App\Models\Notification;
 use App\Models\Repair;
 use App\Models\Shop;
-use App\Models\User;
 use App\Services\NotificationService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
@@ -29,11 +28,8 @@ class CheckStaleRepairsCommand extends Command
         $force      = $this->option('force');
         $totalCount = 0;
 
-        Shop::where('is_active', true)->each(function ($shop) use ($days, $force, &$totalCount) {
-            $shopAdmins = User::role('admin')
-                ->where('shop_id', $shop->id)
-                ->where('is_active', true)
-                ->get();
+        Shop::where('is_active', true)->each(function ($shop) use ($notifications, $days, $force, &$totalCount) {
+            $shopAdmins = $notifications->shopAdmins($shop->id);
 
             if ($shopAdmins->isEmpty()) {
                 return;

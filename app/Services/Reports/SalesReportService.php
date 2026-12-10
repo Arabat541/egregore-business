@@ -18,7 +18,8 @@ final class SalesReportService
     //  Query builder partagé
     // ──────────────────────────────────────────────────────────────
 
-    private function baseQuery(
+    /** Ventes comptées dans le rapport (et son export CSV) : annulées et ventes « pièces » exclues. */
+    public function baseQuery(
         string $start,
         string $end,
         ?int $shopId,

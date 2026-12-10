@@ -148,6 +148,18 @@ class NotificationService
         );
     }
 
+    /**
+     * Admins actifs concernés par une boutique : ceux rattachés à cette boutique
+     * et les admins globaux (sans boutique — le cas normal, cf. seeders).
+     */
+    public function shopAdmins(?int $shopId): Collection
+    {
+        return User::role('admin')
+            ->where('is_active', true)
+            ->where(fn($q) => $q->where('shop_id', $shopId)->orWhereNull('shop_id'))
+            ->get();
+    }
+
     // ==================== NOTIFICATIONS STOCK ====================
 
     /**
@@ -155,9 +167,7 @@ class NotificationService
      */
     public function stockLow(Product $product): void
     {
-        $admins = User::role('admin')
-            ->where('shop_id', $product->shop_id)
-            ->get();
+        $admins = $this->shopAdmins($product->shop_id);
 
         $this->createForUsers(
             $admins,
@@ -174,9 +184,7 @@ class NotificationService
      */
     public function stockCritical(Product $product): void
     {
-        $admins = User::role('admin')
-            ->where('shop_id', $product->shop_id)
-            ->get();
+        $admins = $this->shopAdmins($product->shop_id);
 
         $this->createForUsers(
             $admins,

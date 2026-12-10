@@ -6,7 +6,7 @@ namespace App\Console\Commands;
 
 use App\Models\Notification;
 use App\Models\Shop;
-use App\Models\User;
+use App\Services\NotificationService;
 use App\Services\Reports\FinancialReportService;
 use Illuminate\Console\Command;
 
@@ -20,18 +20,15 @@ class WeeklyReportCommand extends Command
                             {--weeks=1 : Nombre de semaines à couvrir}';
     protected $description = 'Envoie un rapport hebdomadaire de CA aux admins (par boutique)';
 
-    public function handle(FinancialReportService $financial): int
+    public function handle(FinancialReportService $financial, NotificationService $notifications): int
     {
         $weeks = (int) $this->option('weeks');
         $from  = now()->subWeeks($weeks)->startOfWeek()->format('Y-m-d');
         $to    = now()->endOfWeek()->format('Y-m-d');
         $fmt   = fn(float $v) => number_format($v, 0, ',', ' ');
 
-        Shop::where('is_active', true)->each(function ($shop) use ($financial, $from, $to, $fmt) {
-            $shopAdmins = User::role('admin')
-                ->where('shop_id', $shop->id)
-                ->where('is_active', true)
-                ->get();
+        Shop::where('is_active', true)->each(function ($shop) use ($financial, $notifications, $from, $to, $fmt) {
+            $shopAdmins = $notifications->shopAdmins($shop->id);
 
             if ($shopAdmins->isEmpty()) {
                 return;

@@ -739,7 +739,7 @@ class ReportController extends Controller
         $endDate   = $request->get('end_date', Carbon::now()->format('Y-m-d'));
 
         return match ($type) {
-            'sales'   => $this->exportSales($startDate, $endDate),
+            'sales'   => $this->exportSales($request, $startDate, $endDate),
             'repairs' => $this->exportRepairs($startDate, $endDate),
             'stock'   => $this->exportStock(),
             'sav'     => $this->exportSav($startDate, $endDate),
@@ -747,22 +747,33 @@ class ReportController extends Controller
         };
     }
 
-    protected function exportSales(string $startDate, string $endDate)
+    protected function exportSales(Request $request, string $startDate, string $endDate)
     {
+        // Mêmes ventes et mêmes filtres que l'écran du rapport : sans les ventes annulées.
+        $clientFilter = (string) $request->get('client_filter', '');
+        $query = $this->salesService->baseQuery(
+            $startDate,
+            $endDate,
+            $request->integer('shop_id') ?: null,
+            str_starts_with($clientFilter, 'c_') ? ((int) substr($clientFilter, 2) ?: null) : ($request->integer('customer_id') ?: null),
+            $request->integer('category_id') ?: null,
+            $request->integer('product_id') ?: null,
+            str_starts_with($clientFilter, 'r_') ? ((int) substr($clientFilter, 2) ?: null) : null,
+        );
+
         $filename = 'ventes_' . $startDate . '_' . $endDate . '.csv';
         $headers  = [
             'Content-Type'        => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"$filename\"",
         ];
 
-        $callback = function () use ($startDate, $endDate) {
+        $callback = function () use ($query) {
             $file = fopen('php://output', 'w');
             fprintf($file, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
-            fputcsv($file, ['N° Facture', 'Date', 'Client', 'Type', 'Produits', 'Montant', 'Payé', 'Mode', 'Caissier']);
+            fputcsv($file, ['N° Facture', 'Date', 'Boutique', 'Client', 'Type', 'Produits', 'Montant', 'Payé', 'Mode', 'Caissier']);
 
-            Sale::with(['customer', 'reseller', 'user', 'items.product'])
-                ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
+            $query->with(['shop', 'customer', 'reseller', 'user', 'items.product'])
                 ->lazyById()
                 ->each(function ($sale) use ($file) {
                     $client   = $sale->client_type === 'customer'
@@ -773,6 +784,7 @@ class ReportController extends Controller
                     fputcsv($file, [
                         $sale->invoice_number,
                         $sale->created_at->format('d/m/Y H:i'),
+                        $sale->shop->name ?? '',
                         $client,
                         $sale->client_type === 'customer' ? 'Particulier' : 'Revendeur',
                         $products,

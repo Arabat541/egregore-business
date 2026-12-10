@@ -22,7 +22,7 @@
             </nav>
         </div>
         <div class="btn-group">
-            <a href="{{ route('admin.reports.export', ['type' => 'sales', 'start_date' => $startDate, 'end_date' => $endDate, 'shop_id' => $shopId, 'customer_id' => $customerId, 'category_id' => $categoryId, 'product_id' => $productId]) }}"
+            <a href="{{ route('admin.reports.export', ['type' => 'sales', 'start_date' => $startDate, 'end_date' => $endDate, 'shop_id' => $shopId, 'client_filter' => $clientFilter, 'category_id' => $categoryId, 'product_id' => $productId]) }}"
                class="btn btn-outline-success">
                 <i class="bi bi-download me-2"></i>Exporter CSV
             </a>
