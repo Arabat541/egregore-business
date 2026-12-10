@@ -302,6 +302,75 @@ final class ResellerPaymentServiceTest extends TestCase
         $this->assertSame(5, (int) $movement->quantity_after);
     }
 
+    /** Facture de 2 pièces à 10 000 pour CE revendeur : renvoie la ligne. */
+    private function invoiceLine(\App\Models\Product $product, ?Reseller $reseller = null): \App\Models\SaleItem
+    {
+        $sale = Sale::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->user->id, 'reseller_id' => ($reseller ?? $this->reseller)->id,
+            'client_type' => 'reseller', 'subtotal' => 20_000, 'discount_amount' => 0, 'tax_amount' => 0,
+            'total_amount' => 20_000, 'amount_paid' => 0, 'amount_given' => 0, 'amount_due' => 20_000,
+            'payment_status' => 'credit', 'payment_method' => 'cash',
+        ]);
+
+        return \App\Models\SaleItem::create([
+            'sale_id' => $sale->id, 'product_id' => $product->id, 'quantity' => 2,
+            'unit_price' => 10_000, 'discount' => 0, 'total_price' => 20_000,
+        ]);
+    }
+
+    private function returnLine(\App\Models\SaleItem $line, int $qty): ResellerPayment
+    {
+        return $this->service->processPayment(
+            $this->reseller,
+            ['returns' => [[
+                'product_id' => $line->product_id, 'quantity' => $qty, 'unit_price' => 10_000,
+                'condition' => 'good', 'sale_id' => $line->sale_id, 'sale_item_id' => $line->id,
+            ]]],
+            null, $this->cashRegister, $this->user->id, $this->shop->id,
+        );
+    }
+
+    public function test_same_invoice_line_cannot_be_returned_twice(): void
+    {
+        $product = \App\Models\Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 0]);
+        $line    = $this->invoiceLine($product);
+
+        $this->returnLine($line, 2);
+        $debtAfterFirst = (float) $this->reseller->fresh()->current_debt;
+        $this->travel(11)->seconds(); // un autre jour / un autre passage, pas un double clic
+
+        try {
+            $this->returnLine($line, 2);
+            $this->fail('Les 2 pièces étaient déjà revenues.');
+        } catch (\App\Exceptions\Reseller\ReturnExceedsPurchasedQuantityException) {
+        }
+
+        $this->assertSame(2, (int) $product->fresh()->quantity_in_stock);
+        $this->assertSame($debtAfterFirst, (float) $this->reseller->fresh()->current_debt);
+    }
+
+    public function test_a_cancelled_return_can_be_made_again(): void
+    {
+        $product = \App\Models\Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 0]);
+        $line    = $this->invoiceLine($product);
+
+        $this->service->cancelPayment($this->returnLine($line, 2), 'Erreur de saisie', $this->user->id);
+        $this->travel(11)->seconds();
+        $this->returnLine($line, 2); // les pièces n'étaient plus comptées comme revenues
+
+        $this->assertSame(2, (int) $product->fresh()->quantity_in_stock);
+    }
+
+    public function test_invoice_line_of_another_reseller_cannot_be_returned(): void
+    {
+        $other   = Reseller::create(['company_name' => 'Autre', 'contact_name' => 'B', 'phone' => '0722222222', 'credit_limit' => 100_000]);
+        $product = \App\Models\Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 0]);
+        $line    = $this->invoiceLine($product, $other);
+
+        $this->expectException(\App\Exceptions\Reseller\ReturnExceedsPurchasedQuantityException::class);
+        $this->returnLine($line, 1);
+    }
+
     public function test_same_amount_paid_again_later_goes_through(): void
     {
         $this->pay(50_000);

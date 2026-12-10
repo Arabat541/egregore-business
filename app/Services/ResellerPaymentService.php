@@ -58,6 +58,49 @@ final class ResellerPaymentService
     }
 
     /**
+     * Chaque retour rattaché à une ligne de facture : la ligne doit appartenir à une
+     * vente non annulée de CE revendeur, pour ce produit, et la quantité ne peut pas
+     * dépasser « achetée − déjà retournée ». Les retours d'un paiement annulé sont
+     * supprimés à l'annulation : la somme des retours existants est donc nette.
+     *
+     * @param  array<array{product_id?:int,quantity?:int,sale_item_id?:int}>  $returns
+     *
+     * @throws ReturnExceedsPurchasedQuantityException
+     */
+    private function assertReturnsAvailable(Reseller $reseller, array $returns): void
+    {
+        $requested = [];
+
+        foreach ($returns as $r) {
+            if (empty($r['product_id']) || empty($r['quantity']) || empty($r['sale_item_id'])) {
+                continue;
+            }
+
+            $quantity = (int) $r['quantity'];
+            $item     = SaleItem::find($r['sale_item_id']);
+            $sale     = $item ? Sale::withoutGlobalScopes()->find($item->sale_id) : null;
+            $name     = Product::withoutGlobalScopes()->find($r['product_id'])?->name ?? 'Produit';
+
+            if (
+                !$item || !$sale
+                || (int) $item->product_id !== (int) $r['product_id']
+                || (int) $sale->reseller_id !== (int) $reseller->id
+                || $sale->payment_status === 'cancelled'
+            ) {
+                throw ReturnExceedsPurchasedQuantityException::create($quantity, 0, $name);
+            }
+
+            $requested[$item->id] = ($requested[$item->id] ?? 0) + $quantity;
+            $alreadyReturned      = (int) ProductReturn::withoutGlobalScopes()->where('sale_item_id', $item->id)->sum('quantity');
+            $returnable           = max(0, (int) $item->quantity - $alreadyReturned);
+
+            if ($requested[$item->id] > $returnable) {
+                throw ReturnExceedsPurchasedQuantityException::create($requested[$item->id], $returnable, $name);
+            }
+        }
+    }
+
+    /**
      * Vérifie les retours (quantité vs achetée, valeur vs facture), qu'un montant
      * ou retour est bien fourni, que le total ne dépasse pas la dette de LA
      * boutique courante (distincte de la dette globale multi-boutiques vérifiée
@@ -174,6 +217,10 @@ final class ResellerPaymentService
             if ($totalPayment > (float) $reseller->current_debt + 0.01) {
                 throw PaymentExceedsDebtException::create($totalPayment, (float) $reseller->current_debt);
             }
+
+            // Sous le verrou du revendeur : deux paiements simultanés ne peuvent pas
+            // retourner la même ligne de facture.
+            $this->assertReturnsAvailable($reseller, $returns);
 
             $debtBefore = (float) $reseller->current_debt;
 
