@@ -305,7 +305,7 @@
                                         <i class="bi bi-eye"></i>
                                     </a>
 
-                                    @if($cr->status === 'closed')
+                                    @if($cr->status === 'closed' && $cr->date->isToday())
                                         <button type="button" class="btn btn-outline-warning btn-sm" 
                                                 data-bs-toggle="modal" data-bs-target="#reopenModal{{ $cr->id }}"
                                                 title="Réouvrir">

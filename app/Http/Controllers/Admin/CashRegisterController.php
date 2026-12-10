@@ -145,6 +145,12 @@ class CashRegisterController extends Controller
             return back()->with('error', 'Cette caisse n\'est pas fermée.');
         }
 
+        // Une caisse rouverte reçoit toutes les opérations suivantes de la caissière :
+        // rouvrir celle d'un autre jour daterait les ventes d'aujourd'hui de ce jour-là.
+        if (!$cashRegister->date->isToday()) {
+            return back()->with('error', 'Seule une caisse du jour peut être réouverte. Pour corriger une ancienne journée, passez par une entrée ou une sortie de caisse aujourd\'hui.');
+        }
+
         // Vérifier s'il n'y a pas déjà une caisse ouverte pour cet utilisateur
         $openRegister = CashRegister::getOpenRegisterForUser($cashRegister->user_id);
         if ($openRegister) {

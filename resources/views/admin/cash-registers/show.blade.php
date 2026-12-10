@@ -24,7 +24,7 @@
             <a href="{{ route('admin.cash-registers.show-pdf', $cashRegister) }}" class="btn btn-danger" target="_blank">
                 <i class="bi bi-file-earmark-pdf me-1"></i>PDF
             </a>
-            @if($cashRegister->status === 'closed')
+            @if($cashRegister->status === 'closed' && $cashRegister->date->isToday())
                 <form action="{{ route('admin.cash-registers.reopen', $cashRegister) }}" method="POST" class="d-inline">
                     @csrf
                     <button type="submit" class="btn btn-warning" onclick="return confirm('Réouvrir cette caisse ?');">
