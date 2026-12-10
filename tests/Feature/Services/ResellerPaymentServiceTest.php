@@ -179,6 +179,32 @@ final class ResellerPaymentServiceTest extends TestCase
         $this->assertSame(180_000.0, (float) $this->reseller->fresh()->current_debt);
     }
 
+    public function test_invoice_of_another_reseller_cannot_be_paid_on_this_account(): void
+    {
+        $other = Reseller::create([
+            'company_name' => 'Autre', 'contact_name' => 'B', 'phone' => '0711111111',
+            'credit_limit' => 500_000, 'current_debt' => 40_000,
+        ]);
+        $otherInvoice = Sale::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->user->id, 'reseller_id' => $other->id,
+            'client_type' => 'reseller', 'subtotal' => 40_000, 'discount_amount' => 0, 'tax_amount' => 0,
+            'total_amount' => 40_000, 'amount_paid' => 0, 'amount_given' => 0, 'amount_due' => 40_000,
+            'payment_status' => 'credit', 'payment_method' => 'cash',
+        ]);
+
+        try {
+            $this->service->processInvoicePartialPayment(
+                $this->reseller, $otherInvoice, 40_000.0, $this->paymentMethod, $this->cashRegister, $this->user->id, $this->shop->id,
+            );
+            $this->fail("La facture d'un autre revendeur aurait dû être refusée.");
+        } catch (\App\Exceptions\Reseller\InvoiceNotPayableException) {
+        }
+
+        $this->assertSame(200_000.0, (float) $this->reseller->fresh()->current_debt);
+        $this->assertSame(40_000.0, (float) $otherInvoice->fresh()->amount_due);
+        $this->assertSame(0, ResellerPayment::count());
+    }
+
     public function test_invoice_partial_payment_marks_paid_when_fully_settled(): void
     {
         $sale = Sale::create([

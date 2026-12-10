@@ -10,6 +10,7 @@ use App\Exceptions\Reseller\EmptyPaymentException;
 use App\Exceptions\Reseller\MissingPaymentMethodException;
 use App\Exceptions\Reseller\PaymentAlreadyCancelledException;
 use App\Exceptions\Reseller\PaymentExceedsDebtException;
+use App\Exceptions\Reseller\InvoiceNotPayableException;
 use App\Exceptions\Reseller\PaymentExceedsInvoiceException;
 use App\Exceptions\Reseller\ReturnExceedsPurchasedQuantityException;
 use App\Exceptions\Reseller\ReturnValueExceedsInvoiceException;
@@ -431,6 +432,16 @@ final class ResellerPaymentService
         ): ResellerPayment {
             $reseller = $this->lockReseller($reseller, $userId, $cashAmount);
             $sale     = Sale::withoutGlobalScopes()->lockForUpdate()->findOrFail($sale->id);
+
+            // La facture doit être celle de CE revendeur (sinon sa dette baisse pendant
+            // qu'on solde la facture d'un autre), dans cette boutique, et pas annulée.
+            if (
+                (int) $sale->reseller_id !== (int) $reseller->id
+                || $sale->payment_status === 'cancelled'
+                || ($shopId !== null && (int) $sale->shop_id !== $shopId)
+            ) {
+                throw new InvoiceNotPayableException();
+            }
 
             if ($cashAmount > (float) $sale->amount_due + 0.01) {
                 throw PaymentExceedsInvoiceException::create($cashAmount, (float) $sale->amount_due);
