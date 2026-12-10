@@ -245,11 +245,12 @@
                                     <option value="other" {{ $sav->resolution_type == 'other' ? 'selected' : '' }}>Autre</option>
                                 </select>
                             </div>
-                            <div class="mb-3">
-                                <label class="form-label">Montant remboursé (FCFA)</label>
-                                <input type="number" name="refund_amount" class="form-control" 
-                                       value="{{ $sav->refund_amount }}" min="0">
-                            </div>
+                            @if($sav->refund_amount > 0)
+                            <p class="small text-muted mb-3">
+                                Montant remboursé : {{ number_format($sav->refund_amount, 0, ',', ' ') }} FCFA
+                                (enregistré par le retour en stock).
+                            </p>
+                            @endif
                             <div class="mb-3">
                                 <label class="form-label">Notes de résolution</label>
                                 <textarea name="resolution_notes" class="form-control" rows="3">{{ $sav->resolution_notes }}</textarea>

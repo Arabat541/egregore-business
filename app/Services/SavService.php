@@ -197,7 +197,8 @@ final class SavService
         if (in_array($validated['status'], ['resolved', 'closed'], true)) {
             $ticket->resolution_type  = $validated['resolution_type'] ?? null;
             $ticket->resolution_notes = $validated['resolution_notes'] ?? null;
-            $ticket->refund_amount    = $validated['refund_amount'] ?? 0;
+            // refund_amount n'est fixé que par le retour en stock (argent réellement sorti
+            // de la caisse) : le bénéfice et l'annulation du retour s'appuient dessus.
 
             if ($validated['status'] === 'resolved' && !$ticket->resolved_at) {
                 $ticket->resolved_at = now();

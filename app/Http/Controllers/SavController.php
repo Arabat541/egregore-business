@@ -174,7 +174,6 @@ class SavController extends Controller
             'status' => 'required|in:open,in_progress,waiting_customer,waiting_parts,resolved,closed,rejected',
             'resolution_type' => 'nullable|required_if:status,resolved,closed|in:repaired,exchanged,refunded,rejected,no_action,other',
             'resolution_notes' => 'nullable|string',
-            'refund_amount' => 'nullable|numeric|min:0',
         ]);
 
         $this->savService->updateTicketStatus($sav, $validated, Auth::id());

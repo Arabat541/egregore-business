@@ -166,6 +166,23 @@ final class SavControllerTest extends TestCase
         $this->assertSame(1, $fresh->comments()->count());
     }
 
+    public function test_closing_a_ticket_keeps_the_real_refund_amount(): void
+    {
+        // Ticket déjà remboursé de 5 000 F par le retour en stock (argent sorti de la caisse).
+        $ticket = SavTicket::create([
+            'shop_id' => $this->shop->id, 'ticket_number' => 'SAV-TEST-REF', 'type' => 'return',
+            'issue_description' => 'Test', 'priority' => 'medium', 'status' => 'in_progress',
+            'created_by' => $this->cashier->id, 'stock_returned' => true, 'refund_amount' => 5_000,
+        ]);
+
+        // Clôture avec un montant saisi à la main (ou vide) : il ne doit rien changer.
+        $this->actingAs($this->cashier)->put(route('sav.update-status', $ticket), [
+            'status' => 'closed', 'resolution_type' => 'refunded', 'refund_amount' => 0,
+        ])->assertRedirect();
+
+        $this->assertSame(5_000.0, (float) $ticket->fresh()->refund_amount);
+    }
+
     public function test_assign_ticket_adds_comment(): void
     {
         $ticket = SavTicket::create([
