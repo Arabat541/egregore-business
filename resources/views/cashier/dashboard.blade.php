@@ -40,7 +40,7 @@
 <!-- CA Total du jour -->
 <div class="row g-4 mb-4">
     <div class="col-12">
-        <div class="card border-0 shadow-sm" style="background: linear-gradient(135deg, #0d6efd, #6610f2);">
+        <div class="card border-0 shadow-sm" style="background: linear-gradient(135deg, var(--bs-primary), var(--bs-indigo));">
             <div class="card-body py-4">
                 <div class="row align-items-center">
                     <div class="col-md-4 text-center text-white border-end border-white border-opacity-25">
@@ -135,7 +135,7 @@
 <!-- Statistiques Dépenses -->
 <div class="row g-4 mb-4">
     <div class="col-md-4">
-        <div class="card" style="background: linear-gradient(135deg, #fd7e14, #ffc107);">
+        <div class="card" style="background: linear-gradient(135deg, var(--bs-orange), var(--bs-warning));">
             <div class="card-body text-white">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
@@ -154,7 +154,7 @@
         </div>
     </div>
     <div class="col-md-4">
-        <div class="card" style="background: linear-gradient(135deg, #198754, #20c997);">
+        <div class="card" style="background: linear-gradient(135deg, var(--bs-success), var(--bs-teal));">
             <div class="card-body text-white">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
@@ -408,7 +408,7 @@
 
 <!-- Dernières dépenses -->
 <div class="card mt-4">
-    <div class="card-header" style="background: linear-gradient(135deg, #fd7e14, #ffc107); color: white;">
+    <div class="card-header" style="background: linear-gradient(135deg, var(--bs-orange), var(--bs-warning)); color: white;">
         <i class="bi bi-wallet2"></i> Dernières dépenses
     </div>
     <div class="card-body">
@@ -433,7 +433,7 @@
                             <td>{{ $expense->expense_date->format('d/m H:i') }}</td>
                             <td>
                                 @if($expense->category)
-                                    <span class="badge" style="background-color: {{ $expense->category->color ?? '#6c757d' }}">
+                                    <span class="badge" style="background-color: {{ $expense->category->color ?? 'var(--bs-secondary)' }}">
                                         {{ $expense->category->icon ?? '📋' }} {{ $expense->category->name }}
                                     </span>
                                 @else

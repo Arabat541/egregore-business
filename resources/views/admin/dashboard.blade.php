@@ -190,7 +190,7 @@
 <!-- CA Réparations du mois (split admin/technicien) -->
 <div class="row g-4 mb-4">
     <div class="col-md-3">
-        <div class="card" style="background: linear-gradient(135deg, #6610f2, #6f42c1);">
+        <div class="card" style="background: linear-gradient(135deg, var(--bs-indigo), #6f42c1);">
             <div class="card-body text-white">
                 <h6 class="text-white-50">Main d'œuvre (mois)</h6>
                 <h3>{{ number_format($stats['month_repair_labor'] ?? 0, 0, ',', ' ') }} <small>F</small></h3>
@@ -199,7 +199,7 @@
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card" style="background: linear-gradient(135deg, #198754, #20c997);">
+        <div class="card" style="background: linear-gradient(135deg, var(--bs-success), var(--bs-teal));">
             <div class="card-body text-white">
                 <h6 class="text-white-50">Part Admin <span class="badge bg-light text-success">{{ 100 - ($stats['tech_share_percent'] ?? 50) }}%</span></h6>
                 <h3>{{ number_format($stats['month_repair_admin_share'] ?? 0, 0, ',', ' ') }} <small>F</small></h3>
@@ -208,7 +208,7 @@
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card" style="background: linear-gradient(135deg, #0d6efd, #0dcaf0);">
+        <div class="card" style="background: linear-gradient(135deg, var(--bs-primary), var(--bs-info));">
             <div class="card-body text-white">
                 <h6 class="text-white-50">Pièces (mois)</h6>
                 <h3>{{ number_format($stats['month_repair_parts'] ?? 0, 0, ',', ' ') }} <small>F</small></h3>
@@ -217,7 +217,7 @@
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card" style="background: linear-gradient(135deg, #dc3545, #fd7e14);">
+        <div class="card" style="background: linear-gradient(135deg, var(--bs-danger), var(--bs-orange));">
             <div class="card-body text-white">
                 <h6 class="text-white-50">SAV déduit technicien</h6>
                 <h3>{{ number_format($stats['month_sav_repair_deductions'] ?? 0, 0, ',', ' ') }} <small>F</small></h3>
@@ -230,7 +230,7 @@
 <!-- Statistiques Dépenses -->
 <div class="row g-4 mb-4">
     <div class="col-md-3">
-        <div class="card" style="background: linear-gradient(135deg, #fd7e14, #ffc107);">
+        <div class="card" style="background: linear-gradient(135deg, var(--bs-orange), var(--bs-warning));">
             <div class="card-body text-white">
                 <h6 class="text-white-50">Dépenses aujourd'hui</h6>
                 <h3>{{ number_format($stats['today_expenses'], 0, ',', ' ') }} <small>F</small></h3>
@@ -241,7 +241,7 @@
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card" style="background: linear-gradient(135deg, #dc3545, #fd7e14);">
+        <div class="card" style="background: linear-gradient(135deg, var(--bs-danger), var(--bs-orange));">
             <div class="card-body text-white">
                 <h6 class="text-white-50">Dépenses du mois</h6>
                 <h3>{{ number_format($stats['month_expenses'], 0, ',', ' ') }} <small>F</small></h3>
@@ -249,7 +249,7 @@
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card" style="background: linear-gradient(135deg, #198754, #20c997);">
+        <div class="card" style="background: linear-gradient(135deg, var(--bs-success), var(--bs-teal));">
             <div class="card-body text-white">
                 <h6 class="text-white-50">Bénéfice du jour</h6>
                 <h3>{{ number_format($stats['today_profit'], 0, ',', ' ') }} <small>F</small></h3>
@@ -258,7 +258,7 @@
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card" style="background: linear-gradient(135deg, #0dcaf0, #198754);">
+        <div class="card" style="background: linear-gradient(135deg, var(--bs-info), var(--bs-success));">
             <div class="card-body text-white">
                 <h6 class="text-white-50">Bénéfice du mois</h6>
                 <h3>{{ number_format($stats['month_profit'], 0, ',', ' ') }} <small>F</small></h3>
@@ -545,7 +545,7 @@
     <!-- Réparations terminées & livrées -->
     <div class="col-md-6">
         <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #6610f2, #6f42c1); color: white;">
+            <div class="card-header d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, var(--bs-indigo), #6f42c1); color: white;">
                 <span><i class="bi bi-check2-circle"></i> Réparations terminées & livrées</span>
             </div>
             <div class="card-body">
@@ -589,7 +589,7 @@
 
     <div class="col-md-6">
         <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #fd7e14, #ffc107); color: white;">
+            <div class="card-header d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, var(--bs-orange), var(--bs-warning)); color: white;">
                 <span><i class="bi bi-wallet2"></i> Dernières dépenses</span>
                 <a href="{{ route('admin.expenses.index') }}" class="btn btn-sm btn-light">Voir tout</a>
             </div>
@@ -638,7 +638,7 @@
 
     <div class="col-md-6">
         <div class="card">
-            <div class="card-header" style="background: linear-gradient(135deg, #dc3545, #fd7e14); color: white;">
+            <div class="card-header" style="background: linear-gradient(135deg, var(--bs-danger), var(--bs-orange)); color: white;">
                 <i class="bi bi-pie-chart"></i> Top 5 catégories de dépenses (mois)
             </div>
             <div class="card-body">

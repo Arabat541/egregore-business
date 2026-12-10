@@ -132,7 +132,7 @@
                         <small class="text-muted">JPG, PNG ou WebP. Max 2 Mo.</small>
                     </div>
                     <div class="col-md-4 text-center">
-                        <div id="imagePreviewContainer" style="width:120px; height:120px; border:2px dashed #dee2e6; border-radius:12px; display:flex; align-items:center; justify-content:center; margin:auto; overflow:hidden; background:#f8f9fa;">
+                        <div id="imagePreviewContainer" style="width:120px; height:120px; border:2px dashed var(--bs-border-color); border-radius:12px; display:flex; align-items:center; justify-content:center; margin:auto; overflow:hidden; background:#f8f9fa;">
                             @if(isset($product) && $product->image)
                                 <img src="{{ asset('storage/' . $product->image) }}" id="imagePreview" style="width:100%; height:100%; object-fit:cover;">
                             @else

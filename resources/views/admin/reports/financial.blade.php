@@ -238,7 +238,7 @@
                         @foreach($expensesByCategory as $exp)
                             <div class="d-flex justify-content-between align-items-center mb-2 p-2 bg-light rounded">
                                 <span>
-                                    <span class="badge me-2" style="background-color: {{ $exp->category->color ?? '#6c757d' }}">
+                                    <span class="badge me-2" style="background-color: {{ $exp->category->color ?? 'var(--bs-secondary)' }}">
                                         <i class="fas {{ $exp->category->icon ?? 'fa-tag' }}"></i>
                                     </span>
                                     {{ $exp->category->name ?? 'Sans catégorie' }}

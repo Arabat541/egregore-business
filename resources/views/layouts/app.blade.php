@@ -483,9 +483,9 @@
                     const isProduct = group === 'Produits' && item.price !== undefined;
                     let body = '';
                     if (isProduct) {
-                        const stockColor = item.stockStatus === 'danger'  ? '#dc3545'
-                                         : item.stockStatus === 'warning' ? '#fd7e14'
-                                         :                                   '#198754';
+                        const stockColor = item.stockStatus === 'danger'  ? 'var(--bs-danger)'
+                                         : item.stockStatus === 'warning' ? 'var(--bs-orange)'
+                                         :                                   'var(--bs-success)';
                         const stockIcon  = item.stockStatus === 'danger'  ? 'bi-exclamation-triangle-fill'
                                          : item.stockStatus === 'warning' ? 'bi-exclamation-circle'
                                          :                                   'bi-check-circle';

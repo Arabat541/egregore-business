@@ -34,7 +34,7 @@
                 @php
                     $done    = $currentIdx !== false && $i < $currentIdx;
                     $current = $currentIdx !== false && $i === $currentIdx;
-                    $color   = $done ? '#198754' : ($current ? '#0d6efd' : '#dee2e6');
+                    $color   = $done ? 'var(--bs-success)' : ($current ? 'var(--bs-primary)' : 'var(--bs-border-color)');
                     $textCol = $done ? 'text-success' : ($current ? 'text-primary' : 'text-muted');
                 @endphp
                 <div class="d-flex flex-column align-items-center flex-shrink-0" style="min-width:64px;">
@@ -52,7 +52,7 @@
                     </small>
                 </div>
                 @if(!$loop->last)
-                <div class="flex-grow-1 mx-1" style="height:2px;background:{{ $done ? '#198754' : '#dee2e6' }};min-width:12px;margin-bottom:18px;"></div>
+                <div class="flex-grow-1 mx-1" style="height:2px;background:{{ $done ? 'var(--bs-success)' : 'var(--bs-border-color)' }};min-width:12px;margin-bottom:18px;"></div>
                 @endif
             @endforeach
         </div>

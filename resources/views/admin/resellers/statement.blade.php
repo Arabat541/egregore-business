@@ -399,7 +399,7 @@
 
 @push('styles')
 <style>
-    .accordion-button:not(.collapsed) { background: #f0f7ff; color: #0d6efd; }
+    .accordion-button:not(.collapsed) { background: #f0f7ff; color: var(--bs-primary); }
     .accordion-button::after { flex-shrink: 0; }
     @@media print {
         .no-print, .btn, .breadcrumb, nav, .sidebar, form, .accordion-button::after { display: none !important; }

@@ -208,7 +208,7 @@
         display: none !important;
     }
     .card {
-        border: 1px solid #dee2e6 !important;
+        border: 1px solid var(--bs-border-color) !important;
         break-inside: avoid;
     }
 }

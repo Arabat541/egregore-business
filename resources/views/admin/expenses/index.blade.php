@@ -199,7 +199,7 @@
                                         </td>
                                     @endif
                                     <td>
-                                        <span class="badge" style="background-color: {{ $expense->category->color ?? '#6c757d' }}">
+                                        <span class="badge" style="background-color: {{ $expense->category->color ?? 'var(--bs-secondary)' }}">
                                             <i class="fas {{ $expense->category->icon ?? 'fa-tag' }} me-1"></i>
                                             {{ $expense->category->name ?? '-' }}
                                         </span>

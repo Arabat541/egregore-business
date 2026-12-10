@@ -76,7 +76,7 @@
                                style="font-size:1.1rem;">
                         <div id="productDropdown"
                              style="display:none; position:absolute; top:100%; left:0; right:0; z-index:1050;
-                                    background:#fff; border:1px solid #dee2e6; border-radius:0 0 6px 6px;
+                                    background:#fff; border:1px solid var(--bs-border-color); border-radius:0 0 6px 6px;
                                     max-height:360px; overflow-y:auto; box-shadow:0 4px 12px rgba(0,0,0,.1);">
                         </div>
                     </div>
@@ -152,7 +152,7 @@
 
                 {{-- Total (grand affichage Sage) --}}
                 <div class="col-md-3">
-                    <div class="rounded p-4 text-center mb-3" style="background:#e8f4fd; border:2px solid #0d6efd;">
+                    <div class="rounded p-4 text-center mb-3" style="background:#e8f4fd; border:2px solid var(--bs-primary);">
                         <div class="text-primary small fw-semibold mb-1 text-uppercase">Total facture</div>
                         <div class="fw-bold text-primary" style="font-size:2.2rem; line-height:1;" id="totalAmount">0 FCFA</div>
                     </div>

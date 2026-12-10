@@ -258,7 +258,7 @@
                                     <td><span class="badge bg-secondary">{{ $index + 1 }}</span></td>
                                     <td>{{ $expense->expense_date->format('d/m/Y') }}</td>
                                     <td>
-                                        <span class="badge" style="background-color: {{ $expense->category->color ?? '#6c757d' }}">
+                                        <span class="badge" style="background-color: {{ $expense->category->color ?? 'var(--bs-secondary)' }}">
                                             {{ $expense->category->name ?? '-' }}
                                         </span>
                                     </td>

@@ -325,15 +325,15 @@
                             <video id="qrVideo" autoplay playsinline muted style="width:100%;max-height:320px;display:block;"></video>
                             <canvas id="qrCanvas" style="display:none;"></canvas>
                             <!-- Viseur -->
-                            <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:180px;height:180px;border:3px solid #0d6efd;border-radius:8px;pointer-events:none;">
-                                <div style="width:24px;height:3px;background:#0d6efd;position:absolute;top:-3px;left:-3px;"></div>
-                                <div style="width:3px;height:24px;background:#0d6efd;position:absolute;top:-3px;left:-3px;"></div>
-                                <div style="width:24px;height:3px;background:#0d6efd;position:absolute;top:-3px;right:-3px;"></div>
-                                <div style="width:3px;height:24px;background:#0d6efd;position:absolute;top:-3px;right:-3px;"></div>
-                                <div style="width:24px;height:3px;background:#0d6efd;position:absolute;bottom:-3px;left:-3px;"></div>
-                                <div style="width:3px;height:24px;background:#0d6efd;position:absolute;bottom:-3px;left:-3px;"></div>
-                                <div style="width:24px;height:3px;background:#0d6efd;position:absolute;bottom:-3px;right:-3px;"></div>
-                                <div style="width:3px;height:24px;background:#0d6efd;position:absolute;bottom:-3px;right:-3px;"></div>
+                            <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:180px;height:180px;border:3px solid var(--bs-primary);border-radius:8px;pointer-events:none;">
+                                <div style="width:24px;height:3px;background:var(--bs-primary);position:absolute;top:-3px;left:-3px;"></div>
+                                <div style="width:3px;height:24px;background:var(--bs-primary);position:absolute;top:-3px;left:-3px;"></div>
+                                <div style="width:24px;height:3px;background:var(--bs-primary);position:absolute;top:-3px;right:-3px;"></div>
+                                <div style="width:3px;height:24px;background:var(--bs-primary);position:absolute;top:-3px;right:-3px;"></div>
+                                <div style="width:24px;height:3px;background:var(--bs-primary);position:absolute;bottom:-3px;left:-3px;"></div>
+                                <div style="width:3px;height:24px;background:var(--bs-primary);position:absolute;bottom:-3px;left:-3px;"></div>
+                                <div style="width:24px;height:3px;background:var(--bs-primary);position:absolute;bottom:-3px;right:-3px;"></div>
+                                <div style="width:3px;height:24px;background:var(--bs-primary);position:absolute;bottom:-3px;right:-3px;"></div>
                             </div>
                         </div>
                         <div class="p-3 text-center text-muted small">

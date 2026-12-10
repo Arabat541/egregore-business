@@ -222,9 +222,9 @@
                                 </div>
                             </div>
                         </div>
-                        <div class="card border-0 shadow-sm" style="border-left: 4px solid #6610f2 !important;">
+                        <div class="card border-0 shadow-sm" style="border-left: 4px solid var(--bs-indigo) !important;">
                             <div class="card-body">
-                                <h5 class="card-title mb-1"><i class="bi bi-percent me-2" style="color: #6610f2;"></i>Partage main d'oeuvre — par boutique</h5>
+                                <h5 class="card-title mb-1"><i class="bi bi-percent me-2" style="color: var(--bs-indigo);"></i>Partage main d'oeuvre — par boutique</h5>
                                 <p class="text-muted small mb-3">Définissez la part du technicien pour chaque boutique. Laissez vide pour utiliser la valeur par défaut.</p>
 
                                 <table class="table table-bordered table-sm align-middle mb-3">

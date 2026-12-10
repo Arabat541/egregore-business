@@ -8,9 +8,9 @@
 
 @push('styles')
 <style>
-    .alert-critical { background-color: #dc3545; color: white; }
-    .alert-high { background-color: #fd7e14; color: white; }
-    .alert-medium { background-color: #ffc107; color: dark; }
+    .alert-critical { background-color: var(--bs-danger); color: white; }
+    .alert-high { background-color: var(--bs-orange); color: white; }
+    .alert-medium { background-color: var(--bs-warning); color: var(--bs-dark); }
     .alert-low { background-color: #17a2b8; color: white; }
 </style>
 @endpush
