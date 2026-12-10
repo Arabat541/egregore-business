@@ -53,13 +53,19 @@ final class FinancialReportService
         $productReturnsValue = (float) $returnsQuery->sum('total_value');
         $salesRevenue -= $productReturnsValue;
 
+        // CA réparations = réparations LIVRÉES dans la période (règle du réglage
+        // technician_labor_share et du tableau de bord) : une réparation en cours
+        // n'est pas encore un chiffre d'affaires, et son annulation ne doit pas
+        // réécrire un mois déjà passé.
+        $deliveredRepairs = $this->deliveredRepairs($start, $end, $shopId);
+        $repairsRevenue      = (float) (clone $deliveredRepairs)->sum('labor_cost');
+        $repairsPartsRevenue = (float) (clone $deliveredRepairs)->sum('parts_cost');
+
+        // Argent entré : acomptes compris, que la réparation soit livrée ou non.
         $repairsQuery = Repair::withoutGlobalScope('shop')
             ->whereBetween('created_at', [$start, $end . ' 23:59:59'])
             ->where('status', '!=', Repair::STATUS_CANCELLED);
         if ($shopId) $repairsQuery->where('shop_id', $shopId);
-
-        $repairsRevenue      = (float) (clone $repairsQuery)->sum('labor_cost');
-        $repairsPartsRevenue = (float) (clone $repairsQuery)->sum('parts_cost');
 
         $salesRevenue += $repairsPartsRevenue;
 
@@ -73,6 +79,15 @@ final class FinancialReportService
         $netRevenue   = $totalRevenue - $savRefunds;
 
         return compact('salesRevenue', 'repairsRevenue', 'totalRevenue', 'netRevenue', 'totalCashCollected');
+    }
+
+    /** Réparations livrées dans la période : base du CA et de la commission technicien. */
+    private function deliveredRepairs(string $start, string $end, ?int $shopId): \Illuminate\Database\Eloquent\Builder
+    {
+        return Repair::withoutGlobalScope('shop')
+            ->where('status', Repair::STATUS_DELIVERED)
+            ->whereBetween('delivered_at', [$start, $end . ' 23:59:59'])
+            ->when($shopId, fn($q) => $q->where('shop_id', $shopId));
     }
 
     // ──────────────────────────────────────────────────────────────
@@ -154,12 +169,9 @@ final class FinancialReportService
         // Coût d'achat des pièces de réparation : leur CA (repairs.parts_cost)
         // est dans salesRevenue mais leurs ventes is_repair_parts sont exclues
         // du calcul ci-dessus — sans ceci la marge sur pièces serait de 100 %.
-        $repairPartsCost = (float) \App\Models\RepairPart::whereHas('repair', function ($q) use ($start, $end, $shopId) {
-            $q->withoutGlobalScope('shop')
-              ->whereBetween('created_at', [$start, $end . ' 23:59:59'])
-              ->where('status', '!=', \App\Models\Repair::STATUS_CANCELLED);
-            if ($shopId) $q->where('shop_id', $shopId);
-        })->sum(DB::raw('repair_parts.quantity * repair_parts.purchase_cost'));
+        $repairPartsCost = (float) \App\Models\RepairPart::whereIn(
+            'repair_id', $this->deliveredRepairs($start, $end, $shopId)->select('id')
+        )->sum(DB::raw('repair_parts.quantity * repair_parts.purchase_cost'));
         $costOfGoodsSold += $repairPartsCost;
 
         // La main d'œuvre est partagée : le technicien perçoit technician_labor_share %
@@ -294,20 +306,21 @@ final class FinancialReportService
             ->select(DB::raw('DATE(created_at) as date'), DB::raw('SUM(total_amount) as sales'))
             ->groupBy('date')->get()->keyBy('date');
 
+        // Même règle que getRevenue() : par jour de livraison.
         $repairsPartsByDay = DB::table('repairs')
-            ->whereBetween('created_at', [$start, $end . ' 23:59:59'])
+            ->whereBetween('delivered_at', [$start, $end . ' 23:59:59'])
             ->whereNull('deleted_at')
-            ->where('status', '!=', 'cancelled')
+            ->where('status', Repair::STATUS_DELIVERED)
             ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
-            ->select(DB::raw('DATE(created_at) as date'), DB::raw('SUM(parts_cost) as parts'))
+            ->select(DB::raw('DATE(delivered_at) as date'), DB::raw('SUM(parts_cost) as parts'))
             ->groupBy('date')->get()->keyBy('date');
 
         $repairsByDay = DB::table('repairs')
-            ->whereBetween('created_at', [$start, $end . ' 23:59:59'])
+            ->whereBetween('delivered_at', [$start, $end . ' 23:59:59'])
             ->whereNull('deleted_at')
-            ->where('status', '!=', 'cancelled')
+            ->where('status', Repair::STATUS_DELIVERED)
             ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
-            ->select(DB::raw('DATE(created_at) as date'), DB::raw('SUM(labor_cost) as repairs'))
+            ->select(DB::raw('DATE(delivered_at) as date'), DB::raw('SUM(labor_cost) as repairs'))
             ->groupBy('date')->get()->keyBy('date');
 
         $savByDay = DB::table('sav_tickets')

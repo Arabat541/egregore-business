@@ -94,4 +94,31 @@ final class FinancialReportServiceTest extends TestCase
 
         $this->actingAs($admin)->get(route('admin.reports.financial.pdf', $period))->assertOk();
     }
+    public function test_repair_revenue_and_commission_count_only_repairs_delivered_in_the_period(): void
+    {
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $shop     = Shop::create(['name' => 'Boutique', 'code' => 'B1', 'is_active' => true]);
+        $user     = \App\Models\User::factory()->create(['shop_id' => $shop->id]);
+        $customer = \App\Models\Customer::factory()->create(['shop_id' => $shop->id]);
+        $repair   = fn(array $attrs) => \App\Models\Repair::create($attrs + [
+            'shop_id' => $shop->id, 'customer_id' => $customer->id, 'created_by' => $user->id,
+            'device_type' => 'smartphone', 'device_brand' => 'Samsung', 'device_model' => 'A10',
+            'reported_issue' => 'Écran', 'parts_cost' => 0, 'amount_paid' => 0,
+        ]);
+
+        // Créée en mars, encore en cours : pas un CA de mars.
+        $inProgress = $repair(['status' => \App\Models\Repair::STATUS_IN_REPAIR, 'labor_cost' => 50_000]);
+        $inProgress->forceFill(['created_at' => '2026-03-10 10:00:00'])->save();
+        // Créée en février, livrée en mars : CA de mars.
+        $delivered = $repair(['status' => \App\Models\Repair::STATUS_DELIVERED, 'labor_cost' => 20_000, 'delivered_at' => '2026-03-05 10:00:00']);
+        $delivered->forceFill(['created_at' => '2026-02-25 10:00:00'])->save();
+
+        $service = app(FinancialReportService::class);
+        $revenue = $service->getRevenue('2026-03-01', '2026-03-31', null);
+        $margin  = $service->getMargin('2026-03-01', '2026-03-31', null, 0, $revenue['repairsRevenue'], 0, 0);
+
+        $this->assertSame(20_000.0, $revenue['repairsRevenue']);
+        $this->assertSame(10_000.0, $margin['technicianCommission']); // 50 % de la main d'œuvre livrée
+        $this->assertSame(0.0, $service->getRevenue('2026-02-01', '2026-02-28', null)['repairsRevenue']);
+    }
 }
