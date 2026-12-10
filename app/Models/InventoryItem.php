@@ -73,6 +73,9 @@ class InventoryItem extends Model
     // Méthodes
     public function updateCount($physicalQuantity, $notes = null)
     {
+        // Écart mesuré par rapport au stock AU MOMENT du comptage : une vente faite
+        // entre la création de l'inventaire et le comptage n'est pas un manque.
+        $this->theoretical_quantity = (int) Product::withoutGlobalScopes()->whereKey($this->product_id)->value('quantity_in_stock');
         $this->physical_quantity = $physicalQuantity;
         $this->difference = $physicalQuantity - $this->theoretical_quantity;
         $this->difference_value = $this->difference * $this->product->normal_price;

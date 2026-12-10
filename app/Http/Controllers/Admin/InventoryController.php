@@ -235,6 +235,8 @@ class InventoryController extends Controller
             $inventory->validate(Auth::id());
             return redirect()->route('admin.inventory.show', $inventory)
                 ->with('success', 'Inventaire validé. Le stock a été corrigé.');
+        } catch (\App\Exceptions\HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->with('error', $this->handleException($e, basename(__FILE__)));
         }

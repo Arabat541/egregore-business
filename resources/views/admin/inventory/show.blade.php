@@ -120,7 +120,7 @@
                 <div class="d-grid gap-2">
                     @if($stats['counted'] == $stats['total'] || $stats['counted'] > 0)
                         <form action="{{ route('admin.inventory.complete', $inventory) }}" method="POST" 
-                              onsubmit="return confirm('Terminer l\'inventaire ? Les produits non comptés seront considérés comme 0.')">
+                              onsubmit="return confirm('Terminer l\'inventaire ? Les produits non comptés seront laissés de côté : leur stock ne changera pas.')">
                             @csrf
                             <button type="submit" class="btn btn-warning w-100">
                                 <i class="bi bi-check-circle"></i> Terminer l'inventaire

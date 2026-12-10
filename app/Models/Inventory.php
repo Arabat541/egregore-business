@@ -105,13 +105,9 @@ class Inventory extends Model
     public function complete()
     {
         DB::transaction(function () {
-            $this->items()->whereNull('physical_quantity')->update([
-                'physical_quantity' => 0,
-                'counted' => true,
-            ]);
-
-            // Calculer les différences
-            foreach ($this->items()->with('product')->get() as $item) {
+            // Les produits non comptés sont laissés de côté : leur stock ne sera pas
+            // touché à la validation (avant, ils passaient à 0).
+            foreach ($this->items()->where('counted', true)->with('product')->get() as $item) {
                 $item->difference = $item->physical_quantity - $item->theoretical_quantity;
                 $item->difference_value = $item->difference * $item->product->normal_price;
                 $item->save();
@@ -119,8 +115,8 @@ class Inventory extends Model
 
             // Statistiques
             $this->total_products = $this->items()->count();
-            $this->products_with_difference = $this->items()->where('difference', '!=', 0)->count();
-            $this->total_difference_value = $this->items()->sum('difference_value');
+            $this->products_with_difference = $this->items()->where('counted', true)->where('difference', '!=', 0)->count();
+            $this->total_difference_value = $this->items()->where('counted', true)->sum('difference_value');
             $this->status = self::STATUS_COMPLETED;
             $this->completed_at = now();
             $this->save();
@@ -136,24 +132,33 @@ class Inventory extends Model
             throw new \Exception('L\'inventaire doit être complété avant validation.');
         }
 
-        DB::beginTransaction();
-        try {
-            foreach ($this->items()->where('difference', '!=', 0)->get() as $item) {
-                $product = $item->product;
-                $oldStock = $product->quantity_in_stock;
-                $newStock = $item->physical_quantity;
+        DB::transaction(function () use ($userId): void {
+            // Verrou + relecture : un double clic ne corrige pas le stock deux fois.
+            self::withoutGlobalScopes()->whereKey($this->id)->lockForUpdate()->first();
+            $this->refresh();
+            if ($this->status !== self::STATUS_COMPLETED) {
+                throw new \App\Exceptions\Inventory\InventoryNotValidatableException();
+            }
 
-                // Mettre à jour le stock
+            foreach ($this->items()->where('counted', true)->where('difference', '!=', 0)->get() as $item) {
+                // On applique l'ÉCART au stock actuel (relu sous verrou) : les ventes
+                // faites depuis le comptage restent déduites.
+                $product = Product::withoutGlobalScopes()->whereKey($item->product_id)->lockForUpdate()->first();
+                if (!$product) {
+                    continue;
+                }
+                $oldStock = (int) $product->quantity_in_stock;
+                $newStock = max(0, $oldStock + (int) $item->difference);
+
                 $product->quantity_in_stock = $newStock;
                 $product->save();
 
-                // Créer un mouvement de stock
                 StockMovement::create([
                     'shop_id' => $this->shop_id,
                     'product_id' => $product->id,
                     'user_id' => $userId,
                     'type' => StockMovement::TYPE_INVENTORY,
-                    'quantity' => $item->difference,
+                    'quantity' => $newStock - $oldStock,
                     'quantity_before' => $oldStock,
                     'quantity_after' => $newStock,
                     'reference' => $this->reference,
@@ -165,12 +170,7 @@ class Inventory extends Model
             $this->validated_at = now();
             $this->validated_by = $userId;
             $this->save();
-
-            DB::commit();
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+        });
     }
 
     /**
