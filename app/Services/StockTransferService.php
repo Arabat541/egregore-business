@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Exceptions\InsufficientStockException;
+use App\Exceptions\StockTransfer\ReceivedQuantityExceedsShippedException;
 use App\Exceptions\StockTransfer\TransferCannotBeShippedException;
 use App\Exceptions\StockTransfer\TransferNotInTransitException;
 use App\Models\Product;
@@ -73,13 +73,11 @@ final class StockTransferService
                     ->where('shop_id', $transfer->from_shop_id)
                     ->firstOrFail();
 
-                if ($source->quantity_in_stock < $item->quantity) {
-                    throw InsufficientStockException::forProduct($source->name, $source->quantity_in_stock);
-                }
-
-                $before = $source->quantity_in_stock;
-                $after  = $before - $item->quantity;
-                $source->update(['quantity_in_stock' => $after]);
+                // Décrément atomique et conditionnel : une vente faite pendant l'expédition
+                // n'est plus écrasée par une valeur de stock absolue calculée trop tôt.
+                $source->decrementStock((int) $item->quantity);
+                $after  = (int) $source->quantity_in_stock;
+                $before = $after + (int) $item->quantity;
 
                 StockMovement::create([
                     'shop_id'         => $transfer->from_shop_id,
@@ -143,6 +141,12 @@ final class StockTransferService
                     continue;
                 }
 
+                if ($qtyReceived > (int) $item->quantity) {
+                    throw ReceivedQuantityExceedsShippedException::forProduct(
+                        $item->product->name ?? "Article #{$item->id}", $qtyReceived, (int) $item->quantity
+                    );
+                }
+
                 $item->update(['quantity_received' => $qtyReceived]);
 
                 if ($qtyReceived !== $item->quantity) {
@@ -167,9 +171,9 @@ final class StockTransferService
                     ->first();
 
                 if ($destProduct) {
-                    $destBefore = $destProduct->quantity_in_stock;
-                    $destAfter  = $destBefore + $qtyReceived;
-                    $destProduct->update(['quantity_in_stock' => $destAfter]);
+                    $destProduct->incrementStock($qtyReceived);
+                    $destAfter  = (int) $destProduct->quantity_in_stock;
+                    $destBefore = $destAfter - $qtyReceived;
                 } else {
                     $destProduct = Product::create([
                         'shop_id'               => $transfer->to_shop_id,

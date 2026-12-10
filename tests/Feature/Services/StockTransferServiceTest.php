@@ -266,6 +266,72 @@ final class StockTransferServiceTest extends TestCase
         $this->service->confirmReception($transfer, [], null, $this->user->id);
     }
 
+    // ── quantités et écritures de stock ─────────────────────────────────────
+
+    public function test_reception_cannot_declare_more_than_shipped(): void
+    {
+        $product  = Product::factory()->create(['shop_id' => $this->shopA->id, 'name' => 'Redmi 13', 'quantity_in_stock' => 10]);
+        $transfer = $this->service->create($this->shopA->id, $this->shopB->id, $this->user->id,
+            [['product_id' => $product->id, 'quantity' => 2]], null);
+        $this->service->ship($transfer, $this->user->id);
+        $item = $transfer->fresh()->items->first();
+
+        try {
+            $this->service->confirmReception($transfer->fresh(),
+                [['item_id' => $item->id, 'quantity_received' => 500]], null, $this->user->id);
+            $this->fail('Une quantité reçue supérieure à l\'expédition aurait dû être refusée.');
+        } catch (\App\Exceptions\StockTransfer\ReceivedQuantityExceedsShippedException) {
+        }
+
+        $this->assertSame(StockTransfer::STATUS_IN_TRANSIT, $transfer->fresh()->status);
+        $this->assertFalse(Product::withoutGlobalScope('shop')->where('shop_id', $this->shopB->id)->exists());
+    }
+
+    public function test_ship_does_not_overwrite_a_sale_made_meanwhile(): void
+    {
+        $product  = Product::factory()->create(['shop_id' => $this->shopA->id, 'quantity_in_stock' => 10]);
+        $transfer = $this->service->create($this->shopA->id, $this->shopB->id, $this->user->id,
+            [['product_id' => $product->id, 'quantity' => 4]], null);
+
+        // Une vente de 1 unité passe juste après que l'expédition a lu le stock.
+        $sold = false;
+        Product::retrieved(function (Product $p) use ($product, &$sold): void {
+            if (!$sold && $p->id === $product->id) {
+                $sold = true;
+                \Illuminate\Support\Facades\DB::table('products')->where('id', $p->id)->decrement('quantity_in_stock');
+            }
+        });
+
+        $this->service->ship($transfer, $this->user->id);
+
+        $this->assertSame(5, (int) $product->fresh()->quantity_in_stock); // 10 - 1 vendu - 4 expédiés
+    }
+
+    public function test_reception_does_not_overwrite_a_sale_made_meanwhile_at_destination(): void
+    {
+        $product  = Product::factory()->create(['shop_id' => $this->shopA->id, 'name' => 'Nokia G42', 'quantity_in_stock' => 10]);
+        $dest     = Product::factory()->create([
+            'shop_id' => $this->shopB->id, 'name' => 'Nokia G42', 'category_id' => $product->category_id, 'quantity_in_stock' => 3,
+        ]);
+        $transfer = $this->service->create($this->shopA->id, $this->shopB->id, $this->user->id,
+            [['product_id' => $product->id, 'quantity' => 4]], null);
+        $this->service->ship($transfer, $this->user->id);
+        $item = $transfer->fresh()->items->first();
+
+        $sold = false;
+        Product::retrieved(function (Product $p) use ($dest, &$sold): void {
+            if (!$sold && $p->id === $dest->id) {
+                $sold = true;
+                \Illuminate\Support\Facades\DB::table('products')->where('id', $p->id)->decrement('quantity_in_stock');
+            }
+        });
+
+        $this->service->confirmReception($transfer->fresh(),
+            [['item_id' => $item->id, 'quantity_received' => 4]], null, $this->user->id);
+
+        $this->assertSame(6, (int) $dest->fresh()->quantity_in_stock); // 3 - 1 vendu + 4 reçus
+    }
+
     // ── double envoi (deux requêtes qui ont lu le même état) ────────────────
 
     public function test_simultaneous_ships_only_deduct_stock_once(): void
