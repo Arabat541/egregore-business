@@ -91,9 +91,7 @@ tfoot td.num { text-align: right; }
         <tbody>
             <tr><td>CA Ventes (facturé)</td><td class="num" style="color:#0d6efd">+{{ number_format($salesRevenue, 0, ',', ' ') }}</td></tr>
             <tr><td>CA Réparations (MO)</td><td class="num" style="color:#198754">+{{ number_format($repairsRevenue, 0, ',', ' ') }}</td></tr>
-            <tr><td>Gains échanges S.A.V</td><td class="num" style="color:#198754">+{{ number_format($savExchangeGains, 0, ',', ' ') }}</td></tr>
             <tr><td>Remboursements S.A.V</td><td class="num" style="color:#dc3545">-{{ number_format($savRefunds, 0, ',', ' ') }}</td></tr>
-            <tr><td>Pertes échanges S.A.V</td><td class="num" style="color:#dc3545">-{{ number_format($savExchangeLosses, 0, ',', ' ') }}</td></tr>
         </tbody>
         <tfoot>
             <tr><td>Revenu net</td><td class="num">{{ number_format($netRevenue, 0, ',', ' ') }}</td></tr>

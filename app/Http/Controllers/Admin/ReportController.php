@@ -215,8 +215,6 @@ class ReportController extends Controller
 
         [
             'savRefunds'        => $savRefunds,
-            'savExchangeLosses' => $savExchangeLosses,
-            'savExchangeGains'  => $savExchangeGains,
             'savTotalImpact'    => $savTotalImpact,
             'savStats'          => $savStats,
         ] = $this->financialService->getSavImpact($startDate, $endDate, $shopId);
@@ -227,7 +225,7 @@ class ReportController extends Controller
             'totalRevenue'       => $totalRevenue,
             'netRevenue'         => $netRevenue,
             'totalCashCollected' => $totalCashCollected,
-        ] = $this->financialService->getRevenue($startDate, $endDate, $shopId, $savExchangeGains, $savRefunds, $savExchangeLosses);
+        ] = $this->financialService->getRevenue($startDate, $endDate, $shopId, $savRefunds);
 
         [
             'totalExpenses'           => $totalExpenses,
@@ -293,8 +291,6 @@ class ReportController extends Controller
 
         [
             'totalRefunds'        => $totalRefunds,
-            'totalExchangeLosses' => $totalExchangeLosses,
-            'totalExchangeGains'  => $totalExchangeGains,
         ] = $this->savService->getFinancialImpact($startDate, $endDate, $shopId);
 
         $ticketsByType     = $this->savService->getByType($startDate, $endDate, $shopId, $savType, $customerType);
@@ -322,7 +318,7 @@ class ReportController extends Controller
         return view('admin.reports.sav', compact(
             'startDate', 'endDate', 'shops', 'shopId', 'savType', 'customerType',
             'totalTickets', 'openTickets', 'closedTickets',
-            'totalRefunds', 'totalExchangeLosses', 'totalExchangeGains',
+            'totalRefunds',
             'ticketsByType', 'ticketsByStatus', 'ticketsByPriority', 'ticketsByDay',
             'ticketsByCreator', 'salesWithMostSav', 'problematicProducts',
             'customersWithMostSav', 'suspiciousRefunds', 'savByVendor',
@@ -537,8 +533,6 @@ class ReportController extends Controller
 
         [
             'savRefunds'        => $savRefunds,
-            'savExchangeLosses' => $savExchangeLosses,
-            'savExchangeGains'  => $savExchangeGains,
             'savTotalImpact'    => $savTotalImpact,
         ] = $this->financialService->getSavImpact($startDate, $endDate, $shopId);
 
@@ -546,7 +540,7 @@ class ReportController extends Controller
             'salesRevenue'   => $salesRevenue,
             'repairsRevenue' => $repairsRevenue,
             'netRevenue'     => $netRevenue,
-        ] = $this->financialService->getRevenue($startDate, $endDate, $shopId, $savExchangeGains, $savRefunds, $savExchangeLosses);
+        ] = $this->financialService->getRevenue($startDate, $endDate, $shopId, $savRefunds);
 
         ['totalExpenses' => $totalExpenses, 'expensesByCategory' => $expensesByCategory] =
             $this->financialService->getExpenses($startDate, $endDate, $shopId);
@@ -568,7 +562,7 @@ class ReportController extends Controller
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.reports.financial-pdf', compact(
             'startDate', 'endDate', 'shop',
             'salesRevenue', 'repairsRevenue', 'netRevenue',
-            'savRefunds', 'savExchangeLosses', 'savExchangeGains', 'savTotalImpact',
+            'savRefunds', 'savTotalImpact',
             'totalExpenses', 'expensesByCategory', 'revenueByPayment',
             'costOfGoodsSold', 'grossProfit', 'profitMargin', 'technicianCommission', 'loyaltyBonuses', 'finalNetProfit'
         ))->setPaper('a4', 'portrait');
@@ -637,7 +631,6 @@ class ReportController extends Controller
 
         [
             'totalRefunds'        => $totalRefunds,
-            'totalExchangeLosses' => $totalExchangeLosses,
         ] = $this->savService->getFinancialImpact($startDate, $endDate, $shopId);
 
         $ticketsByType   = $this->savService->getByType($startDate, $endDate, $shopId, $savType, $customerType);
@@ -647,7 +640,7 @@ class ReportController extends Controller
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.reports.sav-pdf', compact(
             'startDate', 'endDate', 'shop', 'savType', 'customerType',
-            'totalTickets', 'openTickets', 'totalRefunds', 'totalExchangeLosses',
+            'totalTickets', 'openTickets', 'totalRefunds',
             'ticketsByType', 'ticketsByStatus', 'recentRefunds', 'ticketsByCreator'
         ))->setPaper('a4', 'portrait');
 
@@ -887,7 +880,7 @@ class ReportController extends Controller
                 'N° Ticket', 'Date Création', 'Date Résolution', 'Type', 'Statut', 'Priorité',
                 'Client', 'Téléphone Client', 'Produit', 'N° Vente Liée', 'Date Vente',
                 'Vendeur Vente', 'Créé Par', 'Assigné À', 'Problème Signalé', 'Résolution',
-                'Montant Remboursé', 'Différence Échange', 'Délai Résolution (h)', 'Même Employé Vente/SAV',
+                'Montant Remboursé', 'Délai Résolution (h)', 'Même Employé Vente/SAV',
             ]);
 
             SavTicket::with(['customer', 'sale.user', 'product', 'creator', 'assignedUser'])
@@ -917,7 +910,6 @@ class ReportController extends Controller
                         $ticket->issue_description,
                         $ticket->resolution_notes ?? '',
                         $ticket->refund_amount ?? 0,
-                        $ticket->exchange_difference ?? 0,
                         $resolutionDelay,
                         $sameEmployee,
                     ]);

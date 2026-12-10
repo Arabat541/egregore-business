@@ -155,43 +155,12 @@
             </div>
         </div>
 
-        <!-- Pertes échanges -->
-        <div class="col-md-6 col-lg-3">
-            <div class="card border-0 shadow-sm h-100 bg-warning text-dark">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div>
-                            <h6 class="opacity-75 mb-2">PERTES ÉCHANGES</h6>
-                            <h2 class="mb-1">{{ number_format($totalExchangeLosses, 0, ',', ' ') }} <small>F</small></h2>
-                            <small class="opacity-75">Différences négatives</small>
-                        </div>
-                        <i class="bi bi-arrow-left-right fs-1 opacity-50"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
-
-        <!-- Gains échanges -->
-        <div class="col-md-6 col-lg-3">
-            <div class="card border-0 shadow-sm h-100 bg-success text-white">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-start">
-                        <div>
-                            <h6 class="text-white-50 mb-2">GAINS ÉCHANGES</h6>
-                            <h2 class="mb-1">{{ number_format($totalExchangeGains, 0, ',', ' ') }} <small>F</small></h2>
-                            <small class="text-white-50">Suppléments clients</small>
-                        </div>
-                        <i class="bi bi-plus-circle fs-1 opacity-50"></i>
-                    </div>
-                </div>
-            </div>
-        </div>
     </div>
 
     <!-- Impact Financier Net -->
     <div class="row mb-4">
         <div class="col-12">
-            <div class="card border-0 shadow-sm {{ ($totalRefunds + $totalExchangeLosses - $totalExchangeGains) > 0 ? 'border-start border-danger border-4' : 'border-start border-success border-4' }}">
+            <div class="card border-0 shadow-sm {{ $totalRefunds > 0 ? 'border-start border-danger border-4' : 'border-start border-success border-4' }}">
                 <div class="card-body">
                     <div class="row align-items-center">
                         <div class="col-md-4">
@@ -206,17 +175,9 @@
                                     <small class="text-muted d-block">Remboursements</small>
                                     <span class="text-danger fw-bold">- {{ number_format($totalRefunds, 0, ',', ' ') }} F</span>
                                 </div>
-                                <div>
-                                    <small class="text-muted d-block">Pertes échanges</small>
-                                    <span class="text-danger fw-bold">- {{ number_format($totalExchangeLosses, 0, ',', ' ') }} F</span>
-                                </div>
-                                <div>
-                                    <small class="text-muted d-block">Gains échanges</small>
-                                    <span class="text-success fw-bold">+ {{ number_format($totalExchangeGains, 0, ',', ' ') }} F</span>
-                                </div>
                                 <div class="border-start ps-4">
                                     <small class="text-muted d-block">= PERTE NETTE</small>
-                                    @php $netLoss = $totalRefunds + $totalExchangeLosses - $totalExchangeGains; @endphp
+                                    @php $netLoss = $totalRefunds; @endphp
                                     <span class="fs-4 fw-bold {{ $netLoss > 0 ? 'text-danger' : 'text-success' }}">
                                         {{ $netLoss > 0 ? '-' : '+' }} {{ number_format(abs($netLoss), 0, ',', ' ') }} F
                                     </span>
@@ -393,7 +354,6 @@
                                     <th class="text-center">Tickets</th>
                                     <th class="text-center">Remb.</th>
                                     <th class="text-end">Total Remb.</th>
-                                    <th class="text-end">Pertes Éch.</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -412,13 +372,10 @@
                                     <td class="text-end text-danger fw-bold">
                                         {{ number_format($creator->total_refunds, 0, ',', ' ') }} F
                                     </td>
-                                    <td class="text-end text-warning">
-                                        {{ number_format($creator->exchange_losses, 0, ',', ' ') }} F
-                                    </td>
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="5" class="text-center text-muted">Aucun ticket</td>
+                                    <td colspan="4" class="text-center text-muted">Aucun ticket</td>
                                 </tr>
                                 @endforelse
                             </tbody>
@@ -685,8 +642,6 @@
                                     <td class="text-end text-danger fw-bold">
                                         @if($refund->refund_amount > 0)
                                             {{ number_format($refund->refund_amount, 0, ',', ' ') }} F
-                                        @elseif($refund->exchange_difference < 0)
-                                            {{ number_format(abs($refund->exchange_difference), 0, ',', ' ') }} F
                                         @endif
                                     </td>
                                     <td>

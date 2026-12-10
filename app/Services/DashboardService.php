@@ -60,15 +60,13 @@ final class DashboardService
 
         [
             'savRefunds'        => $savRefunds,
-            'savExchangeLosses' => $savExchangeLosses,
-            'savExchangeGains'  => $savExchangeGains,
             'savTotalImpact'    => $savTotalImpact,
         ] = $this->financialService->getSavImpact($startOfMonth, $today, $shopId);
 
         [
             'salesRevenue'   => $salesRevenue,
             'repairsRevenue' => $repairsRevenue,
-        ] = $this->financialService->getRevenue($startOfMonth, $today, $shopId, $savExchangeGains, $savRefunds, $savExchangeLosses);
+        ] = $this->financialService->getRevenue($startOfMonth, $today, $shopId, $savRefunds);
 
         ['totalExpenses' => $totalExpenses] =
             $this->financialService->getExpenses($startOfMonth, $today, $shopId);

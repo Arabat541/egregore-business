@@ -36,9 +36,7 @@ final class FinancialReportService
         string $start,
         string $end,
         ?int $shopId,
-        float $savExchangeGains = 0.0,
         float $savRefunds = 0.0,
-        float $savExchangeLosses = 0.0,
     ): array {
         $salesQuery = Sale::withoutGlobalScope('shop')
             ->whereBetween('created_at', [$start, $end . ' 23:59:59'])
@@ -71,8 +69,8 @@ final class FinancialReportService
         $repairsCashCollected = (float) (clone $repairsQuery)->sum('amount_paid');
         $totalCashCollected  = $totalCashCollected - $salesRefunds + $repairsCashCollected;
 
-        $totalRevenue = $salesRevenue + $repairsRevenue + $savExchangeGains;
-        $netRevenue   = $totalRevenue - $savRefunds - $savExchangeLosses;
+        $totalRevenue = $salesRevenue + $repairsRevenue;
+        $netRevenue   = $totalRevenue - $savRefunds;
 
         return compact('salesRevenue', 'repairsRevenue', 'totalRevenue', 'netRevenue', 'totalCashCollected');
     }
@@ -84,8 +82,6 @@ final class FinancialReportService
     /**
      * @return array{
      *   savRefunds:float,
-     *   savExchangeLosses:float,
-     *   savExchangeGains:float,
      *   savTotalImpact:float,
      *   savStats:array<string,mixed>,
      * }
@@ -97,10 +93,10 @@ final class FinancialReportService
             ->whereIn('status', ['resolved', 'closed']);
         if ($shopId) $savQuery->where('shop_id', $shopId);
 
-        $savRefunds        = (float) (clone $savQuery)->sum('refund_amount');
-        $savExchangeLosses = (float) abs((clone $savQuery)->where('exchange_difference', '<', 0)->sum('exchange_difference'));
-        $savExchangeGains  = (float) (clone $savQuery)->where('exchange_difference', '>', 0)->sum('exchange_difference');
-        $savTotalImpact    = $savRefunds + $savExchangeLosses - $savExchangeGains;
+        // Seuls les remboursements sortent de l'argent : aucun flux n'enregistre de
+        // différence d'échange (exchange_difference n'est jamais rempli).
+        $savRefunds     = (float) (clone $savQuery)->sum('refund_amount');
+        $savTotalImpact = $savRefunds;
 
         $baseQuery = SavTicket::withoutGlobalScope('shop')
             ->whereBetween('created_at', [$start, $end . ' 23:59:59']);
@@ -112,12 +108,10 @@ final class FinancialReportService
             'exchanges_count' => (clone $savQuery)->where('type', 'exchange')->count(),
             'returns_count'   => (clone $savQuery)->where('type', 'return')->count(),
             'total_refunds'   => $savRefunds,
-            'exchange_losses' => $savExchangeLosses,
-            'exchange_gains'  => $savExchangeGains,
             'net_impact'      => $savTotalImpact,
         ];
 
-        return compact('savRefunds', 'savExchangeLosses', 'savExchangeGains', 'savTotalImpact', 'savStats');
+        return compact('savRefunds', 'savTotalImpact', 'savStats');
     }
 
     // ──────────────────────────────────────────────────────────────
@@ -324,7 +318,6 @@ final class FinancialReportService
             ->select(
                 DB::raw('DATE(created_at) as date'),
                 DB::raw('SUM(COALESCE(refund_amount, 0)) as refunds'),
-                DB::raw('SUM(CASE WHEN exchange_difference < 0 THEN ABS(exchange_difference) ELSE 0 END) as exchange_losses'),
             )
             ->groupBy('date')->get()->keyBy('date');
 
@@ -353,7 +346,7 @@ final class FinancialReportService
                          + ($repairsPartsByDay->get($d)->parts ?? 0)
                          - ($returnsByDay->get($d)->returns ?? 0);
             $repairsTotal = $repairsByDay->get($d)->repairs ?? 0;
-            $savLosses    = $savRow ? ($savRow->refunds + $savRow->exchange_losses) : 0;
+            $savLosses    = $savRow ? $savRow->refunds : 0;
             $expenses     = $expensesByDay->get($d)->expenses ?? 0;
 
             $dates->push([

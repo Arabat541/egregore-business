@@ -108,10 +108,6 @@
                         <span><i class="bi bi-cash-coin me-2"></i>Remboursements</span>
                         <strong>{{ number_format($savStats['total_refunds'], 0, ',', ' ') }} F</strong>
                     </div>
-                    <div class="d-flex justify-content-between mb-2">
-                        <span><i class="bi bi-arrow-left-right me-2"></i>Pertes échanges</span>
-                        <strong>{{ number_format($savStats['exchange_losses'], 0, ',', ' ') }} F</strong>
-                    </div>
                     <div class="d-flex justify-content-between">
                         <span><i class="bi bi-ticket me-2"></i>Tickets: {{ $savStats['total_tickets'] }}</span>
                         <a href="{{ route('admin.reports.sav') }}" class="text-white small">
@@ -459,8 +455,6 @@
                                 <td>
                                     <strong class="text-purple">- Pertes S.A.V</strong>
                                     <br><small class="text-muted ps-3">Remboursements: {{ number_format($savStats['total_refunds'], 0, ',', ' ') }} F</small>
-                                    <br><small class="text-muted ps-3">Pertes échanges: {{ number_format($savStats['exchange_losses'], 0, ',', ' ') }} F</small>
-                                    <br><small class="text-success ps-3">Gains échanges: +{{ number_format($savStats['exchange_gains'], 0, ',', ' ') }} F</small>
                                 </td>
                                 <td class="text-end align-middle" style="color: #6f42c1;">
                                     <strong>- {{ number_format($savTotalImpact, 0, ',', ' ') }} F</strong>

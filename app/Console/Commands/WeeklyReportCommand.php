@@ -36,10 +36,7 @@ class WeeklyReportCommand extends Command
 
             // Mêmes calculs que /reports/financial pour garantir la cohérence
             $sav = $financial->getSavImpact($from, $to, $shop->id);
-            $revenue = $financial->getRevenue(
-                $from, $to, $shop->id,
-                $sav['savExchangeGains'], $sav['savRefunds'], $sav['savExchangeLosses']
-            );
+            $revenue = $financial->getRevenue($from, $to, $shop->id, $sav['savRefunds']);
             $expensesData = $financial->getExpenses($from, $to, $shop->id);
             $margin = $financial->getMargin(
                 $from, $to, $shop->id,

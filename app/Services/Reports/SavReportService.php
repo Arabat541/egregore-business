@@ -72,8 +72,6 @@ final class SavReportService
     /**
      * @return array{
      *   totalRefunds:float,
-     *   totalExchangeLosses:float,
-     *   totalExchangeGains:float,
      * }
      */
     public function getFinancialImpact(string $start, string $end, ?int $shopId): array
@@ -83,13 +81,9 @@ final class SavReportService
             ->whereIn('status', ['resolved', 'closed']);
         if ($shopId) $q->where('shop_id', $shopId);
 
-        $totalRefunds        = (float) (clone $q)->sum('refund_amount');
-        $totalExchangeLosses = (float) (clone $q)->where('exchange_difference', '<', 0)
-            ->sum(DB::raw('ABS(exchange_difference)'));
-        $totalExchangeGains  = (float) (clone $q)->where('exchange_difference', '>', 0)
-            ->sum('exchange_difference');
+        $totalRefunds = (float) (clone $q)->sum('refund_amount');
 
-        return compact('totalRefunds', 'totalExchangeLosses', 'totalExchangeGains');
+        return compact('totalRefunds');
     }
 
     // ──────────────────────────────────────────────────────────────
@@ -108,7 +102,6 @@ final class SavReportService
                 'type',
                 DB::raw('COUNT(*) as count'),
                 DB::raw('SUM(COALESCE(refund_amount, 0)) as total_refunds'),
-                DB::raw('SUM(CASE WHEN exchange_difference < 0 THEN ABS(exchange_difference) ELSE 0 END) as exchange_losses'),
             )
             ->groupBy('type')
             ->get();
@@ -176,7 +169,6 @@ final class SavReportService
                 DB::raw('COUNT(*) as total_tickets'),
                 DB::raw('SUM(CASE WHEN type = "refund" THEN 1 ELSE 0 END) as refund_count'),
                 DB::raw('SUM(COALESCE(refund_amount, 0)) as total_refunds'),
-                DB::raw('SUM(CASE WHEN exchange_difference < 0 THEN ABS(exchange_difference) ELSE 0 END) as exchange_losses'),
             )
             ->groupBy('created_by')
             ->orderByDesc('total_refunds')
@@ -346,10 +338,7 @@ final class SavReportService
             ->whereBetween('created_at', [$start, $end . ' 23:59:59'])
             ->whereIn('type', ['refund', 'return'])
             ->whereIn('status', ['resolved', 'closed'])
-            ->where(function ($sq) {
-                $sq->where('refund_amount', '>', 0)
-                   ->orWhere('exchange_difference', '<', 0);
-            });
+            ->where('refund_amount', '>', 0);
         if ($shopId) $q->where('shop_id', $shopId);
 
         return $q->with(['customer', 'sale', 'product', 'creator', 'assignedUser'])

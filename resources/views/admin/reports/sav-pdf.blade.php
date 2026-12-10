@@ -77,10 +77,6 @@ tfoot td.num { text-align: right; }
         <div class="kpi-value">{{ number_format($totalRefunds, 0, ',', ' ') }} F</div>
         <div class="kpi-label">Remboursements</div>
     </div>
-    <div class="kpi kpi-red">
-        <div class="kpi-value">{{ number_format($totalExchangeLosses, 0, ',', ' ') }} F</div>
-        <div class="kpi-label">Pertes échanges</div>
-    </div>
 </div>
 
 <div class="cols">
