@@ -12,13 +12,17 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
     <!-- Custom CSS -->
     <style>
+        /* Une seule palette : celle de Bootstrap, déjà utilisée par tous les boutons,
+           badges et alertes, et par les couleurs écrites dans les vues (#0d6efd,
+           #198754, #dc3545…). Les tuiles, la barre latérale et les boutons ont ainsi
+           exactement les mêmes teintes. Pour changer la charte : redéfinir --bs-*. */
         :root {
-            --primary-color: #2563eb;
-            --secondary-color: #64748b;
-            --success-color: #22c55e;
-            --danger-color: #ef4444;
-            --warning-color: #f59e0b;
-            --info-color: #06b6d4;
+            --primary-color: var(--bs-primary);
+            --secondary-color: var(--bs-secondary);
+            --success-color: var(--bs-success);
+            --danger-color: var(--bs-danger);
+            --warning-color: var(--bs-warning);
+            --info-color: var(--bs-info);
         }
 
         body {
@@ -90,10 +94,6 @@
             padding: 8px 16px;
         }
 
-        .btn-primary {
-            background-color: var(--primary-color);
-            border-color: var(--primary-color);
-        }
 
         .table {
             border-radius: 12px;
