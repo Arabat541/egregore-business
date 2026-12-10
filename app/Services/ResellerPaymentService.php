@@ -269,14 +269,20 @@ final class ResellerPaymentService
                 if ($ret->restock && $ret->condition !== ProductReturn::CONDITION_DAMAGED) {
                     $product = $ret->product;
                     if ($product) {
+                        // Annulation : on ne bloque pas (décrément simple), mais le
+                        // mouvement doit porter avant/après (colonnes NOT NULL) et
+                        // une quantité négative (sortie), sinon l'insertion échoue.
+                        $before = (int) $product->quantity_in_stock;
                         $product->decrement('quantity_in_stock', $ret->quantity);
                         StockMovement::create([
-                            'product_id'    => $product->id,
-                            'user_id'       => $cancelledBy,
-                            'shop_id'       => $payment->shop_id,
-                            'type'          => 'exit',
-                            'quantity'      => $ret->quantity,
-                            'reason'        => 'Annulation paiement PAY-' . str_pad((string) $payment->id, 5, '0', STR_PAD_LEFT),
+                            'product_id'      => $product->id,
+                            'user_id'         => $cancelledBy,
+                            'shop_id'         => $payment->shop_id,
+                            'type'            => StockMovement::TYPE_EXIT,
+                            'quantity'        => -(int) $ret->quantity,
+                            'quantity_before' => $before,
+                            'quantity_after'  => $before - (int) $ret->quantity,
+                            'reason'          => 'Annulation paiement PAY-' . str_pad((string) $payment->id, 5, '0', STR_PAD_LEFT),
                         ]);
                     }
                 }

@@ -255,6 +255,27 @@ final class ResellerPaymentServiceTest extends TestCase
         $this->assertSame(130_000.0, (float) $this->reseller->fresh()->current_debt);
     }
 
+    public function test_cancel_payment_with_restocked_return_takes_stock_back_out(): void
+    {
+        $product = \App\Models\Product::factory()->create([
+            'shop_id' => $this->shop->id, 'quantity_in_stock' => 5, 'reseller_price' => 10_000,
+        ]);
+        $payment = $this->service->processPayment(
+            $this->reseller,
+            ['returns' => [['product_id' => $product->id, 'quantity' => 2, 'unit_price' => 10_000, 'condition' => 'good']]],
+            null, $this->cashRegister, $this->user->id, $this->shop->id,
+        );
+        $this->assertSame(7, (int) $product->fresh()->quantity_in_stock); // retour remis en stock
+
+        $this->service->cancelPayment($payment, 'Erreur', $this->user->id);
+
+        $this->assertSame(5, (int) $product->fresh()->quantity_in_stock);
+        $movement = \App\Models\StockMovement::where('product_id', $product->id)->latest('id')->firstOrFail();
+        $this->assertSame(-2, (int) $movement->quantity);
+        $this->assertSame(7, (int) $movement->quantity_before);
+        $this->assertSame(5, (int) $movement->quantity_after);
+    }
+
     public function test_same_amount_paid_again_later_goes_through(): void
     {
         $this->pay(50_000);

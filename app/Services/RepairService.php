@@ -94,8 +94,8 @@ final class RepairService
                         'total_cost' => (float) $partData['unit_price'] * (int) $partData['quantity'],
                     ]);
 
-                    $before = $product->quantity_in_stock;
-                    $product->decrement('quantity_in_stock', $partData['quantity']);
+                    // Sortie atomique : refusée si une vente a pris la pièce entre-temps.
+                    $product->decrementStock((int) $partData['quantity']);
 
                     StockMovement::create([
                         'shop_id'         => $repair->shop_id,
@@ -103,8 +103,8 @@ final class RepairService
                         'user_id'         => $user->id,
                         'type'            => 'repair_usage',
                         'quantity'        => -(int) $partData['quantity'],
-                        'quantity_before' => $before,
-                        'quantity_after'  => $before - (int) $partData['quantity'],
+                        'quantity_before' => $product->quantity_in_stock + (int) $partData['quantity'],
+                        'quantity_after'  => $product->quantity_in_stock,
                         'reason'          => "Pièce utilisée pour réparation #{$repair->repair_number}",
                         'moveable_type'   => Repair::class,
                         'moveable_id'     => $repair->id,
@@ -362,22 +362,22 @@ final class RepairService
                     'total_price' => $totalAmount,
                 ]);
 
-                $before = $product->quantity_in_stock;
+                // Sortie atomique : refusée si une vente a pris la pièce entre-temps.
+                $product->decrementStock((int) $validated['quantity']);
+
                 StockMovement::create([
                     'shop_id'         => $repair->shop_id,
                     'product_id'      => $product->id,
                     'type'            => 'sale',
                     'quantity'        => -(int) $validated['quantity'],
-                    'quantity_before' => $before,
-                    'quantity_after'  => $before - (int) $validated['quantity'],
+                    'quantity_before' => $product->quantity_in_stock + (int) $validated['quantity'],
+                    'quantity_after'  => $product->quantity_in_stock,
                     'unit_cost'       => $product->purchase_price,
                     'reason'          => "Vente pièce réparation #{$repair->repair_number}",
                     'moveable_type'   => Sale::class,
                     'moveable_id'     => $sale->id,
                     'user_id'         => $userId,
                 ]);
-
-                $product->decrement('quantity_in_stock', $validated['quantity']);
             }
 
             $repairPart->update(['sale_id' => $sale->id]);

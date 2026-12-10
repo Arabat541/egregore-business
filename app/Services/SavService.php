@@ -488,16 +488,16 @@ final class SavService
                 'deducted_by'             => $userId,
             ]);
 
-            $before = $replacementProduct->quantity_in_stock;
-            $replacementProduct->decrement('quantity_in_stock', $quantity);
+            // Sortie atomique : refusée si une vente a pris la pièce entre-temps.
+            $replacementProduct->decrementStock($quantity);
 
             StockMovement::create([
                 'shop_id'         => $ticket->shop_id,
                 'product_id'      => $replacementProduct->id,
                 'type'            => StockMovement::TYPE_EXIT,
-                'quantity'        => $quantity,
-                'quantity_before' => $before,
-                'quantity_after'  => $before - $quantity,
+                'quantity'        => -$quantity, // sortie : négatif, comme StockMovement::recordExit
+                'quantity_before' => $replacementProduct->quantity_in_stock + $quantity,
+                'quantity_after'  => $replacementProduct->quantity_in_stock,
                 'reason'          => 'sav_replacement',
                 'reference_type'  => SavTicket::class,
                 'reference_id'    => $ticket->id,

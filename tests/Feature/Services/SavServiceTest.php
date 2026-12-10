@@ -278,4 +278,38 @@ final class SavServiceTest extends TestCase
         $this->expectException(NoStockReturnToCancelException::class);
         $this->service->cancelStockReturn($ticket, $this->user->id);
     }
+
+    // ── processReplacePart() ─────────────────────────────────────────────────
+
+    public function test_replace_part_takes_replacement_out_of_stock_as_an_exit(): void
+    {
+        $defective   = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 0]);
+        $replacement = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 3]);
+
+        $repair = \App\Models\Repair::create([
+            'shop_id' => $this->shop->id,
+            'customer_id' => \App\Models\Customer::factory()->create(['shop_id' => $this->shop->id])->id,
+            'created_by' => $this->user->id, 'technician_id' => $this->user->id,
+            'device_type' => 'smartphone', 'device_brand' => 'Samsung', 'device_model' => 'S21',
+            'reported_issue' => 'Écran', 'status' => \App\Models\Repair::STATUS_DELIVERED,
+        ]);
+        $part = \App\Models\RepairPart::create([
+            'repair_id' => $repair->id, 'product_id' => $defective->id,
+            'quantity' => 1, 'unit_cost' => 8_000, 'total_cost' => 8_000,
+        ]);
+        $ticket = SavTicket::create([
+            'shop_id' => $this->shop->id, 'ticket_number' => 'SAV-TEST-REP', 'type' => 'repair_warranty',
+            'repair_id' => $repair->id, 'issue_description' => 'Écran défectueux',
+            'priority' => 'medium', 'status' => 'open', 'created_by' => $this->user->id,
+        ]);
+
+        $this->service->processReplacePart($ticket, [
+            'original_repair_part_id' => $part->id, 'replacement_product_id' => $replacement->id, 'quantity' => 1,
+        ], $this->user->id);
+
+        $this->assertSame(2, (int) $replacement->fresh()->quantity_in_stock);
+        $movement = \App\Models\StockMovement::where('product_id', $replacement->id)->latest('id')->firstOrFail();
+        $this->assertSame(-1, (int) $movement->quantity); // sortie : comptée en « sorties » dans les rapports
+        $this->assertSame(3, (int) $movement->quantity_before);
+    }
 }

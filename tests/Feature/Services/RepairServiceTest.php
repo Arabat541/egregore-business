@@ -325,6 +325,31 @@ final class RepairServiceTest extends TestCase
         ], $this->user->id);
     }
 
+    public function test_add_part_refused_when_a_sale_takes_the_last_item_meanwhile(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 1]);
+        $repair  = $this->makeRepair();
+
+        // Une vente passe juste après que le service a lu le stock (1).
+        $sold = false;
+        Product::retrieved(function (Product $p) use ($product, &$sold): void {
+            if (! $sold && $p->id === $product->id) {
+                $sold = true;
+                Product::whereKey($p->id)->update(['quantity_in_stock' => 0]);
+            }
+        });
+
+        try {
+            $this->service->addPart($repair, ['product_id' => $product->id, 'quantity' => 1, 'unit_price' => 1_000.0], $this->user->id);
+            $this->fail('La pièce déjà vendue aurait dû être refusée.');
+        } catch (InsufficientStockException) {
+            // attendu
+        }
+
+        // (la « vente » simulée tourne dans la même transaction : le rollback l'annule aussi)
+        $this->assertSame(0, $repair->parts()->count());
+    }
+
     // ── removePart() ─────────────────────────────────────────────────────────
 
     public function test_remove_part_restores_stock(): void
