@@ -346,16 +346,6 @@ class Repair extends Model
         ]);
     }
 
-    public function markAsPaid(string $paymentMethod, float $amount): void
-    {
-        $this->update([
-            'status' => self::STATUS_PAID_PENDING_DIAGNOSIS,
-            'payment_method' => $paymentMethod,
-            'amount_paid' => $amount,
-            'paid_at' => now(),
-        ]);
-    }
-
     public function assignTechnician(int $technicianId): void
     {
         $this->update([

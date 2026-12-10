@@ -183,48 +183,6 @@ class RepairController extends Controller
     }
 
     /**
-     * Formulaire de paiement
-     */
-    public function paymentForm(Repair $repair)
-    {
-        if ($repair->status !== Repair::STATUS_PENDING_PAYMENT) {
-            return back()->with('error', 'Cette réparation a déjà été payée.');
-        }
-
-        return view('cashier.repairs.payment', compact('repair'));
-    }
-
-    /**
-     * Enregistrer le paiement
-     */
-    public function processPayment(Request $request, Repair $repair)
-    {
-        if ($repair->status !== Repair::STATUS_PENDING_PAYMENT) {
-            return back()->with('error', 'Cette réparation a déjà été payée.');
-        }
-
-        $validated = $request->validate([
-            'amount'         => 'required|numeric|min:0.01',
-            'payment_method' => 'required|in:cash,mobile_money,card',
-        ]);
-
-        $cashRegister = CashRegister::getOpenRegisterForUser(auth()->id());
-        if (!$cashRegister) {
-            return back()->with('error', 'Veuillez ouvrir la caisse.');
-        }
-
-        try {
-            $this->repairService->processPayment($repair, (float) $validated['amount'], $validated['payment_method'], $cashRegister);
-
-            return redirect()->route('cashier.repairs.show', $repair)
-                ->with('success', 'Paiement enregistré. La réparation est prête pour le diagnostic.');
-
-        } catch (\Exception $e) {
-            return back()->with('error', $this->handleException($e, 'Erreur lors du paiement'));
-        }
-    }
-
-    /**
      * Payer l'acompte d'une réparation (version simplifiée depuis la page show)
      */
     public function pay(Request $request, Repair $repair)

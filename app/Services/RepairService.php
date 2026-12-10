@@ -176,27 +176,6 @@ final class RepairService
         });
     }
 
-    public function processPayment(Repair $repair, float $amount, string $paymentMethod, CashRegister $cashRegister): void
-    {
-        DB::transaction(function () use ($repair, $amount, $paymentMethod, $cashRegister): void {
-            $repair->markAsPaid($paymentMethod, $amount);
-
-            $cashRegister->addTransaction(
-                CashTransaction::TYPE_INCOME,
-                CashTransaction::CATEGORY_REPAIR,
-                $amount,
-                $paymentMethod,
-                $repair,
-                "Paiement réparation #{$repair->repair_number}"
-            );
-
-            ActivityLog::log('payment', $repair, null, [
-                'amount' => $amount,
-                'method' => $paymentMethod,
-            ], "Paiement réparation #{$repair->repair_number}");
-        });
-    }
-
     public function deliver(Repair $repair, float $paidAmount, ?PaymentMethod $paymentMethod, ?CashRegister $cashRegister): void
     {
         DB::transaction(function () use ($repair, $paidAmount, $paymentMethod, $cashRegister): void {

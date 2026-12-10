@@ -431,8 +431,6 @@ Route::prefix('caisse')
 
             // Réparations
             Route::resource('repairs', CashierRepairController::class)->except(['destroy']);
-            Route::get('/repairs/{repair}/payment', [CashierRepairController::class, 'paymentForm'])->name('repairs.payment-form');
-            Route::post('/repairs/{repair}/payment', [CashierRepairController::class, 'processPayment'])->name('repairs.process-payment');
             Route::post('/repairs/{repair}/pay', [CashierRepairController::class, 'pay'])->name('repairs.pay');
             Route::post('/repairs/{repair}/deliver', [CashierRepairController::class, 'deliver'])->name('repairs.deliver');
             Route::post('/repairs/{repair}/cancel', [CashierRepairController::class, 'cancel'])->name('repairs.cancel');
