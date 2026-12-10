@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use Illuminate\Console\Command;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Carbon\Carbon;
 
@@ -149,17 +150,31 @@ class BackupListCommand extends Command
         }
 
         $this->warn('⚠️  ATTENTION : Cette opération va REMPLACER toutes les données actuelles !');
-        
-        if (!$this->confirm('Êtes-vous sûr de vouloir restaurer cette sauvegarde ?')) {
+
+        // Les numéros changent à chaque nouvelle sauvegarde : afficher le fichier exact.
+        $when = Carbon::createFromTimestamp($file->getMTime())->format('d/m/Y H:i');
+        if (!$this->confirm("Restaurer « {$filename} » (du {$when}) ?")) {
             $this->info('Opération annulée.');
             return 0;
         }
 
+        // 1. Mettre le fichier choisi à l'abri : la sauvegarde de sécurité ci-dessous
+        //    déclenche une rotation qui pourrait le supprimer.
+        $filepath = sys_get_temp_dir() . '/crm_restore_' . time() . '_' . $filename;
+        File::copy($file->getRealPath(), $filepath);
+
+        // 2. Sauvegarder la base actuelle : une erreur de choix reste réparable.
+        $this->info('💾 Sauvegarde de sécurité de la base actuelle...');
+        if (Artisan::call('app:backup', ['--type' => 'database', '--local-only' => true]) !== 0) {
+            @unlink($filepath);
+            $this->error('❌ Sauvegarde de sécurité impossible : restauration annulée, rien n\'a été modifié.');
+            return 1;
+        }
+
         $this->info('🔄 Restauration en cours...');
+        $safeCopy = $filepath;
 
         try {
-            $filepath = $file->getRealPath();
-
             // Si c'est une archive complète, extraire d'abord
             if (str_ends_with($filename, '.zip')) {
                 $filepath = $this->extractDatabaseFromZip($filepath);
@@ -188,6 +203,8 @@ class BackupListCommand extends Command
         } catch (\Exception $e) {
             $this->error('❌ Erreur lors de la restauration : ' . $e->getMessage());
             return 1;
+        } finally {
+            @unlink($safeCopy);
         }
     }
 
@@ -203,17 +220,27 @@ class BackupListCommand extends Command
         $host = config("database.connections.{$connection}.host");
         $port = config("database.connections.{$connection}.port", 3306);
 
+        // Mot de passe dans un fichier temporaire (comme la sauvegarde) et non sur
+        // la ligne de commande, visible par les autres utilisateurs du serveur (ps).
+        $cnfFile = tempnam(sys_get_temp_dir(), 'mysql_');
+        file_put_contents($cnfFile, "[client]\npassword={$password}\n");
+        chmod($cnfFile, 0600);
+
         $command = sprintf(
-            'mysql --host=%s --port=%s --user=%s --password=%s %s < %s 2>&1',
+            'mysql --defaults-extra-file=%s --host=%s --port=%s --user=%s %s < %s 2>&1',
+            escapeshellarg($cnfFile),
             escapeshellarg($host),
             escapeshellarg($port),
             escapeshellarg($username),
-            escapeshellarg($password),
             escapeshellarg($database),
             escapeshellarg($filepath)
         );
 
-        exec($command, $output, $returnCode);
+        try {
+            exec($command, $output, $returnCode);
+        } finally {
+            @unlink($cnfFile);
+        }
 
         if ($returnCode !== 0) {
             throw new \Exception('Erreur MySQL : ' . implode("\n", $output));

@@ -32,6 +32,11 @@ return [
         // Chemin de stockage des sauvegardes
         'path' => env('BACKUP_PATH', storage_path('backups')),
 
+        // Second dossier où recopier chaque sauvegarde (autre disque, clé USB,
+        // dossier synchronisé dans le cloud…). Sans lui, une panne du disque du
+        // serveur emporte la base ET toutes ses sauvegardes.
+        'copy_to' => env('BACKUP_COPY_PATH', ''),
+
         // Nombre de sauvegardes à conserver
         'keep_last' => env('BACKUP_KEEP_LAST', 7),
 

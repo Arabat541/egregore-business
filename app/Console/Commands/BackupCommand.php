@@ -20,7 +20,8 @@ class BackupCommand extends Command
     protected $signature = 'app:backup 
                             {--type=full : Type de sauvegarde (full, database, files)}
                             {--keep= : Nombre de sauvegardes à conserver}
-                            {--no-compress : Ne pas compresser la sauvegarde}';
+                            {--no-compress : Ne pas compresser la sauvegarde}
+                            {--local-only : Ne pas recopier vers BACKUP_COPY_PATH (sauvegarde de sécurité avant restauration)}';
 
     protected $description = 'Sauvegarde la base de données et les fichiers uploadés';
 
@@ -51,9 +52,14 @@ class BackupCommand extends Command
         try {
             if (in_array($type, ['full', 'database'])) {
                 $dbBackup = $this->backupDatabase();
-                if ($dbBackup) {
-                    $backupFiles['database'] = $dbBackup;
+                if (!$dbBackup) {
+                    // Sans base sauvegardée, la commande DOIT échouer : sinon la sauvegarde
+                    // planifiée et la sauvegarde de sécurité d'une restauration semblent
+                    // réussies alors qu'il n'existe aucune copie.
+                    Log::error('Backup failed: database dump missing');
+                    return 1;
                 }
+                $backupFiles['database'] = $dbBackup;
             }
 
             if (in_array($type, ['full', 'files'])) {
@@ -69,14 +75,16 @@ class BackupCommand extends Command
             }
 
             // Rotation des anciennes sauvegardes
-            $this->rotateBackups();
+            $this->rotateBackups($this->backupPath);
 
             // Logger la sauvegarde
             $this->logBackup($backupFiles);
 
+            $copied = $this->option('local-only') || $this->copyOffServer();
+
             $this->displaySummary($startTime, $backupFiles);
 
-            return 0;
+            return $copied ? 0 : 1;
 
         } catch (\Exception $e) {
             $this->error('❌ Erreur lors de la sauvegarde : ' . $e->getMessage());
@@ -296,14 +304,51 @@ class BackupCommand extends Command
     /**
      * Rotation des anciennes sauvegardes
      */
-    private function rotateBackups(): void
+    /**
+     * Recopie les sauvegardes dans le second dossier (BACKUP_COPY_PATH), puis y
+     * applique la même rotation. Faux si la copie a échoué : la commande sort alors
+     * en erreur pour que l'échec se voie dans les journaux.
+     */
+    private function copyOffServer(): bool
+    {
+        $target = (string) config('maintenance.backup.copy_to', '');
+        if ($target === '') {
+            $this->warn('⚠️  Aucune copie hors du serveur : renseignez BACKUP_COPY_PATH (autre disque, clé USB, dossier synchronisé).');
+            return true;
+        }
+
+        try {
+            if (!File::exists($target)) {
+                File::makeDirectory($target, 0755, true);
+            }
+
+            foreach (File::files($this->backupPath) as $file) {
+                $name = $file->getFilename();
+                if (preg_match('/^(backup_full_|database_|files_)/', $name) && !File::exists("{$target}/{$name}")) {
+                    File::copy($file->getRealPath(), "{$target}/{$name}");
+                }
+            }
+
+            $this->rotateBackups($target);
+            $this->info("📤 Sauvegardes recopiées dans : {$target}");
+
+            return true;
+        } catch (\Throwable $e) {
+            $this->error("❌ Copie vers {$target} impossible : " . $e->getMessage());
+            Log::error('Backup copy failed', ['target' => $target, 'error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
+    private function rotateBackups(string $path): void
     {
         $this->info('🔄 Rotation des anciennes sauvegardes...');
 
         $keepLast = $this->option('keep') ?? config('maintenance.backup.keep_last', 7);
         
         // Récupérer toutes les sauvegardes triées par date
-        $backups = collect(File::files($this->backupPath))
+        $backups = collect(File::files($path))
             ->filter(function ($file) {
                 return preg_match('/^(backup_full_|database_|files_)/', $file->getFilename());
             })
