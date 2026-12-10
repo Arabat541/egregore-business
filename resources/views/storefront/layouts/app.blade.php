@@ -713,7 +713,7 @@
                         <span class="cart-count">{{ $cartCount }}</span>
                     @endif
                 </a>
-                <button class="navbar-toggler border-0 p-1" type="button" data-bs-toggle="collapse" data-bs-target="#sfNavbar" style="color:#1a3c7a;">
+                <button class="navbar-toggler border-0 p-1" type="button" data-bs-toggle="collapse" data-bs-target="#sfNavbar" style="color:#1a3c7a;" title="Menu" aria-label="Menu">
                     <i class="bi bi-list fs-4"></i>
                 </button>
             </div>
@@ -747,7 +747,7 @@
                 {{-- Search --}}
                 <form class="sf-search-form d-flex me-3 position-relative" action="{{ route('storefront.catalog') }}" method="GET">
                     <input class="form-control pe-5" type="search" name="search" placeholder="Rechercher un produit..." value="{{ request('search') }}">
-                    <button class="btn position-absolute end-0" type="submit"><i class="bi bi-search"></i></button>
+                    <button class="btn position-absolute end-0" type="submit" title="Rechercher" aria-label="Rechercher"><i class="bi bi-search"></i></button>
                 </form>
 
                 {{-- Cart (desktop) --}}
@@ -779,13 +779,13 @@
         @if(session('success'))
             <div class="sf-flash alert alert-success alert-dismissible fade show" role="alert">
                 <i class="bi bi-check-circle-fill"></i>{{ session('success') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
             </div>
         @endif
         @if(session('error'))
             <div class="sf-flash alert alert-danger alert-dismissible fade show" role="alert">
                 <i class="bi bi-exclamation-triangle-fill"></i>{{ session('error') }}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
             </div>
         @endif
     </div>

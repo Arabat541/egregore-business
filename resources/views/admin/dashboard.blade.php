@@ -371,7 +371,7 @@
                                 <td>{{ $ticket->customer->full_name ?? 'N/A' }}</td>
                                 <td>{{ $ticket->created_at->diffForHumans() }}</td>
                                 <td>
-                                    <a href="{{ route('sav.show', $ticket) }}" class="btn btn-sm btn-outline-danger">
+                                    <a href="{{ route('sav.show', $ticket) }}" class="btn btn-sm btn-outline-danger" title="Voir" aria-label="Voir">
                                         <i class="bi bi-eye"></i>
                                     </a>
                                 </td>

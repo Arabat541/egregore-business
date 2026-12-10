@@ -31,7 +31,7 @@
                 <form action="{{ route('admin.expenses.categories') }}" method="GET" class="row g-3 align-items-end">
                     <div class="col-md-4">
                         <label class="form-label">Boutique</label>
-                        <select name="shop_id" class="form-select" onchange="this.form.submit()">
+                        <select aria-label="Boutique" name="shop_id" class="form-select" onchange="this.form.submit()">
                             <option value="">Toutes les boutiques</option>
                             @foreach($shops as $shop)
                                 <option value="{{ $shop->id }}" {{ request('shop_id') == $shop->id ? 'selected' : '' }}>

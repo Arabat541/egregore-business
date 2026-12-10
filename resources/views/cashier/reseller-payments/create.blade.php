@@ -51,11 +51,11 @@
         <form method="GET" action="{{ route('cashier.reseller-payments.create', $reseller) }}" class="row g-3 align-items-end">
             <div class="col-md-3">
                 <label class="form-label">Date de début</label>
-                <input type="date" class="form-control" name="date_from" value="{{ $dateFrom ?? '' }}">
+                <input aria-label="Date de début" type="date" class="form-control" name="date_from" value="{{ $dateFrom ?? '' }}">
             </div>
             <div class="col-md-3">
                 <label class="form-label">Date de fin</label>
-                <input type="date" class="form-control" name="date_to" value="{{ $dateTo ?? '' }}">
+                <input aria-label="Date de fin" type="date" class="form-control" name="date_to" value="{{ $dateTo ?? '' }}">
             </div>
             <div class="col-md-3">
                 <button type="submit" class="btn btn-primary">
@@ -168,14 +168,14 @@
             
             <div class="row g-3">
                 <div class="col-md-4">
-                    <label class="form-label">Montant à payer (FCFA)</label>
+                    <label for="invoiceCashAmount" class="form-label">Montant à payer (FCFA)</label>
                     <input type="number" class="form-control form-control-lg" name="cash_amount" id="invoiceCashAmount"
                            value="{{ $selectedSale->amount_due }}" min="1" max="{{ $selectedSale->amount_due }}" step="100" required>
                     <small class="text-muted">Max: {{ number_format($selectedSale->amount_due, 0, ',', ' ') }} FCFA</small>
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Mode de paiement</label>
-                    <select class="form-select form-select-lg" name="payment_method_id" required>
+                    <select aria-label="Mode de paiement" class="form-select form-select-lg" name="payment_method_id" required>
                         @foreach($paymentMethods as $method)
                             <option value="{{ $method->id }}">{{ $method->name }}</option>
                         @endforeach
@@ -183,7 +183,7 @@
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Notes (optionnel)</label>
-                    <input type="text" class="form-control form-control-lg" name="notes" placeholder="Référence, commentaire...">
+                    <input aria-label="Notes (optionnel)" type="text" class="form-control form-control-lg" name="notes" placeholder="Référence, commentaire...">
                 </div>
             </div>
             
@@ -216,13 +216,13 @@
                 </div>
                 <div class="card-body">
                     <div class="mb-3">
-                        <label class="form-label">Montant (FCFA)</label>
+                        <label for="cashAmount" class="form-label">Montant (FCFA)</label>
                         <input type="number" class="form-control form-control-lg" name="cash_amount" id="cashAmount"
                                value="0" min="0" max="{{ $shopDebt }}" step="100">
                     </div>
                     
                     <div class="mb-3">
-                        <label class="form-label">Mode de paiement</label>
+                        <label for="paymentMethod" class="form-label">Mode de paiement</label>
                         <select class="form-select" name="payment_method_id" id="paymentMethod">
                             @foreach($paymentMethods as $method)
                                 <option value="{{ $method->id }}">{{ $method->name }}</option>
@@ -232,7 +232,7 @@
                     
                     <div class="mb-3">
                         <label class="form-label">Notes</label>
-                        <textarea class="form-control" name="notes" rows="2" placeholder="Optionnel..."></textarea>
+                        <textarea aria-label="Notes" class="form-control" name="notes" rows="2" placeholder="Optionnel..."></textarea>
                     </div>
                 </div>
             </div>
@@ -321,7 +321,7 @@
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title"><i class="bi bi-search"></i> Sélectionner un produit à retourner</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
             <div class="modal-body">
                 <div class="mb-3">
@@ -457,7 +457,7 @@
                     <span class="return-line-total fw-bold">0 FCFA</span>
                 </div>
                 <div class="col-md-2 text-end">
-                    <button type="button" class="btn btn-sm btn-outline-danger remove-return-btn">
+                    <button type="button" class="btn btn-sm btn-outline-danger remove-return-btn" title="Supprimer" aria-label="Supprimer">
                         <i class="bi bi-trash"></i>
                     </button>
                 </div>

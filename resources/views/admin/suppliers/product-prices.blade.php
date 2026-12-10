@@ -201,12 +201,12 @@
                     <h5 class="modal-title">
                         <i class="bi bi-tag me-2"></i>Ajouter un prix fournisseur
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label">Fournisseur <span class="text-danger">*</span></label>
-                        <select name="supplier_id" class="form-select" required>
+                        <select aria-label="Fournisseur" name="supplier_id" class="form-select" required>
                             <option value="">Sélectionner un fournisseur</option>
                             @php
                                 $allSuppliers = \App\Models\Supplier::active()->orderBy('company_name')->get();
@@ -219,27 +219,27 @@
                     
                     <div class="mb-3">
                         <label class="form-label">Prix unitaire (FCFA) <span class="text-danger">*</span></label>
-                        <input type="number" name="unit_price" class="form-control" required min="0" step="1">
+                        <input aria-label="Prix unitaire (FCFA)" type="number" name="unit_price" class="form-control" required min="0" step="1">
                     </div>
                     
                     <div class="row">
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label class="form-label">Quantité min. commande</label>
-                                <input type="number" name="min_order_quantity" class="form-control" value="1" min="1">
+                                <input aria-label="Quantité min. commande" type="number" name="min_order_quantity" class="form-control" value="1" min="1">
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label class="form-label">Délai livraison (jours)</label>
-                                <input type="number" name="lead_time_days" class="form-control" min="0">
+                                <input aria-label="Délai livraison (jours)" type="number" name="lead_time_days" class="form-control" min="0">
                             </div>
                         </div>
                     </div>
                     
                     <div class="mb-3">
                         <label class="form-label">Notes</label>
-                        <textarea name="notes" class="form-control" rows="2"></textarea>
+                        <textarea aria-label="Notes" name="notes" class="form-control" rows="2"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer">

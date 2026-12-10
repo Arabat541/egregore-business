@@ -168,7 +168,7 @@
                             <option value="refunded" {{ $onlineOrder->payment_status === 'refunded' ? 'selected' : '' }}>Remboursé</option>
                         </select>
                         <label class="form-label small mb-1">Caisse qui reçoit l'argent (si « Payé ») :</label>
-                        <select name="cash_register_id" class="form-select mb-2">
+                        <select aria-label="Caisse qui reçoit l&#039;argent (si « Payé »)" name="cash_register_id" class="form-select mb-2">
                             <option value="">— Choisir une caisse ouverte —</option>
                             @foreach($openRegisters as $register)
                                 <option value="{{ $register->id }}">{{ $register->user?->name }} — ouverte le {{ $register->opened_at?->format('d/m H:i') }}</option>

@@ -48,7 +48,7 @@
                 @if(isset($shops) && $shops->count() > 0)
                 <div class="col-md-2">
                     <label class="form-label">Boutique</label>
-                    <select name="shop_id" class="form-select">
+                    <select aria-label="Boutique" name="shop_id" class="form-select">
                         <option value="">Toutes</option>
                         @foreach($shops as $shop)
                             <option value="{{ $shop->id }}" {{ (isset($shopId) && $shopId == $shop->id) ? 'selected' : '' }}>
@@ -60,11 +60,11 @@
                 @endif
                 <div class="col-md-2">
                     <label class="form-label">Date début</label>
-                    <input type="date" name="start_date" class="form-control" value="{{ $startDate }}">
+                    <input aria-label="Date début" type="date" name="start_date" class="form-control" value="{{ $startDate }}">
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Date fin</label>
-                    <input type="date" name="end_date" class="form-control" value="{{ $endDate }}">
+                    <input aria-label="Date fin" type="date" name="end_date" class="form-control" value="{{ $endDate }}">
                 </div>
                 <div class="col-md-2 d-flex align-items-end gap-2">
                     <button type="submit" class="btn btn-primary w-100">
@@ -87,7 +87,7 @@
                 <div class="col-12"><hr class="my-1"></div>
 
                 <div class="col-md-4">
-                    <label class="form-label">
+                    <label for="customerSearch" class="form-label">
                         <i class="bi bi-person me-1 text-muted"></i>Client / Revendeur
                     </label>
                     <div class="input-group input-group-sm">
@@ -128,7 +128,7 @@
                     <label class="form-label">
                         <i class="bi bi-tag me-1 text-muted"></i>Catégorie
                     </label>
-                    <select name="category_id" class="form-select form-select-sm">
+                    <select aria-label="Catégorie" name="category_id" class="form-select form-select-sm">
                         <option value="">Toutes les catégories</option>
                         @foreach($categories as $cat)
                             <option value="{{ $cat->id }}" {{ $categoryId == $cat->id ? 'selected' : '' }}>
@@ -139,7 +139,7 @@
                 </div>
 
                 <div class="col-md-4">
-                    <label class="form-label">
+                    <label for="productSearch" class="form-label">
                         <i class="bi bi-box-seam me-1 text-muted"></i>Produit
                     </label>
                     <div class="input-group input-group-sm">

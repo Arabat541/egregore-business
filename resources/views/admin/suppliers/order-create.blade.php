@@ -20,7 +20,7 @@
         <div class="card-body py-3">
             <div class="row g-3 align-items-end">
                 <div class="col-md-3">
-                    <label class="form-label fw-semibold">Fournisseur <span class="text-danger">*</span></label>
+                    <label for="supplierSelect" class="form-label fw-semibold">Fournisseur <span class="text-danger">*</span></label>
                     <select name="supplier_id" id="supplierSelect"
                             class="form-select form-select-lg @error('supplier_id') is-invalid @enderror" required>
                         <option value="">— Sélectionner —</option>
@@ -34,7 +34,7 @@
                     @error('supplier_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label fw-semibold">Boutique destination <span class="text-danger">*</span></label>
+                    <label for="shopSelect" class="form-label fw-semibold">Boutique destination <span class="text-danger">*</span></label>
                     <select name="shop_id" id="shopSelect"
                             class="form-select form-select-lg @error('shop_id') is-invalid @enderror" required>
                         <option value="">— Sélectionner —</option>
@@ -49,14 +49,14 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label fw-semibold">N° Facture fournisseur</label>
-                    <input type="text" name="invoice_number"
+                    <input aria-label="N° Facture fournisseur" type="text" name="invoice_number"
                            class="form-control form-control-lg @error('invoice_number') is-invalid @enderror"
                            value="{{ old('invoice_number') }}" placeholder="Auto-généré si vide">
                     @error('invoice_number')<div class="invalid-feedback">{{ $message }}</div>@enderror
                 </div>
                 <div class="col-md-3">
                     <label class="form-label fw-semibold">Date de facture <span class="text-danger">*</span></label>
-                    <input type="date" name="order_date"
+                    <input aria-label="Date de facture" type="date" name="order_date"
                            class="form-control form-control-lg @error('order_date') is-invalid @enderror"
                            value="{{ old('order_date', date('Y-m-d')) }}" required>
                     @error('order_date')<div class="invalid-feedback">{{ $message }}</div>@enderror
@@ -82,7 +82,7 @@
                     </div>
                 </div>
                 <div class="col-auto d-flex align-items-center gap-2">
-                    <label class="mb-0 fw-semibold text-muted">Qté</label>
+                    <label for="qtyInput" class="mb-0 fw-semibold text-muted">Qté</label>
                     <input type="number" id="qtyInput" class="form-control form-control-lg text-center"
                            value="1" min="1" style="width:90px;">
                 </div>
@@ -97,7 +97,7 @@
 
     {{-- Alerte ──────────────────────────────────────────────── --}}
     <div id="cartAlert" class="alert alert-danger alert-dismissible py-2 small mb-2" style="display:none">
-        <button type="button" class="btn-close btn-sm" onclick="this.closest('#cartAlert').style.display='none'"></button>
+        <button type="button" class="btn-close btn-sm" onclick="this.closest('#cartAlert').style.display='none'" aria-label="Fermer"></button>
         <span id="cartAlertMsg"></span>
     </div>
 
@@ -136,7 +136,7 @@
                 {{-- Notes --}}
                 <div class="col-md-5">
                     <label class="form-label fw-semibold">Notes</label>
-                    <textarea name="notes" class="form-control" rows="3"
+                    <textarea aria-label="Notes" name="notes" class="form-control" rows="3"
                               placeholder="Notes additionnelles...">{{ old('notes') }}</textarea>
                 </div>
 

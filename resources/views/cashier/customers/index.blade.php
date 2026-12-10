@@ -67,10 +67,10 @@
                         <td>{{ $customer->updated_at->format('d/m/Y') }}</td>
                         <td>
                             <button type="button" class="btn btn-sm btn-outline-primary" 
-                                    onclick="editCustomer({{ json_encode($customer) }})">
+                                    onclick="editCustomer({{ json_encode($customer) }})" title="Modifier" aria-label="Modifier">
                                 <i class="bi bi-pencil"></i>
                             </button>
-                            <a href="{{ route('cashier.customers.show', $customer) }}" class="btn btn-sm btn-outline-info">
+                            <a href="{{ route('cashier.customers.show', $customer) }}" class="btn btn-sm btn-outline-info" title="Voir" aria-label="Voir">
                                 <i class="bi bi-eye"></i>
                             </a>
                         </td>
@@ -100,37 +100,37 @@
                     <h5 class="modal-title" id="modalTitle">
                         <i class="bi bi-plus-circle"></i> Nouveau client
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body">
                     <div class="row">
                         <div class="col-md-6">
                             <div class="mb-3">
-                                <label class="form-label">Prénom <span class="text-danger">*</span></label>
+                                <label for="firstName" class="form-label">Prénom <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control" name="first_name" id="firstName" required>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="mb-3">
-                                <label class="form-label">Nom <span class="text-danger">*</span></label>
+                                <label for="lastName" class="form-label">Nom <span class="text-danger">*</span></label>
                                 <input type="text" class="form-control" name="last_name" id="lastName" required>
                             </div>
                         </div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Téléphone <span class="text-danger">*</span></label>
+                        <label for="phone" class="form-label">Téléphone <span class="text-danger">*</span></label>
                         <input type="tel" class="form-control" name="phone" id="phone" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Email</label>
+                        <label for="email" class="form-label">Email</label>
                         <input type="email" class="form-control" name="email" id="email">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Adresse</label>
+                        <label for="address" class="form-label">Adresse</label>
                         <input type="text" class="form-control" name="address" id="address">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Notes</label>
+                        <label for="notes" class="form-label">Notes</label>
                         <textarea class="form-control" name="notes" id="notes" rows="2"></textarea>
                     </div>
                 </div>

@@ -43,7 +43,7 @@
                 @if(isset($shops) && $shops->count() > 0)
                 <div class="col-md-2">
                     <label class="form-label">Boutique</label>
-                    <select name="shop_id" class="form-select">
+                    <select aria-label="Boutique" name="shop_id" class="form-select">
                         <option value="">Toutes</option>
                         @foreach($shops as $shop)
                             <option value="{{ $shop->id }}" {{ (isset($shopId) && $shopId == $shop->id) ? 'selected' : '' }}>
@@ -55,17 +55,17 @@
                 @endif
                 <div class="col-md-2">
                     <label class="form-label">Date début</label>
-                    <input type="date" name="start_date" class="form-control" value="{{ $startDate }}">
+                    <input aria-label="Date début" type="date" name="start_date" class="form-control" value="{{ $startDate }}">
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Date fin</label>
-                    <input type="date" name="end_date" class="form-control" value="{{ $endDate }}">
+                    <input aria-label="Date fin" type="date" name="end_date" class="form-control" value="{{ $endDate }}">
                 </div>
                 <div class="col-md-3">
                     <button type="submit" class="btn btn-primary">
                         <i class="bi bi-filter me-2"></i>Filtrer
                     </button>
-                    <a href="{{ route('admin.reports.repairs') }}" class="btn btn-outline-secondary">
+                    <a href="{{ route('admin.reports.repairs') }}" class="btn btn-outline-secondary" title="Réinitialiser" aria-label="Réinitialiser">
                         <i class="bi bi-arrow-counterclockwise"></i>
                     </a>
                 </div>

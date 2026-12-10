@@ -17,14 +17,14 @@
 @if(session('success'))
     <div class="alert alert-success alert-dismissible fade show">
         {{ session('success') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
     </div>
 @endif
 
 @if(session('error'))
     <div class="alert alert-danger alert-dismissible fade show">
         {{ session('error') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
     </div>
 @endif
 
@@ -34,7 +34,7 @@
         <form method="GET" class="row g-3">
             <div class="col-md-4">
                 <label class="form-label">Réparateur</label>
-                <select name="reseller_id" class="form-select">
+                <select aria-label="Réparateur" name="reseller_id" class="form-select">
                     <option value="">Tous les réparateurs</option>
                     @foreach($resellers as $reseller)
                         <option value="{{ $reseller->id }}" {{ request('reseller_id') == $reseller->id ? 'selected' : '' }}>
@@ -45,7 +45,7 @@
             </div>
             <div class="col-md-3">
                 <label class="form-label">Date</label>
-                <input type="date" name="date" class="form-control" value="{{ request('date', date('Y-m-d')) }}">
+                <input aria-label="Date" type="date" name="date" class="form-control" value="{{ request('date', date('Y-m-d')) }}">
             </div>
             <div class="col-md-2 d-flex align-items-end">
                 <button type="submit" class="btn btn-secondary w-100">
@@ -117,7 +117,7 @@
                                   onsubmit="return confirm('Annuler cette vente en attente ?')">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <button type="submit" class="btn btn-outline-danger btn-sm" title="Retirer" aria-label="Retirer">
                                     <i class="bi bi-x-lg"></i>
                                 </button>
                             </form>

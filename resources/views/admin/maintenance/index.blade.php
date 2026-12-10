@@ -24,7 +24,7 @@
         <div class="alert alert-success alert-dismissible fade show">
             <i class="bi bi-check-circle me-2"></i>
             {{ session('success') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
         </div>
     @endif
 
@@ -32,7 +32,7 @@
         <div class="alert alert-danger alert-dismissible fade show">
             <i class="bi bi-exclamation-circle me-2"></i>
             {{ session('error') }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
         </div>
     @endif
 
@@ -40,7 +40,7 @@
         <div class="alert alert-info alert-dismissible fade show">
             <h6><i class="bi bi-info-circle me-2"></i>Résultat du nettoyage :</h6>
             <pre class="mb-0 small">{{ session('cleanup_output') }}</pre>
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
         </div>
     @endif
 
@@ -96,7 +96,7 @@
                         @csrf
                         <div class="mb-3">
                             <label class="form-label">Type de sauvegarde</label>
-                            <select name="type" class="form-select">
+                            <select aria-label="Type de sauvegarde" name="type" class="form-select">
                                 <option value="full">📦 Complète (BDD + Fichiers)</option>
                                 <option value="database">💾 Base de données uniquement</option>
                                 <option value="files">📂 Fichiers uniquement</option>
@@ -137,7 +137,7 @@
                         @csrf
                         <div class="mb-3">
                             <label class="form-label">Type de nettoyage</label>
-                            <select name="type" class="form-select">
+                            <select aria-label="Type de nettoyage" name="type" class="form-select">
                                 <option value="all">🔄 Tout nettoyer</option>
                                 <option value="logs">📋 Logs uniquement</option>
                                 <option value="sessions">👤 Sessions uniquement</option>

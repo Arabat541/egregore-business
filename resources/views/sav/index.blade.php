@@ -141,7 +141,7 @@
                     <button type="submit" class="btn btn-primary">
                         <i class="bi bi-search me-2"></i>Filtrer
                     </button>
-                    <a href="{{ route('sav.index') }}" class="btn btn-outline-secondary">
+                    <a href="{{ route('sav.index') }}" class="btn btn-outline-secondary" title="Réinitialiser" aria-label="Réinitialiser">
                         <i class="bi bi-arrow-counterclockwise"></i>
                     </a>
                 </div>
@@ -216,7 +216,7 @@
                                     <small>{{ $ticket->created_at->format('d/m/Y H:i') }}</small>
                                 </td>
                                 <td class="text-center">
-                                    <a href="{{ route('sav.show', $ticket) }}" class="btn btn-sm btn-outline-primary">
+                                    <a href="{{ route('sav.show', $ticket) }}" class="btn btn-sm btn-outline-primary" title="Voir" aria-label="Voir">
                                         <i class="bi bi-eye"></i>
                                     </a>
                                 </td>

@@ -63,7 +63,7 @@
         <form action="{{ route('2fa.verify') }}" method="POST">
             @csrf
             <div class="mb-4">
-                <label class="form-label fw-semibold">Code à 6 chiffres</label>
+                <label for="code" class="form-label fw-semibold">Code à 6 chiffres</label>
                 <input type="text"
                        name="code"
                        id="code"

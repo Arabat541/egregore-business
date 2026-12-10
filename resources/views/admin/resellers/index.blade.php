@@ -102,10 +102,10 @@
                             @endif
                         </td>
                         <td>
-                            <a href="{{ route($routePrefix . '.resellers.show', $reseller) }}" class="btn btn-sm btn-outline-info">
+                            <a href="{{ route($routePrefix . '.resellers.show', $reseller) }}" class="btn btn-sm btn-outline-info" title="Voir" aria-label="Voir">
                                 <i class="bi bi-eye"></i>
                             </a>
-                            <a href="{{ route($routePrefix . '.resellers.edit', $reseller) }}" class="btn btn-sm btn-outline-primary">
+                            <a href="{{ route($routePrefix . '.resellers.edit', $reseller) }}" class="btn btn-sm btn-outline-primary" title="Modifier" aria-label="Modifier">
                                 <i class="bi bi-pencil"></i>
                             </a>
                             @if(auth()->user()->hasRole('admin'))
@@ -113,7 +113,7 @@
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="btn btn-sm btn-outline-danger" 
-                                        onclick="return confirm('Supprimer ce réparateur ?')">
+                                        onclick="return confirm('Supprimer ce réparateur ?')" title="Supprimer" aria-label="Supprimer">
                                     <i class="bi bi-trash"></i>
                                 </button>
                             </form>

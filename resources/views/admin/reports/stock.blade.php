@@ -42,7 +42,7 @@
             <form method="GET" class="row g-3 align-items-end">
                 <div class="col-md-3">
                     <label class="form-label">Boutique</label>
-                    <select name="shop_id" class="form-select">
+                    <select aria-label="Boutique" name="shop_id" class="form-select">
                         <option value="">Toutes les boutiques</option>
                         @foreach($shops as $shop)
                             <option value="{{ $shop->id }}" {{ (isset($shopId) && $shopId == $shop->id) ? 'selected' : '' }}>
@@ -53,7 +53,7 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Catégorie</label>
-                    <select name="category_id" class="form-select">
+                    <select aria-label="Catégorie" name="category_id" class="form-select">
                         <option value="">Toutes catégories</option>
                         @foreach($categories as $cat)
                             <option value="{{ $cat->id }}" {{ (isset($categoryId) && $categoryId == $cat->id) ? 'selected' : '' }}>
@@ -66,7 +66,7 @@
                     <button type="submit" class="btn btn-primary">
                         <i class="bi bi-filter me-2"></i>Filtrer
                     </button>
-                    <a href="{{ route('admin.reports.stock') }}" class="btn btn-outline-secondary">
+                    <a href="{{ route('admin.reports.stock') }}" class="btn btn-outline-secondary" title="Réinitialiser" aria-label="Réinitialiser">
                         <i class="bi bi-arrow-counterclockwise"></i>
                     </a>
                 </div>

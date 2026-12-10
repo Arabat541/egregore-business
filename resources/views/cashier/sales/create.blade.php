@@ -15,7 +15,7 @@
 @if(session('error'))
     <div class="alert alert-danger alert-dismissible fade show">
         {{ session('error') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
     </div>
 @endif
 
@@ -41,7 +41,7 @@
                                 <option value="{{ $customer->id }}">{{ $customer->full_name }} — {{ $customer->phone }}</option>
                             @endforeach
                         </select>
-                        <button type="button" class="btn btn-outline-secondary btn-lg" data-bs-toggle="modal" data-bs-target="#newCustomerModal">
+                        <button type="button" class="btn btn-outline-secondary btn-lg" data-bs-toggle="modal" data-bs-target="#newCustomerModal" title="Nouveau client" aria-label="Nouveau client">
                             <i class="bi bi-person-plus"></i>
                         </button>
                     </div>
@@ -83,7 +83,7 @@
                     </div>
                 </div>
                 <div class="col-auto d-flex align-items-center gap-2">
-                    <label class="mb-0 text-muted fw-semibold">Qté</label>
+                    <label for="qtyInput" class="mb-0 text-muted fw-semibold">Qté</label>
                     <input type="number" id="qtyInput" class="form-control form-control-lg text-center"
                            value="1" min="1" style="width:90px;">
                 </div>
@@ -93,7 +93,7 @@
 
     {{-- Alerte panier ────────────────────────────────────────── --}}
     <div id="cartAlert" class="alert alert-danger alert-dismissible py-2 small mb-2" style="display:none">
-        <button type="button" class="btn-close btn-sm" onclick="hideCartAlert()"></button>
+        <button type="button" class="btn-close btn-sm" onclick="hideCartAlert()" aria-label="Fermer"></button>
         <span id="cartAlertMsg"></span>
     </div>
 
@@ -132,13 +132,13 @@
                 {{-- Remise + mode + notes --}}
                 <div class="col-md-4">
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Remise globale (FCFA)</label>
+                        <label for="discountAmount" class="form-label fw-semibold">Remise globale (FCFA)</label>
                         <input type="number" class="form-control form-control-lg" name="discount_amount"
                                id="discountAmount" value="0" min="0" step="100" oninput="calculateTotals()">
                         <div id="discountError" class="text-danger small mt-1" style="display:none"></div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-semibold">Mode de paiement</label>
+                        <label for="paymentMethod" class="form-label fw-semibold">Mode de paiement</label>
                         <select class="form-select form-select-lg" name="payment_method_id" id="paymentMethod" required>
                             @foreach($paymentMethods as $method)
                                 <option value="{{ $method->id }}">{{ $method->name }}</option>
@@ -151,13 +151,13 @@
                     </div>
                     <div>
                         <label class="form-label fw-semibold">Notes</label>
-                        <textarea class="form-control" name="notes" rows="2" placeholder="Notes optionnelles…"></textarea>
+                        <textarea aria-label="Notes" class="form-control" name="notes" rows="2" placeholder="Notes optionnelles…"></textarea>
                     </div>
                 </div>
 
                 {{-- Montant reçu + monnaie --}}
                 <div class="col-md-3">
-                    <label class="form-label fw-semibold fs-5">Montant reçu (FCFA)</label>
+                    <label for="paidAmount" class="form-label fw-semibold fs-5">Montant reçu (FCFA)</label>
                     <input type="number" class="form-control form-control-lg" name="paid_amount"
                            id="paidAmount" value="0" min="0" style="font-size:1.3rem;">
                     <div id="changeSection" class="mt-3 p-3 rounded text-center" style="display:none;">
@@ -209,22 +209,22 @@
                 <input type="hidden" name="redirect_back" value="1">
                 <div class="modal-header">
                     <h5 class="modal-title"><i class="bi bi-person-plus"></i> Nouveau client</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body">
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Prénom</label>
-                            <input type="text" class="form-control" name="first_name" required>
+                            <input aria-label="Prénom" type="text" class="form-control" name="first_name" required>
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Nom</label>
-                            <input type="text" class="form-control" name="last_name" required>
+                            <input aria-label="Nom" type="text" class="form-control" name="last_name" required>
                         </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Téléphone</label>
-                        <input type="tel" class="form-control" name="phone" required>
+                        <input aria-label="Téléphone" type="tel" class="form-control" name="phone" required>
                     </div>
                 </div>
                 <div class="modal-footer">

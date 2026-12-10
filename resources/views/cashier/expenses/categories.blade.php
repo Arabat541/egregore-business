@@ -38,7 +38,7 @@
                             <h6 class="mb-0">{{ $category->name }}</h6>
                         </div>
                         <div class="dropdown">
-                            <button class="btn btn-sm btn-link text-muted" data-bs-toggle="dropdown">
+                            <button class="btn btn-sm btn-link text-muted" data-bs-toggle="dropdown" title="Plus d'actions" aria-label="Plus d'actions">
                                 <i class="bi bi-three-dots-vertical"></i>
                             </button>
                             <ul class="dropdown-menu dropdown-menu-end">
@@ -117,18 +117,18 @@
                             @method('PUT')
                             <div class="modal-header">
                                 <h5 class="modal-title">Modifier: {{ $category->name }}</h5>
-                                <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                             </div>
                             <div class="modal-body">
                                 <div class="mb-3">
                                     <label class="form-label">Nom <span class="text-danger">*</span></label>
-                                    <input type="text" name="name" class="form-control" 
+                                    <input aria-label="Nom" type="text" name="name" class="form-control" 
                                            value="{{ $category->name }}" required>
                                 </div>
                                 <div class="row mb-3">
                                 <div class="col-md-6">
                                         <label class="form-label">Icône</label>
-                                        <select name="icon" class="form-select">
+                                        <select aria-label="Icône" name="icon" class="form-select">
                                             @foreach(['bi-tag', 'bi-house', 'bi-lightning', 'bi-car-front', 'bi-wrench', 'bi-telephone', 'bi-cart', 'bi-person-badge', 'bi-building', 'bi-file-earmark-text', 'bi-truck', 'bi-tools'] as $icon)
                                                 <option value="{{ $icon }}" {{ $category->icon == $icon ? 'selected' : '' }}>
                                                     {{ $icon }}
@@ -138,18 +138,18 @@
                                     </div>
                                     <div class="col-md-6">
                                         <label class="form-label">Couleur</label>
-                                        <input type="color" name="color" class="form-control form-control-color w-100" 
+                                        <input aria-label="Couleur" type="color" name="color" class="form-control form-control-color w-100" 
                                                value="{{ $category->color }}">
                                     </div>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Description</label>
-                                    <textarea name="description" class="form-control" rows="2">{{ $category->description }}</textarea>
+                                    <textarea aria-label="Description" name="description" class="form-control" rows="2">{{ $category->description }}</textarea>
                                 </div>
                                 <div class="mb-3">
                                     <label class="form-label">Budget mensuel (optionnel)</label>
                                     <div class="input-group">
-                                        <input type="number" name="monthly_budget" class="form-control" 
+                                        <input aria-label="Budget mensuel (optionnel)" type="number" name="monthly_budget" class="form-control" 
                                                value="{{ $category->monthly_budget }}" min="0">
                                         <span class="input-group-text">F</span>
                                     </div>
@@ -204,18 +204,18 @@
                 @csrf
                 <div class="modal-header">
                     <h5 class="modal-title">Nouvelle Catégorie</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label">Nom <span class="text-danger">*</span></label>
-                        <input type="text" name="name" class="form-control" 
+                        <input aria-label="Nom" type="text" name="name" class="form-control" 
                                placeholder="Ex: Loyer, Électricité, Transport..." required>
                     </div>
                     <div class="row mb-3">
                         <div class="col-md-6">
                             <label class="form-label">Icône</label>
-                            <select name="icon" class="form-select">
+                            <select aria-label="Icône" name="icon" class="form-select">
                                 <option value="fa-tag">🏷️ Tag (défaut)</option>
                                 <option value="fa-home">🏠 Maison (Loyer)</option>
                                 <option value="fa-bolt">⚡ Électricité</option>
@@ -232,18 +232,18 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label">Couleur</label>
-                            <input type="color" name="color" class="form-control form-control-color w-100" value="#6c757d">
+                            <input aria-label="Couleur" type="color" name="color" class="form-control form-control-color w-100" value="#6c757d">
                         </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Description</label>
-                        <textarea name="description" class="form-control" rows="2" 
+                        <textarea aria-label="Description" name="description" class="form-control" rows="2" 
                                   placeholder="Description de cette catégorie..."></textarea>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Budget mensuel (optionnel)</label>
                         <div class="input-group">
-                            <input type="number" name="monthly_budget" class="form-control" 
+                            <input aria-label="Budget mensuel (optionnel)" type="number" name="monthly_budget" class="form-control" 
                                    placeholder="Ex: 50000" min="0">
                             <span class="input-group-text">F</span>
                         </div>

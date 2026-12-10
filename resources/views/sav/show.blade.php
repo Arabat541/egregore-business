@@ -219,7 +219,7 @@
                         @method('PUT')
                         
                         <div class="mb-3">
-                            <label class="form-label">Statut</label>
+                            <label for="statusSelect" class="form-label">Statut</label>
                             <select name="status" class="form-select" id="statusSelect">
                                 <option value="open" {{ $sav->status == 'open' ? 'selected' : '' }}>Ouvert</option>
                                 <option value="in_progress" {{ $sav->status == 'in_progress' ? 'selected' : '' }}>En cours</option>
@@ -235,7 +235,7 @@
                         <div id="resolutionFields" class="d-none">
                             <div class="mb-3">
                                 <label class="form-label">Type de résolution</label>
-                                <select name="resolution_type" class="form-select">
+                                <select aria-label="Type de résolution" name="resolution_type" class="form-select">
                                     <option value="">-- Sélectionner --</option>
                                     <option value="repaired" {{ $sav->resolution_type == 'repaired' ? 'selected' : '' }}>Réparé</option>
                                     <option value="refunded" {{ $sav->resolution_type == 'refunded' ? 'selected' : '' }}>Remboursé</option>
@@ -256,7 +256,7 @@
                             @endif
                             <div class="mb-3">
                                 <label class="form-label">Notes de résolution</label>
-                                <textarea name="resolution_notes" class="form-control" rows="3">{{ $sav->resolution_notes }}</textarea>
+                                <textarea aria-label="Notes de résolution" name="resolution_notes" class="form-control" rows="3">{{ $sav->resolution_notes }}</textarea>
                             </div>
                         </div>
 

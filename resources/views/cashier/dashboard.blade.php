@@ -207,7 +207,7 @@
                                     <td>{{ $repair->customer->full_name }}</td>
                                     <td>{{ $repair->customer->phone }}</td>
                                     <td>
-                                        <a href="{{ route('cashier.repairs.show', $repair) }}" class="btn btn-sm btn-primary">
+                                        <a href="{{ route('cashier.repairs.show', $repair) }}" class="btn btn-sm btn-primary" title="Voir" aria-label="Voir">
                                             <i class="bi bi-eye"></i>
                                         </a>
                                     </td>
@@ -246,7 +246,7 @@
                                     <td>{{ $reseller->company_name }}</td>
                                     <td class="text-danger fw-bold">{{ number_format($reseller->current_debt, 0, ',', ' ') }} FCFA</td>
                                     <td>
-                                        <a href="{{ route('cashier.reseller-payments.show', $reseller) }}" class="btn btn-sm btn-outline-primary">
+                                        <a href="{{ route('cashier.reseller-payments.show', $reseller) }}" class="btn btn-sm btn-outline-primary" title="Voir" aria-label="Voir">
                                             <i class="bi bi-eye"></i>
                                         </a>
                                     </td>
@@ -388,10 +388,10 @@
                                 @endif
                             </td>
                             <td>
-                                <a href="{{ route('cashier.sales.show', $sale) }}" class="btn btn-sm btn-outline-primary">
+                                <a href="{{ route('cashier.sales.show', $sale) }}" class="btn btn-sm btn-outline-primary" title="Voir" aria-label="Voir">
                                     <i class="bi bi-eye"></i>
                                 </a>
-                                <a href="{{ route('cashier.sales.receipt', $sale) }}" class="btn btn-sm btn-outline-secondary" target="_blank">
+                                <a href="{{ route('cashier.sales.receipt', $sale) }}" class="btn btn-sm btn-outline-secondary" target="_blank" title="Imprimer" aria-label="Imprimer">
                                     <i class="bi bi-printer"></i>
                                 </a>
                             </td>
@@ -452,7 +452,7 @@
                                 @endif
                             </td>
                             <td>
-                                <a href="{{ route('cashier.expenses.show', $expense) }}" class="btn btn-sm btn-outline-primary">
+                                <a href="{{ route('cashier.expenses.show', $expense) }}" class="btn btn-sm btn-outline-primary" title="Voir" aria-label="Voir">
                                     <i class="bi bi-eye"></i>
                                 </a>
                             </td>

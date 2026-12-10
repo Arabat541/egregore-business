@@ -97,7 +97,7 @@
                 <label class="form-label">Email</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-envelope"></i></span>
-                    <input type="email" class="form-control" name="email" value="{{ old('email') }}" placeholder="votre@email.com" required autofocus>
+                    <input aria-label="Email" type="email" class="form-control" name="email" value="{{ old('email') }}" placeholder="votre@email.com" required autofocus>
                 </div>
             </div>
 
@@ -105,7 +105,7 @@
                 <label class="form-label">Mot de passe</label>
                 <div class="input-group">
                     <span class="input-group-text"><i class="bi bi-lock"></i></span>
-                    <input type="password" class="form-control" name="password" placeholder="••••••••" required>
+                    <input aria-label="Mot de passe" type="password" class="form-control" name="password" placeholder="••••••••" required>
                 </div>
             </div>
 

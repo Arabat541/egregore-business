@@ -248,12 +248,12 @@
                     <h5 class="modal-title">
                         <i class="bi bi-download me-2"></i>Exporter les données
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label">Type de données</label>
-                        <select name="type" class="form-select" required>
+                        <select aria-label="Type de données" name="type" class="form-select" required>
                             <option value="sales">Ventes</option>
                             <option value="repairs">Réparations</option>
                             <option value="stock">Stock actuel</option>
@@ -263,12 +263,12 @@
                     <div class="row">
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Date début</label>
-                            <input type="date" name="start_date" class="form-control" 
+                            <input aria-label="Date début" type="date" name="start_date" class="form-control" 
                                 value="{{ now()->startOfMonth()->format('Y-m-d') }}">
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Date fin</label>
-                            <input type="date" name="end_date" class="form-control" 
+                            <input aria-label="Date fin" type="date" name="end_date" class="form-control" 
                                 value="{{ now()->format('Y-m-d') }}">
                         </div>
                     </div>

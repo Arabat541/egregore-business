@@ -41,7 +41,7 @@
             <form method="GET" class="row g-3 align-items-end">
                 <div class="col-md-3">
                     <label class="form-label">Statut</label>
-                    <select name="status" class="form-select">
+                    <select aria-label="Statut" name="status" class="form-select">
                         <option value="">Tous</option>
                         <option value="unresolved" {{ request('status') === 'unresolved' ? 'selected' : '' }}>Non résolues</option>
                         <option value="resolved" {{ request('status') === 'resolved' ? 'selected' : '' }}>Résolues</option>
@@ -49,7 +49,7 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Type</label>
-                    <select name="type" class="form-select">
+                    <select aria-label="Type" name="type" class="form-select">
                         <option value="">Tous</option>
                         @foreach($types as $key => $label)
                             <option value="{{ $key }}" {{ request('type') === $key ? 'selected' : '' }}>{{ $label }}</option>
@@ -58,7 +58,7 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Sévérité</label>
-                    <select name="severity" class="form-select">
+                    <select aria-label="Sévérité" name="severity" class="form-select">
                         <option value="">Toutes</option>
                         <option value="critical" {{ request('severity') === 'critical' ? 'selected' : '' }}>Critique</option>
                         <option value="high" {{ request('severity') === 'high' ? 'selected' : '' }}>Haute</option>
@@ -169,13 +169,13 @@
                                         @csrf
                                         <div class="modal-header">
                                             <h5 class="modal-title">Résoudre l'alerte</h5>
-                                            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                                         </div>
                                         <div class="modal-body">
                                             <p><strong>{{ $alert->message }}</strong></p>
                                             <div class="mb-3">
                                                 <label class="form-label">Notes de résolution (optionnel)</label>
-                                                <textarea name="notes" class="form-control" rows="3"
+                                                <textarea aria-label="Notes de résolution (optionnel)" name="notes" class="form-control" rows="3"
                                                           placeholder="Décrivez les actions prises..."></textarea>
                                             </div>
                                         </div>
@@ -196,7 +196,7 @@
                                 <div class="modal-content">
                                     <div class="modal-header">
                                         <h5 class="modal-title">Détails de l'alerte #{{ $alert->id }}</h5>
-                                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                                     </div>
                                     <div class="modal-body">
                                         <dl class="row mb-0">

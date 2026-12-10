@@ -20,7 +20,7 @@
         <form method="GET" class="row g-3 align-items-end">
             <div class="col-md-4">
                 <label class="form-label"><i class="bi bi-shop me-1"></i>Boutique</label>
-                <select name="shop_id" class="form-select" onchange="this.form.submit()">
+                <select aria-label="Boutique" name="shop_id" class="form-select" onchange="this.form.submit()">
                     <option value="">-- Toutes les catégories --</option>
                     <option value="global" {{ $shopId === 'global' ? 'selected' : '' }}>Catégories globales uniquement</option>
                     @foreach($shops as $shop)
@@ -83,7 +83,7 @@
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-outline-danger" 
-                                            onclick="return confirm('Supprimer cette catégorie ?')">
+                                            onclick="return confirm('Supprimer cette catégorie ?')" title="Supprimer" aria-label="Supprimer">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>
@@ -115,23 +115,23 @@
                     <h5 class="modal-title" id="modalTitle">
                         <i class="bi bi-plus-circle"></i> Nouvelle catégorie
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">Nom <span class="text-danger">*</span></label>
+                        <label for="categoryName" class="form-label">Nom <span class="text-danger">*</span></label>
                         <input type="text" class="form-control" name="name" id="categoryName" required>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Description</label>
+                        <label for="categoryDescription" class="form-label">Description</label>
                         <textarea class="form-control" name="description" id="categoryDescription" rows="2"></textarea>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Couleur</label>
+                        <label for="categoryColor" class="form-label">Couleur</label>
                         <input type="color" class="form-control form-control-color" name="color" id="categoryColor" value="#6c757d">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label"><i class="bi bi-shop me-1"></i>Boutique</label>
+                        <label for="categoryShop" class="form-label"><i class="bi bi-shop me-1"></i>Boutique</label>
                         <select name="shop_id" id="categoryShop" class="form-select">
                             <option value="">-- Catégorie Globale --</option>
                             @foreach($shops as $shop)

@@ -97,7 +97,7 @@
         </div>
         <form method="POST" action="{{ route('reseller-portal.logout') }}" class="d-inline">
             @csrf
-            <button type="submit" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:.8rem;">
+            <button type="submit" class="btn btn-sm btn-outline-light py-1 px-2" style="font-size:.8rem;" title="Déconnexion" aria-label="Déconnexion">
                 <i class="bi bi-box-arrow-right"></i>
             </button>
         </form>

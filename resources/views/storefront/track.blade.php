@@ -20,7 +20,7 @@
                         @csrf
                         <div class="mb-3">
                             <label class="form-label fw-semibold" style="font-size:.85rem;">Numéro de commande</label>
-                            <input type="text" name="order_number" class="form-control form-control-lg" placeholder="Ex: WEB-20250327-0001" value="{{ old('order_number') }}" required
+                            <input aria-label="Numéro de commande" type="text" name="order_number" class="form-control form-control-lg" placeholder="Ex: WEB-20250327-0001" value="{{ old('order_number') }}" required
                                    style="border-radius:var(--sf-radius-sm); border-color:var(--sf-border); font-size:.95rem;">
                         </div>
                         <button type="submit" class="btn btn-sf-primary w-100" style="padding:.7rem;">

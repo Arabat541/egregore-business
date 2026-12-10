@@ -75,7 +75,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Diagnostic</label>
-                        <textarea class="form-control @error('diagnosis') is-invalid @enderror" 
+                        <textarea aria-label="Diagnostic" class="form-control @error('diagnosis') is-invalid @enderror" 
                                   name="diagnosis" rows="3" placeholder="Résultat du diagnostic...">{{ old('diagnosis', $repair->diagnosis) }}</textarea>
                         @error('diagnosis')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -84,7 +84,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Travaux effectués</label>
-                        <textarea class="form-control @error('work_done') is-invalid @enderror" 
+                        <textarea aria-label="Travaux effectués" class="form-control @error('work_done') is-invalid @enderror" 
                                   name="work_done" rows="3" placeholder="Décrivez les réparations effectuées...">{{ old('work_done', $repair->work_done) }}</textarea>
                         @error('work_done')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -95,7 +95,7 @@
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label class="form-label">Coût main d'œuvre (FCFA)</label>
-                                <input type="number" class="form-control @error('labor_cost') is-invalid @enderror" 
+                                <input aria-label="Coût main d&#039;œuvre (FCFA)" type="number" class="form-control @error('labor_cost') is-invalid @enderror" 
                                        name="labor_cost" value="{{ old('labor_cost', $repair->labor_cost) }}" min="0">
                                 @error('labor_cost')
                                     <div class="invalid-feedback">{{ $message }}</div>
@@ -105,7 +105,7 @@
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label class="form-label">Coût final total (FCFA)</label>
-                                <input type="number" class="form-control @error('final_cost') is-invalid @enderror" 
+                                <input aria-label="Coût final total (FCFA)" type="number" class="form-control @error('final_cost') is-invalid @enderror" 
                                        name="final_cost" value="{{ old('final_cost', $repair->final_cost ?: $repair->estimated_cost) }}" min="0">
                                 @error('final_cost')
                                     <div class="invalid-feedback">{{ $message }}</div>
@@ -116,7 +116,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Notes techniques</label>
-                        <textarea class="form-control" name="technician_notes" rows="2" 
+                        <textarea aria-label="Notes techniques" class="form-control" name="technician_notes" rows="2" 
                                   placeholder="Notes pour référence future...">{{ old('technician_notes', $repair->technician_notes) }}</textarea>
                     </div>
 
@@ -160,7 +160,7 @@
                                 <form action="{{ route('technician.repairs.remove-part', [$repair, $part]) }}" method="POST" class="d-inline">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Supprimer cette pièce ?')">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Supprimer cette pièce ?')" title="Supprimer" aria-label="Supprimer">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>
@@ -302,11 +302,11 @@
                 @csrf
                 <div class="modal-header">
                     <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Ajouter une pièce</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">Produit du stock</label>
+                        <label for="productSelect" class="form-label">Produit du stock</label>
                         <select class="form-select" name="product_id" id="productSelect">
                             <option value="">-- Ou saisir manuellement --</option>
                             @foreach($products ?? [] as $product)
@@ -317,19 +317,19 @@
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Ou description libre</label>
+                        <label for="partDescription" class="form-label">Ou description libre</label>
                         <input type="text" class="form-control" name="description" id="partDescription" placeholder="Ex: Écran LCD Samsung A50">
                     </div>
                     <div class="row">
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label class="form-label">Quantité</label>
-                                <input type="number" class="form-control" name="quantity" value="1" min="1" required>
+                                <input aria-label="Quantité" type="number" class="form-control" name="quantity" value="1" min="1" required>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="mb-3">
-                                <label class="form-label">Prix unitaire (FCFA)</label>
+                                <label for="partPrice" class="form-label">Prix unitaire (FCFA)</label>
                                 <input type="number" class="form-control" name="unit_price" id="partPrice" min="0" required>
                             </div>
                         </div>

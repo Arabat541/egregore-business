@@ -254,7 +254,7 @@
                 
                 <div class="modal-header">
                     <h5 class="modal-title"><i class="bi bi-cash"></i> Enregistrer un paiement</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body">
                     <div class="alert alert-info" id="modalDebtInfo">
@@ -267,14 +267,14 @@
                     </div>
                     
                     <div class="mb-3">
-                        <label class="form-label">Montant du paiement (FCFA)</label>
+                        <label for="modalAmount" class="form-label">Montant du paiement (FCFA)</label>
                         <input type="number" class="form-control form-control-lg" name="cash_amount" id="modalAmount"
                                min="1" max="{{ $shopDebt }}" required>
                     </div>
                     
                     <div class="mb-3">
                         <label class="form-label">Mode de paiement</label>
-                        <select class="form-select" name="payment_method_id" required>
+                        <select aria-label="Mode de paiement" class="form-select" name="payment_method_id" required>
                             @foreach($paymentMethods as $method)
                                 <option value="{{ $method->id }}">{{ $method->name }}</option>
                             @endforeach
@@ -282,7 +282,7 @@
                     </div>
                     
                     <div class="mb-3">
-                        <label class="form-label">Notes</label>
+                        <label for="modalNotes" class="form-label">Notes</label>
                         <textarea class="form-control" name="notes" rows="2" id="modalNotes"></textarea>
                     </div>
                     

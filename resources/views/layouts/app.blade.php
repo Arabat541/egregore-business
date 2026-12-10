@@ -139,7 +139,14 @@
 
         .user-info .role {
             font-size: 0.8rem;
-            color: var(--primary-color);
+            /* Bleu clair : lisible sur le fond sombre (le bleu primaire y était à ~3,5:1). */
+            color: var(--bs-primary-border-subtle);
+        }
+
+        /* Textes « blanc pâle » sur fonds colorés : 50 % d'opacité était sous le seuil
+           de lisibilité (AA) ; 85 % reste secondaire mais se lit. */
+        .text-white-50 {
+            color: rgba(255, 255, 255, .85) !important;
         }
 
         /* Print styles */
@@ -266,28 +273,28 @@
                     @if(session('success'))
                         <div class="alert alert-success alert-dismissible fade show" role="alert">
                             <i class="bi bi-check-circle"></i> {{ session('success') }}
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
                         </div>
                     @endif
 
                     @if(session('error'))
                         <div class="alert alert-danger alert-dismissible fade show" role="alert">
                             <i class="bi bi-exclamation-triangle"></i> {{ session('error') }}
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
                         </div>
                     @endif
 
                     @if(session('warning'))
                         <div class="alert alert-warning alert-dismissible fade show" role="alert">
                             <i class="bi bi-exclamation-circle"></i> {{ session('warning') }}
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
                         </div>
                     @endif
 
                     @if(session('info'))
                         <div class="alert alert-info alert-dismissible fade show" role="alert">
                             <i class="bi bi-info-circle"></i> {{ session('info') }}
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
                         </div>
                     @endif
 
@@ -298,7 +305,7 @@
                                     <li>{{ $error }}</li>
                                 @endforeach
                             </ul>
-                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
                         </div>
                     @endif
 
@@ -350,7 +357,7 @@
                                class="form-control border-start-0 ps-0 fs-5"
                                placeholder="Rechercher un produit, client, réparation, facture…"
                                autocomplete="off" autofocus>
-                        <button type="button" class="btn-close ms-2" data-bs-dismiss="modal"></button>
+                        <button type="button" class="btn-close ms-2" data-bs-dismiss="modal" aria-label="Fermer"></button>
                     </div>
                 </div>
                 <div class="modal-body pt-2" id="gsResults" style="min-height:120px; max-height:60vh; overflow-y:auto;">

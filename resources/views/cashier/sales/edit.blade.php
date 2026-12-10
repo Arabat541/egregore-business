@@ -24,7 +24,7 @@
 @if(session('error'))
     <div class="alert alert-danger alert-dismissible fade show">
         <i class="bi bi-exclamation-triangle me-2"></i>{{ session('error') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
     </div>
 @endif
 
@@ -109,7 +109,7 @@
                     <hr>
                     <div class="row g-2 align-items-end">
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold"><i class="bi bi-plus-circle me-1"></i>Ajouter un article</label>
+                            <label for="productSearch" class="form-label fw-semibold"><i class="bi bi-plus-circle me-1"></i>Ajouter un article</label>
                             <input type="text" id="productSearch" class="form-control form-control-sm mb-1"
                                    placeholder="Rechercher par nom, SKU…" autocomplete="off"
                                    oninput="filterProductSelect(this.value)">
@@ -136,11 +136,11 @@
                             </select>
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label">Qté</label>
+                            <label for="newQty" class="form-label">Qté</label>
                             <input type="number" id="newQty" class="form-control" value="1" min="1">
                         </div>
                         <div class="col-md-2">
-                            <label class="form-label">Prix unit.</label>
+                            <label for="newPrice" class="form-label">Prix unit.</label>
                             <input type="number" id="newPrice" class="form-control" value="0" min="0">
                         </div>
                         <div class="col-md-2">

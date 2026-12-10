@@ -18,7 +18,7 @@
     @endforeach
 
     <label class="text-muted small mb-0 text-nowrap">Lignes :</label>
-    <select name="per_page" class="form-select form-select-sm" style="width:75px;"
+    <select aria-label="Lignes" name="per_page" class="form-select form-select-sm" style="width:75px;"
             onchange="this.form.submit()">
         @foreach($options as $opt)
             <option value="{{ $opt }}" {{ (int)$current === (int)$opt ? 'selected' : '' }}>{{ $opt }}</option>

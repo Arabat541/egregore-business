@@ -41,7 +41,7 @@
         @if(request('status')) <input type="hidden" name="status" value="{{ request('status') }}"> @endif
         <div class="input-group" style="max-width: 400px;">
             <input type="text" name="search" class="form-control" placeholder="Rechercher (n° commande, nom, tél)..." value="{{ request('search') }}">
-            <button class="btn btn-primary" type="submit"><i class="bi bi-search"></i></button>
+            <button class="btn btn-primary" type="submit" title="Rechercher" aria-label="Rechercher"><i class="bi bi-search"></i></button>
         </div>
     </form>
 
@@ -100,7 +100,7 @@
                                 </td>
                                 <td><small class="text-muted">{{ $order->created_at->format('d/m/Y H:i') }}</small></td>
                                 <td>
-                                    <a href="{{ route('admin.online-orders.show', $order) }}" class="btn btn-sm btn-outline-primary">
+                                    <a href="{{ route('admin.online-orders.show', $order) }}" class="btn btn-sm btn-outline-primary" title="Voir" aria-label="Voir">
                                         <i class="bi bi-eye"></i>
                                     </a>
                                 </td>

@@ -20,7 +20,7 @@
         <form method="GET" class="row g-3">
             <div class="col-md-3">
                 <label class="form-label">Fournisseur</label>
-                <select name="supplier_id" class="form-select">
+                <select aria-label="Fournisseur" name="supplier_id" class="form-select">
                     <option value="">Tous les fournisseurs</option>
                     @foreach($suppliers as $supplier)
                         <option value="{{ $supplier->id }}" {{ request('supplier_id') == $supplier->id ? 'selected' : '' }}>
@@ -31,7 +31,7 @@
             </div>
             <div class="col-md-3">
                 <label class="form-label">Statut</label>
-                <select name="status" class="form-select">
+                <select aria-label="Statut" name="status" class="form-select">
                     <option value="">Tous les statuts</option>
                     <option value="draft" {{ request('status') == 'draft' ? 'selected' : '' }}>Brouillon</option>
                     <option value="sent" {{ request('status') == 'sent' ? 'selected' : '' }}>Envoyée</option>

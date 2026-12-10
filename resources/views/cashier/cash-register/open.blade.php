@@ -25,7 +25,7 @@
 
                     <div class="mb-4">
                         <label class="form-label">Fond de caisse initial (FCFA) <span class="text-danger">*</span></label>
-                        <input type="number" class="form-control form-control-lg text-center @error('opening_balance') is-invalid @enderror" 
+                        <input aria-label="Fond de caisse initial (FCFA)" type="number" class="form-control form-control-lg text-center @error('opening_balance') is-invalid @enderror" 
                                name="opening_balance" value="{{ old('opening_balance', 0) }}" min="0" required autofocus>
                         @error('opening_balance')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -35,7 +35,7 @@
 
                     <div class="mb-4">
                         <label class="form-label">Notes (optionnel)</label>
-                        <textarea class="form-control" name="notes" rows="2" placeholder="Notes d'ouverture...">{{ old('notes') }}</textarea>
+                        <textarea aria-label="Notes (optionnel)" class="form-control" name="notes" rows="2" placeholder="Notes d'ouverture...">{{ old('notes') }}</textarea>
                     </div>
 
                     <div class="d-grid gap-2">

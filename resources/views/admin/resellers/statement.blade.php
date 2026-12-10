@@ -48,16 +48,16 @@
             <form method="GET" class="row g-2 align-items-end">
                 <div class="col-md-3">
                     <label class="form-label form-label-sm mb-1">Date début</label>
-                    <input type="date" name="start_date" class="form-control form-control-sm" value="{{ $startDate }}">
+                    <input aria-label="Date début" type="date" name="start_date" class="form-control form-control-sm" value="{{ $startDate }}">
                 </div>
                 <div class="col-md-3">
                     <label class="form-label form-label-sm mb-1">Date fin</label>
-                    <input type="date" name="end_date" class="form-control form-control-sm" value="{{ $endDate }}">
+                    <input aria-label="Date fin" type="date" name="end_date" class="form-control form-control-sm" value="{{ $endDate }}">
                 </div>
                 @if($shops->isNotEmpty())
                 <div class="col-md-3">
                     <label class="form-label form-label-sm mb-1">Boutique</label>
-                    <select name="shop_id" class="form-select form-select-sm">
+                    <select aria-label="Boutique" name="shop_id" class="form-select form-select-sm">
                         <option value="">Toutes les boutiques</option>
                         @foreach($shops as $shop)
                             <option value="{{ $shop->id }}" @selected($shopId === $shop->id)>{{ $shop->name }}</option>

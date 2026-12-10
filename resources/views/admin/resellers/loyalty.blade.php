@@ -296,7 +296,7 @@
                 
                 <div class="modal-header">
                     <h5 class="modal-title"><i class="bi bi-cash-coin me-2"></i>Verser le Bonus</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body">
                     <p>Verser le bonus de fidélité à <strong id="bonusResellerName"></strong></p>
@@ -305,7 +305,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Mode de paiement</label>
-                        <select name="payment_method" class="form-select" required>
+                        <select aria-label="Mode de paiement" name="payment_method" class="form-select" required>
                             <option value="cash">Espèces</option>
                             <option value="mobile_money">Mobile Money</option>
                             <option value="bank_transfer">Virement bancaire</option>
@@ -314,7 +314,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Notes (optionnel)</label>
-                        <textarea name="notes" class="form-control" rows="2"></textarea>
+                        <textarea aria-label="Notes (optionnel)" name="notes" class="form-control" rows="2"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer">

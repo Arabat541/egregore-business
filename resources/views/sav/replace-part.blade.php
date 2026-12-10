@@ -177,7 +177,7 @@
 
                         <!-- Quantité à remplacer -->
                         <div class="mb-4">
-                            <label class="form-label fw-bold">2. Quantité à remplacer <span class="text-danger">*</span></label>
+                            <label for="quantity" class="form-label fw-bold">2. Quantité à remplacer <span class="text-danger">*</span></label>
                             <input type="number" name="quantity" id="quantity" class="form-control" 
                                    value="1" min="1" required style="max-width: 150px;">
                             <small class="text-muted">Nombre de pièces défectueuses à remplacer</small>
@@ -188,7 +188,7 @@
 
                         <!-- Sélection de la pièce de remplacement -->
                         <div class="mb-4">
-                            <label class="form-label fw-bold">3. Pièce de remplacement <span class="text-danger">*</span></label>
+                            <label for="partSearch" class="form-label fw-bold">3. Pièce de remplacement <span class="text-danger">*</span></label>
                             <div class="position-relative">
                                 <div class="input-group">
                                     <span class="input-group-text"><i class="bi bi-search"></i></span>
@@ -212,7 +212,7 @@
                         <!-- Raison du remplacement -->
                         <div class="mb-4">
                             <label class="form-label fw-bold">4. Raison du remplacement</label>
-                            <textarea name="reason" class="form-control" rows="3" 
+                            <textarea aria-label="4. Raison du remplacement" name="reason" class="form-control" rows="3" 
                                       placeholder="Décrivez le problème avec la pièce défectueuse...">{{ old('reason') }}</textarea>
                             @error('reason')
                                 <div class="text-danger small mt-1">{{ $message }}</div>

@@ -187,7 +187,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    <a href="{{ route('cashier.sales.show', $sale) }}" class="btn btn-xs btn-outline-secondary py-0 px-1">
+                                    <a href="{{ route('cashier.sales.show', $sale) }}" class="btn btn-xs btn-outline-secondary py-0 px-1" title="Voir" aria-label="Voir">
                                         <i class="bi bi-eye"></i>
                                     </a>
                                 </td>
@@ -243,7 +243,7 @@
                                     </span>
                                 </td>
                                 <td>
-                                    <a href="{{ route('cashier.repairs.show', $repair) }}" class="btn btn-xs btn-outline-secondary py-0 px-1">
+                                    <a href="{{ route('cashier.repairs.show', $repair) }}" class="btn btn-xs btn-outline-secondary py-0 px-1" title="Voir" aria-label="Voir">
                                         <i class="bi bi-eye"></i>
                                     </a>
                                 </td>
@@ -283,7 +283,7 @@
                                     </span>
                                 </td>
                                 <td>
-                                    <a href="{{ route('sav.show', $ticket) }}" class="btn btn-xs btn-outline-secondary py-0 px-1">
+                                    <a href="{{ route('sav.show', $ticket) }}" class="btn btn-xs btn-outline-secondary py-0 px-1" title="Voir" aria-label="Voir">
                                         <i class="bi bi-eye"></i>
                                     </a>
                                 </td>

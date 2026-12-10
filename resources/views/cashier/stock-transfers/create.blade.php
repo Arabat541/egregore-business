@@ -22,7 +22,7 @@
 @if(session('error'))
     <div class="alert alert-danger alert-dismissible fade show">
         <i class="bi bi-exclamation-triangle me-2"></i>{{ session('error') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
     </div>
 @endif
 
@@ -50,7 +50,7 @@
                             <i class="bi bi-arrow-right fs-2 text-primary"></i>
                         </div>
                         <div class="col-md-5">
-                            <label class="form-label">Boutique destination <span class="text-danger">*</span></label>
+                            <label for="to_shop_id" class="form-label">Boutique destination <span class="text-danger">*</span></label>
                             <select name="to_shop_id" id="to_shop_id"
                                     class="form-select @error('to_shop_id') is-invalid @enderror" required>
                                 <option value="">Sélectionner...</option>

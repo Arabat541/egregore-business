@@ -61,11 +61,11 @@
                                             @method('PATCH')
                                             <input type="hidden" name="product_id" value="{{ $item['product']->id }}">
                                             <div class="d-inline-flex align-items-center" style="border:1px solid var(--sf-border);border-radius:var(--sf-radius-sm);overflow:hidden;background:#fff;">
-                                                <button type="submit" name="quantity" value="{{ $item['quantity'] - 1 }}" class="btn border-0 px-2 py-1" style="color:var(--sf-gray);font-size:.9rem;">
+                                                <button type="submit" name="quantity" value="{{ $item['quantity'] - 1 }}" class="btn border-0 px-2 py-1" style="color:var(--sf-gray);font-size:.9rem;" title="Diminuer" aria-label="Diminuer">
                                                     <i class="bi bi-dash"></i>
                                                 </button>
                                                 <span class="px-2 fw-bold" style="font-size:.9rem;min-width:28px;text-align:center;">{{ $item['quantity'] }}</span>
-                                                <button type="submit" name="quantity" value="{{ $item['quantity'] + 1 }}" class="btn border-0 px-2 py-1" style="color:var(--sf-gray);font-size:.9rem;">
+                                                <button type="submit" name="quantity" value="{{ $item['quantity'] + 1 }}" class="btn border-0 px-2 py-1" style="color:var(--sf-gray);font-size:.9rem;" title="Ajouter" aria-label="Ajouter">
                                                     <i class="bi bi-plus"></i>
                                                 </button>
                                             </div>

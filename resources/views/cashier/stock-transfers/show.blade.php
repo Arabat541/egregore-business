@@ -23,13 +23,13 @@
 @if(session('success'))
     <div class="alert alert-success alert-dismissible fade show">
         <i class="bi bi-check-circle me-2"></i>{{ session('success') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
     </div>
 @endif
 @if(session('error'))
     <div class="alert alert-danger alert-dismissible fade show">
         <i class="bi bi-exclamation-triangle me-2"></i>{{ session('error') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
     </div>
 @endif
 
@@ -256,7 +256,7 @@
                     <h5 class="modal-title">
                         <i class="bi bi-box-arrow-in-down me-2"></i>Confirmer la réception
                     </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body">
                     <div class="alert alert-info">
@@ -309,7 +309,7 @@
                             <i class="bi bi-chat-text me-1"></i>Notes de réception
                             <small class="text-muted fw-normal">(optionnel — écarts, problèmes, remarques)</small>
                         </label>
-                        <textarea name="reception_notes" class="form-control" rows="2"
+                        <textarea aria-label="Notes de réception (optionnel — écarts, problèmes, remarques)" name="reception_notes" class="form-control" rows="2"
                                   placeholder="Ex: 2 articles manquants, emballage abîmé, article supplémentaire non prévu..."></textarea>
                     </div>
                 </div>

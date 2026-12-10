@@ -79,12 +79,12 @@
             <form action="{{ route('cashier.expenses.index') }}" method="GET" class="row g-3">
                 <div class="col-md-3">
                     <label class="form-label">Recherche</label>
-                    <input type="text" name="search" class="form-control" 
+                    <input aria-label="Recherche" type="text" name="search" class="form-control" 
                            placeholder="Référence, description..." value="{{ request('search') }}">
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Catégorie</label>
-                    <select name="category" class="form-select">
+                    <select aria-label="Catégorie" name="category" class="form-select">
                         <option value="">Toutes</option>
                         @foreach($categories as $category)
                             <option value="{{ $category->id }}" {{ request('category') == $category->id ? 'selected' : '' }}>
@@ -95,7 +95,7 @@
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Statut</label>
-                    <select name="status" class="form-select">
+                    <select aria-label="Statut" name="status" class="form-select">
                         <option value="">Tous</option>
                         <option value="approved" {{ request('status') == 'approved' ? 'selected' : '' }}>Approuvée</option>
                         <option value="pending" {{ request('status') == 'pending' ? 'selected' : '' }}>En attente</option>
@@ -104,14 +104,14 @@
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Du</label>
-                    <input type="date" name="date_from" class="form-control" value="{{ request('date_from') }}">
+                    <input aria-label="Du" type="date" name="date_from" class="form-control" value="{{ request('date_from') }}">
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Au</label>
-                    <input type="date" name="date_to" class="form-control" value="{{ request('date_to') }}">
+                    <input aria-label="Au" type="date" name="date_to" class="form-control" value="{{ request('date_to') }}">
                 </div>
                 <div class="col-md-1 d-flex align-items-end">
-                    <button type="submit" class="btn btn-primary w-100">
+                    <button type="submit" class="btn btn-primary w-100" title="Rechercher" aria-label="Rechercher">
                         <i class="bi bi-search"></i>
                     </button>
                 </div>

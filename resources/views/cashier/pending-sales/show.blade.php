@@ -17,7 +17,7 @@
 @if(session('error'))
     <div class="alert alert-danger alert-dismissible fade show">
         {{ session('error') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
     </div>
 @endif
 
@@ -115,7 +115,7 @@
 
                     <!-- Remise globale -->
                     <div class="mb-2">
-                        <label class="form-label form-label-sm mb-1">Remise globale (FCFA)</label>
+                        <label for="discountAmount" class="form-label form-label-sm mb-1">Remise globale (FCFA)</label>
                         <input type="number" name="discount_amount" class="form-control form-control-sm"
                                id="discountAmount" value="{{ old('discount_amount', 0) }}" min="0" step="100"
                                max="{{ $pendingSale->total_amount }}"
@@ -136,7 +136,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Mode de paiement</label>
-                        <select name="payment_method_id" class="form-select" required>
+                        <select aria-label="Mode de paiement" name="payment_method_id" class="form-select" required>
                             @foreach($paymentMethods as $method)
                                 <option value="{{ $method->id }}" {{ $method->type == 'cash' ? 'selected' : '' }}>
                                     {{ $method->name }}
@@ -146,7 +146,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Montant reçu</label>
+                        <label for="amountGiven" class="form-label">Montant reçu</label>
                         <input type="number" name="amount_given" class="form-control form-control-lg"
                                value="0" min="0" step="any" required id="amountGiven"
                                placeholder="Saisir le montant reçu...">
@@ -176,7 +176,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Notes (optionnel)</label>
-                        <textarea name="notes" class="form-control" rows="2" placeholder="Notes sur cette vente...">{{ $pendingSale->notes }}</textarea>
+                        <textarea aria-label="Notes (optionnel)" name="notes" class="form-control" rows="2" placeholder="Notes sur cette vente...">{{ $pendingSale->notes }}</textarea>
                     </div>
 
                     <hr>

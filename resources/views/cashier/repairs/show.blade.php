@@ -246,17 +246,17 @@
                     @csrf
                     <div class="mb-3">
                         <label class="form-label">Montant estimé</label>
-                        <input type="text" class="form-control" value="{{ number_format($repair->estimated_cost, 0, ',', ' ') }} FCFA" disabled>
+                        <input aria-label="Montant estimé" type="text" class="form-control" value="{{ number_format($repair->estimated_cost, 0, ',', ' ') }} FCFA" disabled>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Acompte à verser <span class="text-danger">*</span></label>
-                        <input type="number" class="form-control" name="deposit_amount" 
+                        <input aria-label="Acompte à verser" type="number" class="form-control" name="deposit_amount" 
                                value="{{ $repair->estimated_cost }}" min="0" @if(($repair->final_cost ?? $repair->estimated_cost) > 0) max="{{ $repair->final_cost ?? $repair->estimated_cost }}" @endif step="100" required>
                         <small class="text-muted">Montant minimum conseillé: {{ number_format($repair->estimated_cost * 0.5, 0, ',', ' ') }} FCFA (50%)</small>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Mode de paiement <span class="text-danger">*</span></label>
-                        <select class="form-select" name="payment_method_id" required>
+                        <select aria-label="Mode de paiement" class="form-select" name="payment_method_id" required>
                             <option value="">-- Sélectionner --</option>
                             @foreach($paymentMethods ?? [] as $method)
                                 <option value="{{ $method->id }}">{{ $method->name }}</option>
@@ -281,12 +281,12 @@
                     @csrf
                     <div class="mb-3">
                         <label class="form-label">Montant à payer</label>
-                        <input type="number" class="form-control" name="paid_amount" 
+                        <input aria-label="Montant à payer" type="number" class="form-control" name="paid_amount" 
                                value="{{ $repair->remaining_amount }}" min="0" max="{{ $repair->remaining_amount }}" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Mode de paiement</label>
-                        <select class="form-select" name="payment_method_id" required>
+                        <select aria-label="Mode de paiement" class="form-select" name="payment_method_id" required>
                             @foreach($paymentMethods as $method)
                                 <option value="{{ $method->id }}">{{ $method->name }}</option>
                             @endforeach
@@ -408,7 +408,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <h5 class="modal-title">
                     <i class="bi bi-x-circle me-2"></i>Annuler la réparation
                 </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
             </div>
             <form action="{{ route('cashier.repairs.cancel', $repair) }}" method="POST">
                 @csrf
@@ -428,7 +428,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
                     <div class="mb-3">
                         <label class="form-label fw-bold">Raison de l'annulation <span class="text-danger">*</span></label>
-                        <textarea class="form-control" name="cancel_reason" rows="3"
+                        <textarea aria-label="Raison de l&#039;annulation" class="form-control" name="cancel_reason" rows="3"
                                   placeholder="Ex: Client a annulé, pièce introuvable, réparation impossible..."
                                   required maxlength="500"></textarea>
                         <div class="form-text text-muted">500 caractères maximum</div>

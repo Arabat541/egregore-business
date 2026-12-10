@@ -23,13 +23,13 @@
 @if(session('success'))
     <div class="alert alert-success alert-dismissible fade show">
         <i class="bi bi-check-circle me-2"></i>{{ session('success') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
     </div>
 @endif
 @if(session('error'))
     <div class="alert alert-danger alert-dismissible fade show">
         <i class="bi bi-exclamation-triangle me-2"></i>{{ session('error') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
     </div>
 @endif
 
@@ -331,7 +331,7 @@
                 @csrf
                 <div class="modal-header bg-success text-white">
                     <h5 class="modal-title"><i class="bi bi-box-arrow-in-down me-2"></i>Confirmer la réception</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body">
                     <div class="alert alert-info">
@@ -381,7 +381,7 @@
 
                     <div class="mb-3">
                         <label class="form-label fw-bold">Notes de réception <small class="text-muted">(optionnel)</small></label>
-                        <textarea name="reception_notes" class="form-control" rows="2"
+                        <textarea aria-label="Notes de réception (optionnel)" name="reception_notes" class="form-control" rows="2"
                                   placeholder="Décrivez tout écart, problème ou remarque sur la marchandise reçue..."></textarea>
                     </div>
                 </div>
@@ -406,12 +406,12 @@
                 @csrf
                 <div class="modal-header">
                     <h5 class="modal-title">Annuler le transfert</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label">Motif de l'annulation <span class="text-danger">*</span></label>
-                        <textarea name="cancel_reason" class="form-control" rows="3" required
+                        <textarea aria-label="Motif de l&#039;annulation" name="cancel_reason" class="form-control" rows="3" required
                                   placeholder="Indiquez le motif de l'annulation..."></textarea>
                     </div>
                 </div>

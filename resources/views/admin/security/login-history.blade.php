@@ -32,7 +32,7 @@
             <form method="GET" class="row g-3 align-items-end">
                 <div class="col-md-3">
                     <label class="form-label">Statut</label>
-                    <select name="status" class="form-select">
+                    <select aria-label="Statut" name="status" class="form-select">
                         <option value="">Tous</option>
                         <option value="success" {{ request('status') === 'success' ? 'selected' : '' }}>Succès</option>
                         <option value="failed" {{ request('status') === 'failed' ? 'selected' : '' }}>Échec</option>
@@ -40,12 +40,12 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Email</label>
-                    <input type="email" name="email" class="form-control" value="{{ request('email') }}" 
+                    <input aria-label="Email" type="email" name="email" class="form-control" value="{{ request('email') }}" 
                            placeholder="Filtrer par email...">
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Adresse IP</label>
-                    <input type="text" name="ip" class="form-control" value="{{ request('ip') }}" 
+                    <input aria-label="Adresse IP" type="text" name="ip" class="form-control" value="{{ request('ip') }}" 
                            placeholder="Filtrer par IP...">
                 </div>
                 <div class="col-md-3">

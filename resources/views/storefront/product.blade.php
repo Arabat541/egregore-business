@@ -139,11 +139,11 @@
                     <input type="hidden" name="product_id" value="{{ $product->id }}">
                     <div class="d-flex align-items-center gap-3">
                         <div class="d-inline-flex align-items-center" style="background:#fff; border:1px solid var(--sf-border); border-radius:var(--sf-radius-sm); overflow:hidden;">
-                            <button class="btn border-0 px-3 py-2" type="button" onclick="changeQty(-1)" style="font-size:1.1rem; color:var(--sf-gray);">
+                            <button class="btn border-0 px-3 py-2" type="button" onclick="changeQty(-1)" style="font-size:1.1rem; color:var(--sf-gray);" title="Diminuer" aria-label="Diminuer">
                                 <i class="bi bi-dash"></i>
                             </button>
                             <input type="number" name="quantity" id="qty" value="1" min="1" max="{{ $product->quantity_in_stock }}" class="form-control border-0 text-center fw-bold" style="width:50px; box-shadow:none;">
-                            <button class="btn border-0 px-3 py-2" type="button" onclick="changeQty(1)" style="font-size:1.1rem; color:var(--sf-gray);">
+                            <button class="btn border-0 px-3 py-2" type="button" onclick="changeQty(1)" style="font-size:1.1rem; color:var(--sf-gray);" title="Ajouter" aria-label="Ajouter">
                                 <i class="bi bi-plus"></i>
                             </button>
                         </div>

@@ -31,7 +31,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Nom complet <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control @error('name') is-invalid @enderror" 
+                        <input aria-label="Nom complet" type="text" class="form-control @error('name') is-invalid @enderror" 
                                name="name" value="{{ old('name', $user->name) }}" required>
                         @error('name')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -40,7 +40,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Email <span class="text-danger">*</span></label>
-                        <input type="email" class="form-control @error('email') is-invalid @enderror" 
+                        <input aria-label="Email" type="email" class="form-control @error('email') is-invalid @enderror" 
                                name="email" value="{{ old('email', $user->email) }}" required>
                         @error('email')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -49,7 +49,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Téléphone</label>
-                        <input type="tel" class="form-control @error('phone') is-invalid @enderror" 
+                        <input aria-label="Téléphone" type="tel" class="form-control @error('phone') is-invalid @enderror" 
                                name="phone" value="{{ old('phone', $user->phone) }}">
                         @error('phone')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -58,7 +58,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Rôle</label>
-                        <input type="text" class="form-control" value="{{ $user->roles->pluck('name')->join(', ') }}" disabled>
+                        <input aria-label="Rôle" type="text" class="form-control" value="{{ $user->roles->pluck('name')->join(', ') }}" disabled>
                         <small class="text-muted">Le rôle ne peut être modifié que par un administrateur.</small>
                     </div>
 
@@ -85,7 +85,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Mot de passe actuel <span class="text-danger">*</span></label>
-                        <input type="password" class="form-control @error('current_password') is-invalid @enderror" 
+                        <input aria-label="Mot de passe actuel" type="password" class="form-control @error('current_password') is-invalid @enderror" 
                                name="current_password" required>
                         @error('current_password')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -94,7 +94,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Nouveau mot de passe <span class="text-danger">*</span></label>
-                        <input type="password" class="form-control @error('password') is-invalid @enderror" 
+                        <input aria-label="Nouveau mot de passe" type="password" class="form-control @error('password') is-invalid @enderror" 
                                name="password" required>
                         @error('password')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -104,7 +104,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Confirmer le nouveau mot de passe <span class="text-danger">*</span></label>
-                        <input type="password" class="form-control" name="password_confirmation" required>
+                        <input aria-label="Confirmer le nouveau mot de passe" type="password" class="form-control" name="password_confirmation" required>
                     </div>
 
                     <div class="d-flex justify-content-end">

@@ -29,7 +29,7 @@
                 <div class="col-md-6">
                     <div class="mb-3">
                         <label class="form-label">Nom complet <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control @error('name') is-invalid @enderror" 
+                        <input aria-label="Nom complet" type="text" class="form-control @error('name') is-invalid @enderror" 
                                name="name" value="{{ old('name', $user->name ?? '') }}" required>
                         @error('name')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -39,7 +39,7 @@
                 <div class="col-md-6">
                     <div class="mb-3">
                         <label class="form-label">Email <span class="text-danger">*</span></label>
-                        <input type="email" class="form-control @error('email') is-invalid @enderror" 
+                        <input aria-label="Email" type="email" class="form-control @error('email') is-invalid @enderror" 
                                name="email" value="{{ old('email', $user->email ?? '') }}" required>
                         @error('email')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -69,7 +69,7 @@
                 <div class="col-md-6">
                     <div class="mb-3">
                         <label class="form-label">Confirmer le mot de passe</label>
-                        <input type="password" class="form-control" name="password_confirmation">
+                        <input aria-label="Confirmer le mot de passe" type="password" class="form-control" name="password_confirmation">
                     </div>
                 </div>
             </div>
@@ -78,7 +78,7 @@
                 <div class="col-md-6">
                     <div class="mb-3">
                         <label class="form-label">Rôle <span class="text-danger">*</span></label>
-                        <select class="form-select @error('role') is-invalid @enderror" name="role" required>
+                        <select aria-label="Rôle" class="form-select @error('role') is-invalid @enderror" name="role" required>
                             <option value="">Sélectionner un rôle</option>
                             @foreach($roles as $role)
                                 <option value="{{ $role->name }}" 
@@ -102,7 +102,7 @@
                 </div>
                 <div class="col-md-6">
                     <div class="mb-3">
-                        <label class="form-label">Boutique <small class="text-muted">(optionnel pour Admin)</small></label>
+                        <label for="shop_id" class="form-label">Boutique <small class="text-muted">(optionnel pour Admin)</small></label>
                         <select class="form-select @error('shop_id') is-invalid @enderror" name="shop_id" id="shop_id">
                             <option value="">-- Toutes boutiques (Admin) --</option>
                             @foreach(\App\Models\Shop::active()->orderBy('name')->get() as $shop)

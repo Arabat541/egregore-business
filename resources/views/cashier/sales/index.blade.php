@@ -49,10 +49,10 @@
                 <input type="text" class="form-control" name="search" value="{{ request('search') }}" placeholder="N° facture ou client">
             </div>
             <div class="col-auto">
-                <button type="submit" class="btn btn-primary">
+                <button type="submit" class="btn btn-primary" title="Rechercher" aria-label="Rechercher">
                     <i class="bi bi-search"></i>
                 </button>
-                <a href="{{ route('cashier.sales.index') }}" class="btn btn-outline-secondary">
+                <a href="{{ route('cashier.sales.index') }}" class="btn btn-outline-secondary" title="Annuler" aria-label="Annuler">
                     <i class="bi bi-x-circle"></i>
                 </a>
             </div>
@@ -125,7 +125,7 @@
                                                     <h5 class="modal-title text-danger">
                                                         <i class="bi bi-exclamation-triangle me-1"></i> Annuler la vente
                                                     </h5>
-                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                                                 </div>
                                                 <div class="modal-body">
                                                     <p class="mb-1">
@@ -134,7 +134,7 @@
                                                     </p>
                                                     <p class="text-muted small mb-3">Le stock sera restitué et la vente annulée définitivement.</p>
                                                     <label class="form-label fw-semibold">Motif de l'annulation <span class="text-danger">*</span></label>
-                                                    <textarea name="cancel_reason" class="form-control" rows="3"
+                                                    <textarea aria-label="Motif de l&#039;annulation" name="cancel_reason" class="form-control" rows="3"
                                                               placeholder="Expliquez la raison de l'annulation…" required maxlength="500"></textarea>
                                                 </div>
                                                 <div class="modal-footer">

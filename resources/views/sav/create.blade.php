@@ -69,7 +69,7 @@
                                 <button type="button" class="btn btn-outline-secondary" onclick="openQrScanner('saleSearch', 'searchSaleBtn')" title="Scanner un QR code">
                                     <i class="bi bi-qr-code-scan"></i>
                                 </button>
-                                <button type="button" class="btn btn-outline-primary" id="searchSaleBtn">
+                                <button type="button" class="btn btn-outline-primary" id="searchSaleBtn" title="Rechercher" aria-label="Rechercher">
                                     <i class="bi bi-search"></i>
                                 </button>
                             </div>
@@ -83,7 +83,7 @@
                                             Client : {{ $sale->client_name }}<br>
                                             Date : {{ $sale->created_at->format('d/m/Y') }}
                                         </div>
-                                        <a href="{{ route('sav.create') }}" class="btn btn-sm btn-outline-danger">
+                                        <a href="{{ route('sav.create') }}" class="btn btn-sm btn-outline-danger" title="Retirer" aria-label="Retirer">
                                             <i class="bi bi-x"></i>
                                         </a>
                                     </div>
@@ -102,7 +102,7 @@
                                 <button type="button" class="btn btn-outline-secondary" onclick="openQrScanner('repairSearch', 'searchRepairBtn')" title="Scanner un QR code">
                                     <i class="bi bi-qr-code-scan"></i>
                                 </button>
-                                <button type="button" class="btn btn-outline-success" id="searchRepairBtn">
+                                <button type="button" class="btn btn-outline-success" id="searchRepairBtn" title="Rechercher" aria-label="Rechercher">
                                     <i class="bi bi-search"></i>
                                 </button>
                             </div>
@@ -117,7 +117,7 @@
                                             Appareil : {{ $repair->device_brand }} {{ $repair->device_model }}<br>
                                             Livré le : {{ $repair->delivered_at ? $repair->delivered_at->format('d/m/Y') : 'Non livré' }}
                                         </div>
-                                        <a href="{{ route('sav.create') }}" class="btn btn-sm btn-outline-danger">
+                                        <a href="{{ route('sav.create') }}" class="btn btn-sm btn-outline-danger" title="Retirer" aria-label="Retirer">
                                             <i class="bi bi-x"></i>
                                         </a>
                                     </div>
@@ -137,7 +137,7 @@
                     <div class="card-body">
                         <div class="mb-3">
                             <label class="form-label">Client enregistré</label>
-                            <select name="customer_id" class="form-select @error('customer_id') is-invalid @enderror">
+                            <select aria-label="Client enregistré" name="customer_id" class="form-select @error('customer_id') is-invalid @enderror">
                                 <option value="">-- Sélectionner un client --</option>
                                 @foreach($customers as $customer)
                                     <option value="{{ $customer->id }}" 
@@ -162,7 +162,7 @@
                         <div class="row g-3">
                             <div class="col-md-6">
                                 <label class="form-label">Produit en stock</label>
-                                <select name="product_id" class="form-select @error('product_id') is-invalid @enderror">
+                                <select aria-label="Produit en stock" name="product_id" class="form-select @error('product_id') is-invalid @enderror">
                                     <option value="">-- Sélectionner --</option>
                                     @foreach($products as $product)
                                         <option value="{{ $product->id }}" {{ old('product_id') == $product->id ? 'selected' : '' }}>
@@ -176,7 +176,7 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Ou nom du produit</label>
-                                <input type="text" name="product_name" class="form-control @error('product_name') is-invalid @enderror" 
+                                <input aria-label="Ou nom du produit" type="text" name="product_name" class="form-control @error('product_name') is-invalid @enderror" 
                                        value="{{ old('product_name') }}" placeholder="Si produit non répertorié">
                                 @error('product_name')
                                     <div class="invalid-feedback">{{ $message }}</div>
@@ -184,7 +184,7 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">N° Série / IMEI</label>
-                                <input type="text" name="product_serial" class="form-control @error('product_serial') is-invalid @enderror" 
+                                <input aria-label="N° Série / IMEI" type="text" name="product_serial" class="form-control @error('product_serial') is-invalid @enderror" 
                                        value="{{ old('product_serial') }}">
                                 @error('product_serial')
                                     <div class="invalid-feedback">{{ $message }}</div>
@@ -192,7 +192,7 @@
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label">Date d'achat</label>
-                                <input type="date" name="purchase_date" class="form-control @error('purchase_date') is-invalid @enderror" 
+                                <input aria-label="Date d&#039;achat" type="date" name="purchase_date" class="form-control @error('purchase_date') is-invalid @enderror" 
                                        value="{{ old('purchase_date', $sale ? $sale->created_at->format('Y-m-d') : '') }}">
                                 @error('purchase_date')
                                     <div class="invalid-feedback">{{ $message }}</div>
@@ -210,7 +210,7 @@
                     <div class="card-body">
                         <div class="mb-3">
                             <label class="form-label">Description du problème <span class="text-danger">*</span></label>
-                            <textarea name="issue_description" class="form-control @error('issue_description') is-invalid @enderror" 
+                            <textarea aria-label="Description du problème" name="issue_description" class="form-control @error('issue_description') is-invalid @enderror" 
                                       rows="4" required placeholder="Décrivez le problème rencontré par le client...">{{ old('issue_description') }}</textarea>
                             @error('issue_description')
                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -218,7 +218,7 @@
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Demande du client</label>
-                            <textarea name="customer_request" class="form-control @error('customer_request') is-invalid @enderror" 
+                            <textarea aria-label="Demande du client" name="customer_request" class="form-control @error('customer_request') is-invalid @enderror" 
                                       rows="2" placeholder="Que souhaite le client ? (remboursement, échange, réparation...)">{{ old('customer_request') }}</textarea>
                             @error('customer_request')
                                 <div class="invalid-feedback">{{ $message }}</div>
@@ -237,7 +237,7 @@
                     </div>
                     <div class="card-body">
                         <div class="mb-3">
-                            <label class="form-label">Type de demande <span class="text-danger">*</span></label>
+                            <label for="ticketType" class="form-label">Type de demande <span class="text-danger">*</span></label>
                             <select name="type" id="ticketType" class="form-select @error('type') is-invalid @enderror" required>
                                 <option value="">-- Sélectionner --</option>
                                 <optgroup label="Ventes">
@@ -260,7 +260,7 @@
                         </div>
                         <div class="mb-3">
                             <label class="form-label">Priorité <span class="text-danger">*</span></label>
-                            <select name="priority" class="form-select @error('priority') is-invalid @enderror" required>
+                            <select aria-label="Priorité" name="priority" class="form-select @error('priority') is-invalid @enderror" required>
                                 <option value="low" {{ old('priority') == 'low' ? 'selected' : '' }}>🟢 Basse</option>
                                 <option value="medium" {{ old('priority', 'medium') == 'medium' ? 'selected' : '' }}>🔵 Moyenne</option>
                                 <option value="high" {{ old('priority') == 'high' ? 'selected' : '' }}>🟠 Haute</option>
@@ -281,7 +281,7 @@
                     <div class="card-body">
                         <div class="mb-3">
                             <label class="form-label">Assigner à</label>
-                            <select name="assigned_to" class="form-select">
+                            <select aria-label="Assigner à" name="assigned_to" class="form-select">
                                 <option value="">-- Non assigné --</option>
                                 @foreach($users as $user)
                                     <option value="{{ $user->id }}" {{ old('assigned_to') == $user->id ? 'selected' : '' }}>

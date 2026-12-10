@@ -24,7 +24,7 @@
             <form method="GET" class="row g-3">
                 <div class="col-md-4">
                     <label class="form-label">Boutique</label>
-                    <select name="shop_id" class="form-select" onchange="this.form.submit()">
+                    <select aria-label="Boutique" name="shop_id" class="form-select" onchange="this.form.submit()">
                         <option value="">Toutes les boutiques</option>
                         @foreach($shops as $shop)
                             <option value="{{ $shop->id }}" {{ request('shop_id') == $shop->id ? 'selected' : '' }}>
@@ -35,7 +35,7 @@
                 </div>
                 <div class="col-md-4">
                     <label class="form-label">Filtrer par fournisseur</label>
-                    <select name="supplier_filter" class="form-select" onchange="filterBySupplier(this.value)">
+                    <select aria-label="Filtrer par fournisseur" name="supplier_filter" class="form-select" onchange="filterBySupplier(this.value)">
                         <option value="">Tous</option>
                         <option value="with_prices">Avec prix enregistrés</option>
                         <option value="without_prices">Sans prix enregistrés</option>
@@ -243,7 +243,7 @@
                     <h5 class="modal-title">
                         <i class="bi bi-tag me-2"></i>Ajouter un prix fournisseur
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body">
                     <div class="alert alert-info mb-3">
@@ -252,7 +252,7 @@
                     
                     <div class="mb-3">
                         <label class="form-label">Fournisseur <span class="text-danger">*</span></label>
-                        <select name="supplier_id" class="form-select" required>
+                        <select aria-label="Fournisseur" name="supplier_id" class="form-select" required>
                             <option value="">Sélectionner un fournisseur</option>
                             @foreach($suppliers as $supplier)
                                 <option value="{{ $supplier->id }}">{{ $supplier->company_name }}</option>
@@ -262,27 +262,27 @@
                     
                     <div class="mb-3">
                         <label class="form-label">Prix unitaire (FCFA) <span class="text-danger">*</span></label>
-                        <input type="number" name="unit_price" class="form-control" required min="0" step="1">
+                        <input aria-label="Prix unitaire (FCFA)" type="number" name="unit_price" class="form-control" required min="0" step="1">
                     </div>
                     
                     <div class="row">
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label class="form-label">Quantité min. commande</label>
-                                <input type="number" name="min_order_quantity" class="form-control" value="1" min="1">
+                                <input aria-label="Quantité min. commande" type="number" name="min_order_quantity" class="form-control" value="1" min="1">
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label class="form-label">Délai livraison (jours)</label>
-                                <input type="number" name="lead_time_days" class="form-control" min="0">
+                                <input aria-label="Délai livraison (jours)" type="number" name="lead_time_days" class="form-control" min="0">
                             </div>
                         </div>
                     </div>
                     
                     <div class="mb-3">
                         <label class="form-label">Notes</label>
-                        <textarea name="notes" class="form-control" rows="2"></textarea>
+                        <textarea aria-label="Notes" name="notes" class="form-control" rows="2"></textarea>
                     </div>
                 </div>
                 <div class="modal-footer">

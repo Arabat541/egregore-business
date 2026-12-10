@@ -39,7 +39,7 @@
             <form method="GET" action="{{ route('admin.resellers.report-statement', $reseller) }}" class="row g-3 align-items-end">
                 <div class="col-md-3">
                     <label class="form-label">Boutique</label>
-                    <select name="shop_id" class="form-select">
+                    <select aria-label="Boutique" name="shop_id" class="form-select">
                         <option value="">Toutes les boutiques</option>
                         @foreach($shops as $shop)
                             <option value="{{ $shop->id }}" {{ $shopId == $shop->id ? 'selected' : '' }}>{{ $shop->name }}</option>
@@ -48,11 +48,11 @@
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Du</label>
-                    <input type="date" name="start_date" class="form-control" value="{{ $startDate }}">
+                    <input aria-label="Du" type="date" name="start_date" class="form-control" value="{{ $startDate }}">
                 </div>
                 <div class="col-md-3">
                     <label class="form-label">Au</label>
-                    <input type="date" name="end_date" class="form-control" value="{{ $endDate }}">
+                    <input aria-label="Au" type="date" name="end_date" class="form-control" value="{{ $endDate }}">
                 </div>
                 <div class="col-md-3">
                     <button class="btn btn-primary w-100"><i class="bi bi-funnel me-1"></i>Filtrer</button>

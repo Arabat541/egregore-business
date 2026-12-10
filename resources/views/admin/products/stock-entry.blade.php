@@ -58,7 +58,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Quantité à ajouter <span class="text-danger">*</span></label>
-                        <input type="number" class="form-control form-control-lg @error('quantity') is-invalid @enderror" 
+                        <input aria-label="Quantité à ajouter" type="number" class="form-control form-control-lg @error('quantity') is-invalid @enderror" 
                                name="quantity" value="{{ old('quantity', 1) }}" min="1" required autofocus>
                         @error('quantity')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -67,7 +67,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Prix d'achat unitaire (FCFA)</label>
-                        <input type="number" class="form-control @error('unit_price') is-invalid @enderror" 
+                        <input aria-label="Prix d&#039;achat unitaire (FCFA)" type="number" class="form-control @error('unit_price') is-invalid @enderror" 
                                name="unit_price" value="{{ old('unit_price', $product->purchase_price) }}" min="0">
                         @error('unit_price')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -101,7 +101,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Référence / N° facture fournisseur</label>
-                        <input type="text" class="form-control @error('reference') is-invalid @enderror" 
+                        <input aria-label="Référence / N° facture fournisseur" type="text" class="form-control @error('reference') is-invalid @enderror" 
                                name="reference" value="{{ old('reference') }}" placeholder="Ex: FAC-2025-001">
                         @error('reference')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -110,7 +110,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Notes</label>
-                        <textarea class="form-control @error('notes') is-invalid @enderror" 
+                        <textarea aria-label="Notes" class="form-control @error('notes') is-invalid @enderror" 
                                   name="notes" rows="2" placeholder="Notes optionnelles...">{{ old('notes') }}</textarea>
                         @error('notes')
                             <div class="invalid-feedback">{{ $message }}</div>

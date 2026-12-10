@@ -80,7 +80,7 @@
 
                     {{-- Recherche et sélection des revendeurs --}}
                     <div class="mb-4">
-                        <label class="form-label fw-semibold">Rechercher et ajouter des revendeurs</label>
+                        <label for="resellerSearch" class="form-label fw-semibold">Rechercher et ajouter des revendeurs</label>
                         <div class="input-group mb-2">
                             <input type="text" id="resellerSearch" class="form-control"
                                    placeholder="Tapez le nom ou le téléphone…" autocomplete="off">
@@ -95,7 +95,7 @@
                                 <small class="opacity-75">{{ $r->phone }}</small>
                                 <input type="hidden" name="selected_ids[]" value="{{ $r->id }}">
                                 <button type="button" class="btn-close btn-close-white ms-1" style="font-size:.6rem"
-                                        onclick="removeBadge(this)"></button>
+                                        onclick="removeBadge(this)" aria-label="Fermer"></button>
                             </span>
                             @endforeach
                         </div>

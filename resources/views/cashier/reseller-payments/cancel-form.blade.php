@@ -152,7 +152,7 @@
                             <label class="form-label fw-semibold">
                                 Motif <span class="text-danger">*</span>
                             </label>
-                            <textarea name="cancellation_reason"
+                            <textarea aria-label="Motif" name="cancellation_reason"
                                       class="form-control @error('cancellation_reason') is-invalid @enderror"
                                       rows="4"
                                       required minlength="5"

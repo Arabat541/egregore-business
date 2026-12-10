@@ -28,7 +28,7 @@
                       onsubmit="return confirm('Réinitialiser aux valeurs globales ?');">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-outline-warning btn-sm">
+                    <button type="submit" class="btn btn-outline-warning btn-sm" title="Réinitialiser" aria-label="Réinitialiser">
                         <i class="bi bi-arrow-counterclockwise"></i>
                     </button>
                 </form>
@@ -423,7 +423,7 @@
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-header bg-white d-flex justify-content-between align-items-center border-bottom">
                     <h6 class="mb-0"><i class="bi bi-credit-card me-2 text-primary"></i>Modes de paiement</h6>
-                    <button type="button" class="btn btn-sm btn-primary rounded-circle" data-bs-toggle="modal" data-bs-target="#paymentMethodModal" style="width:30px;height:30px;padding:0;">
+                    <button type="button" class="btn btn-sm btn-primary rounded-circle" data-bs-toggle="modal" data-bs-target="#paymentMethodModal" style="width:30px;height:30px;padding:0;" title="Ajouter" aria-label="Ajouter">
                         <i class="bi bi-plus"></i>
                     </button>
                 </div>
@@ -445,7 +445,7 @@
                                           onsubmit="return confirm('Supprimer ?');">
                                         @csrf
                                         @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-outline-danger border-0">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger border-0" title="Supprimer" aria-label="Supprimer">
                                             <i class="bi bi-trash"></i>
                                         </button>
                                     </form>
@@ -508,7 +508,7 @@
                 @csrf
                 <div class="modal-header">
                     <h5 class="modal-title">Ajouter mode de paiement</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">

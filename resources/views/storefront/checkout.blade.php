@@ -42,27 +42,27 @@
                     <div class="row g-3">
                         <div class="col-12">
                             <label class="form-label fw-semibold" style="font-size:.85rem;">Nom complet <span class="text-danger">*</span></label>
-                            <input type="text" name="customer_name" class="form-control @error('customer_name') is-invalid @enderror" value="{{ old('customer_name') }}" required style="border-radius:var(--sf-radius-sm);border-color:var(--sf-border);">
+                            <input aria-label="Nom complet" type="text" name="customer_name" class="form-control @error('customer_name') is-invalid @enderror" value="{{ old('customer_name') }}" required style="border-radius:var(--sf-radius-sm);border-color:var(--sf-border);">
                             @error('customer_name') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold" style="font-size:.85rem;">Téléphone <span class="text-danger">*</span></label>
-                            <input type="tel" name="customer_phone" class="form-control @error('customer_phone') is-invalid @enderror" value="{{ old('customer_phone') }}" required placeholder="Ex: 07 XX XX XX XX" style="border-radius:var(--sf-radius-sm);border-color:var(--sf-border);">
+                            <input aria-label="Téléphone" type="tel" name="customer_phone" class="form-control @error('customer_phone') is-invalid @enderror" value="{{ old('customer_phone') }}" required placeholder="Ex: 07 XX XX XX XX" style="border-radius:var(--sf-radius-sm);border-color:var(--sf-border);">
                             @error('customer_phone') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold" style="font-size:.85rem;">Email</label>
-                            <input type="email" name="customer_email" class="form-control @error('customer_email') is-invalid @enderror" value="{{ old('customer_email') }}" style="border-radius:var(--sf-radius-sm);border-color:var(--sf-border);">
+                            <input aria-label="Email" type="email" name="customer_email" class="form-control @error('customer_email') is-invalid @enderror" value="{{ old('customer_email') }}" style="border-radius:var(--sf-radius-sm);border-color:var(--sf-border);">
                             @error('customer_email') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold" style="font-size:.85rem;">Ville</label>
-                            <input type="text" name="customer_city" class="form-control @error('customer_city') is-invalid @enderror" value="{{ old('customer_city') }}" style="border-radius:var(--sf-radius-sm);border-color:var(--sf-border);">
+                            <input aria-label="Ville" type="text" name="customer_city" class="form-control @error('customer_city') is-invalid @enderror" value="{{ old('customer_city') }}" style="border-radius:var(--sf-radius-sm);border-color:var(--sf-border);">
                             @error('customer_city') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
                         <div class="col-md-6">
                             <label class="form-label fw-semibold" style="font-size:.85rem;">Adresse de livraison</label>
-                            <input type="text" name="customer_address" class="form-control @error('customer_address') is-invalid @enderror" value="{{ old('customer_address') }}" style="border-radius:var(--sf-radius-sm);border-color:var(--sf-border);">
+                            <input aria-label="Adresse de livraison" type="text" name="customer_address" class="form-control @error('customer_address') is-invalid @enderror" value="{{ old('customer_address') }}" style="border-radius:var(--sf-radius-sm);border-color:var(--sf-border);">
                             @error('customer_address') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
                     </div>
@@ -132,7 +132,7 @@
                 {{-- Notes --}}
                 <div class="sf-checkout-card">
                     <h5><i class="bi bi-chat-left-text"></i> Notes <span class="fw-normal" style="color:var(--sf-gray-light); font-size:.8rem;">(optionnel)</span></h5>
-                    <textarea name="notes" class="form-control" rows="3" placeholder="Instructions spéciales pour votre commande..." style="border-radius:var(--sf-radius-sm);border-color:var(--sf-border);">{{ old('notes') }}</textarea>
+                    <textarea aria-label="Notes" name="notes" class="form-control" rows="3" placeholder="Instructions spéciales pour votre commande..." style="border-radius:var(--sf-radius-sm);border-color:var(--sf-border);">{{ old('notes') }}</textarea>
                 </div>
             </div>
 

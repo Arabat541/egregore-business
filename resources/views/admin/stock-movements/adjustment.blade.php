@@ -22,7 +22,7 @@
                     @csrf
                     
                     <div class="mb-3">
-                        <label class="form-label">Boutique <span class="text-danger">*</span></label>
+                        <label for="shop_id" class="form-label">Boutique <span class="text-danger">*</span></label>
                         <select name="shop_id" id="shop_id" class="form-select @error('shop_id') is-invalid @enderror" required>
                             <option value="">Sélectionner une boutique</option>
                             @foreach($shops as $shop)
@@ -37,7 +37,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Produit <span class="text-danger">*</span></label>
+                        <label for="product_search" class="form-label">Produit <span class="text-danger">*</span></label>
                         <div class="position-relative">
                             <input type="text" id="product_search" class="form-control @error('product_id') is-invalid @enderror"
                                    placeholder="Tapez pour rechercher un produit..." autocomplete="off">
@@ -47,7 +47,7 @@
                         <input type="hidden" name="product_id" id="product_id" value="{{ old('product_id') }}" required>
                         <div id="product_selected" class="mt-2 p-2 bg-light rounded d-none">
                             <span id="product_selected_label"></span>
-                            <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-2" id="clear_product">
+                            <button type="button" class="btn btn-sm btn-link text-danger p-0 ms-2" id="clear_product" title="Annuler" aria-label="Annuler">
                                 <i class="bi bi-x-circle"></i>
                             </button>
                         </div>
@@ -57,7 +57,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Stock actuel</label>
+                        <label for="current_stock" class="form-label">Stock actuel</label>
                         <input type="text" id="current_stock" class="form-control" readonly>
                     </div>
 
@@ -86,7 +86,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Quantité <span class="text-danger">*</span></label>
-                        <input type="number" name="quantity" class="form-control @error('quantity') is-invalid @enderror" 
+                        <input aria-label="Quantité" type="number" name="quantity" class="form-control @error('quantity') is-invalid @enderror" 
                                value="{{ old('quantity', 1) }}" min="1" required>
                         @error('quantity')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -95,7 +95,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Motif <span class="text-danger">*</span></label>
-                        <textarea name="reason" class="form-control @error('reason') is-invalid @enderror" 
+                        <textarea aria-label="Motif" name="reason" class="form-control @error('reason') is-invalid @enderror" 
                                   rows="3" required placeholder="Indiquez le motif de l'ajustement...">{{ old('reason') }}</textarea>
                         @error('reason')
                             <div class="invalid-feedback">{{ $message }}</div>

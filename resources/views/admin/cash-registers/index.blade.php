@@ -32,7 +32,7 @@
                 @if(isset($shops) && $shops->count() > 0)
                 <div class="col-md-2">
                     <label class="form-label">Boutique</label>
-                    <select name="shop_id" class="form-select">
+                    <select aria-label="Boutique" name="shop_id" class="form-select">
                         <option value="">Toutes</option>
                         @foreach($shops as $shop)
                             <option value="{{ $shop->id }}" {{ request('shop_id') == $shop->id ? 'selected' : '' }}>
@@ -44,7 +44,7 @@
                 @endif
                 <div class="col-md-2">
                     <label class="form-label">Caissière</label>
-                    <select name="user_id" class="form-select">
+                    <select aria-label="Caissière" name="user_id" class="form-select">
                         <option value="">Toutes</option>
                         @foreach($cashiers as $cashier)
                             <option value="{{ $cashier->id }}" {{ request('user_id') == $cashier->id ? 'selected' : '' }}>
@@ -55,7 +55,7 @@
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Statut</label>
-                    <select name="status" class="form-select">
+                    <select aria-label="Statut" name="status" class="form-select">
                         <option value="">Tous</option>
                         <option value="open" {{ request('status') === 'open' ? 'selected' : '' }}>Ouvertes</option>
                         <option value="closed" {{ request('status') === 'closed' ? 'selected' : '' }}>Fermées</option>
@@ -63,7 +63,7 @@
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Période</label>
-                    <select name="period" class="form-select" onchange="this.form.date_from.value=''; this.form.date_to.value=''; this.form.submit();">
+                    <select aria-label="Période" name="period" class="form-select" onchange="this.form.date_from.value=''; this.form.date_to.value=''; this.form.submit();">
                         <option value="">Personnalisée</option>
                         <option value="today" {{ request('period') === 'today' ? 'selected' : '' }}>Aujourd'hui</option>
                         <option value="week" {{ request('period') === 'week' ? 'selected' : '' }}>Cette semaine</option>
@@ -74,11 +74,11 @@
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Date début</label>
-                    <input type="date" name="date_from" class="form-control" value="{{ request('date_from') }}">
+                    <input aria-label="Date début" type="date" name="date_from" class="form-control" value="{{ request('date_from') }}">
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Date fin</label>
-                    <input type="date" name="date_to" class="form-control" value="{{ request('date_to') }}">
+                    <input aria-label="Date fin" type="date" name="date_to" class="form-control" value="{{ request('date_to') }}">
                 </div>
                 <div class="col-md-2">
                     <button type="submit" class="btn btn-primary">
@@ -339,7 +339,7 @@
                                                 @csrf
                                                 <div class="modal-header">
                                                     <h5 class="modal-title">Réouvrir la caisse</h5>
-                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                                                 </div>
                                                 <div class="modal-body text-start">
                                                     <div class="alert alert-warning">
@@ -369,7 +369,7 @@
                                                 @csrf
                                                 <div class="modal-header">
                                                     <h5 class="modal-title">Forcer la fermeture</h5>
-                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                                                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                                                 </div>
                                                 <div class="modal-body text-start">
                                                     <div class="alert alert-danger">
@@ -385,12 +385,12 @@
 
                                                     <div class="mb-3">
                                                         <label class="form-label">Total constaté (espèces + Mobile Money) *</label>
-                                                        <input type="number" name="closing_balance" class="form-control"
+                                                        <input aria-label="Total constaté (espèces + Mobile Money)" type="number" name="closing_balance" class="form-control"
                                                                value="{{ $cr->calculated_balance }}" required min="0">
                                                     </div>
                                                     <div class="mb-3">
                                                         <label class="form-label">Notes</label>
-                                                        <textarea name="notes" class="form-control" rows="2"
+                                                        <textarea aria-label="Notes" name="notes" class="form-control" rows="2"
                                                                   placeholder="Raison de la fermeture forcée..."></textarea>
                                                     </div>
                                                 </div>

@@ -22,7 +22,7 @@
 @if(session('success'))
     <div class="alert alert-success alert-dismissible fade show">
         <i class="bi bi-check-circle me-2"></i>{{ session('success') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
     </div>
 @endif
 
@@ -32,7 +32,7 @@
         <form action="{{ route('cashier.stock-transfers.index') }}" method="GET" class="row g-3">
             <div class="col-md-3">
                 <label class="form-label">Statut</label>
-                <select name="status" class="form-select">
+                <select aria-label="Statut" name="status" class="form-select">
                     <option value="">En transit + Reçus</option>
                     <option value="in_transit" {{ request('status') == 'in_transit' ? 'selected' : '' }}>En transit (à confirmer)</option>
                     <option value="received"   {{ request('status') == 'received'   ? 'selected' : '' }}>Reçus</option>
@@ -41,17 +41,17 @@
             </div>
             <div class="col-md-3">
                 <label class="form-label">Du</label>
-                <input type="date" name="date_from" class="form-control" value="{{ request('date_from') }}">
+                <input aria-label="Du" type="date" name="date_from" class="form-control" value="{{ request('date_from') }}">
             </div>
             <div class="col-md-3">
                 <label class="form-label">Au</label>
-                <input type="date" name="date_to" class="form-control" value="{{ request('date_to') }}">
+                <input aria-label="Au" type="date" name="date_to" class="form-control" value="{{ request('date_to') }}">
             </div>
             <div class="col-md-3 d-flex align-items-end">
                 <button type="submit" class="btn btn-primary me-2">
                     <i class="bi bi-search"></i> Filtrer
                 </button>
-                <a href="{{ route('cashier.stock-transfers.index') }}" class="btn btn-outline-secondary">
+                <a href="{{ route('cashier.stock-transfers.index') }}" class="btn btn-outline-secondary" title="Retirer" aria-label="Retirer">
                     <i class="bi bi-x-lg"></i>
                 </a>
             </div>

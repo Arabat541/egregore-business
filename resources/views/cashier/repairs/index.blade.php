@@ -108,7 +108,7 @@
                 </select>
             </div>
             <div class="col-md-1">
-                <button type="submit" class="btn btn-primary w-100"><i class="bi bi-search"></i></button>
+                <button type="submit" class="btn btn-primary w-100" title="Rechercher" aria-label="Rechercher"><i class="bi bi-search"></i></button>
             </div>
         </form>
     </div>
@@ -268,7 +268,7 @@
                     <h5 class="modal-title">
                         <i class="bi bi-check-circle"></i> Livraison - {{ $repair->repair_number }}
                     </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <form action="{{ route('cashier.repairs.deliver', $repair) }}" method="POST">
                     @csrf
@@ -297,7 +297,7 @@
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Mode de paiement</label>
-                                <select name="payment_method_id" class="form-select" required>
+                                <select aria-label="Mode de paiement" name="payment_method_id" class="form-select" required>
                                     @foreach($paymentMethods ?? [] as $method)
                                         <option value="{{ $method->id }}">{{ $method->name }}</option>
                                     @endforeach
@@ -305,7 +305,7 @@
                             </div>
                             <div class="mb-3">
                                 <label class="form-label">Montant reçu</label>
-                                <input type="number" name="paid_amount" class="form-control" 
+                                <input aria-label="Montant reçu" type="number" name="paid_amount" class="form-control" 
                                        value="{{ $remainingAmount }}" min="0" max="{{ $remainingAmount }}" required>
                             </div>
                         @else
@@ -316,7 +316,7 @@
                         @endif
                         <div class="mb-3">
                             <label class="form-label">Notes de livraison (optionnel)</label>
-                            <textarea name="delivery_notes" class="form-control" rows="2"></textarea>
+                            <textarea aria-label="Notes de livraison (optionnel)" name="delivery_notes" class="form-control" rows="2"></textarea>
                         </div>
                     </div>
                     <div class="modal-footer">
@@ -342,7 +342,7 @@
                     <h5 class="modal-title">
                         <i class="bi bi-x-circle me-2"></i>Annuler — {{ $repair->repair_number }}
                     </h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <form action="{{ route('cashier.repairs.cancel', $repair) }}" method="POST">
                     @csrf
@@ -364,7 +364,7 @@
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold">Raison de l'annulation <span class="text-danger">*</span></label>
-                            <textarea class="form-control" name="cancel_reason" rows="3"
+                            <textarea aria-label="Raison de l&#039;annulation" class="form-control" name="cancel_reason" rows="3"
                                       placeholder="Ex: Client a annulé, pièce introuvable..."
                                       required maxlength="500"></textarea>
                         </div>

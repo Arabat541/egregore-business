@@ -305,11 +305,11 @@
                     <h5 class="modal-title">
                         <i class="bi bi-link-45deg me-2"></i>Associer un produit à {{ $supplier->company_name }}
                     </h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label">Rechercher un produit <span class="text-danger">*</span></label>
+                        <label for="productSelect" class="form-label">Rechercher un produit <span class="text-danger">*</span></label>
                         <select name="product_id" class="form-select" id="productSelect" required>
                             <option value="">Sélectionner un produit...</option>
                             @php
@@ -335,7 +335,7 @@
                     <div class="row">
                         <div class="col-md-6">
                             <div class="mb-3">
-                                <label class="form-label">Prix unitaire (FCFA) <span class="text-danger">*</span></label>
+                                <label for="unitPriceInput" class="form-label">Prix unitaire (FCFA) <span class="text-danger">*</span></label>
                                 <input type="number" name="unit_price" id="unitPriceInput" class="form-control" required min="0" step="1">
                                 <small class="text-muted">Prix d'achat chez ce fournisseur</small>
                             </div>
@@ -343,19 +343,19 @@
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label class="form-label">Quantité min. commande</label>
-                                <input type="number" name="min_order_quantity" class="form-control" value="1" min="1">
+                                <input aria-label="Quantité min. commande" type="number" name="min_order_quantity" class="form-control" value="1" min="1">
                             </div>
                         </div>
                     </div>
                     
                     <div class="mb-3">
                         <label class="form-label">Délai de livraison (jours)</label>
-                        <input type="number" name="lead_time_days" class="form-control" min="0" placeholder="Ex: 3">
+                        <input aria-label="Délai de livraison (jours)" type="number" name="lead_time_days" class="form-control" min="0" placeholder="Ex: 3">
                     </div>
                     
                     <div class="mb-3">
                         <label class="form-label">Notes</label>
-                        <textarea name="notes" class="form-control" rows="2" placeholder="Remarques sur ce produit chez ce fournisseur..."></textarea>
+                        <textarea aria-label="Notes" name="notes" class="form-control" rows="2" placeholder="Remarques sur ce produit chez ce fournisseur..."></textarea>
                     </div>
                 </div>
                 <div class="modal-footer">

@@ -207,7 +207,7 @@
                 @csrf
                 <div class="modal-header bg-danger text-white">
                     <h5 class="modal-title"><i class="bi bi-x-circle me-2"></i>Annuler la vente</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body">
                     <div class="alert alert-warning">
@@ -219,7 +219,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-bold">Motif de l'annulation <span class="text-danger">*</span></label>
-                        <textarea name="cancel_reason" class="form-control" rows="3" required
+                        <textarea aria-label="Motif de l&#039;annulation" name="cancel_reason" class="form-control" rows="3" required
                                   placeholder="Expliquez la raison de l'annulation..."></textarea>
                     </div>
                 </div>

@@ -67,7 +67,7 @@
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Total constaté (espèces + Mobile Money) <span class="text-danger">*</span></label>
                             <div class="input-group">
-                                <input type="number" class="form-control form-control-lg @error('closing_balance') is-invalid @enderror"
+                                <input aria-label="Total constaté (espèces + Mobile Money)" type="number" class="form-control form-control-lg @error('closing_balance') is-invalid @enderror"
                                        name="closing_balance" value="{{ old('closing_balance') }}"
                                        min="0" step="1" required placeholder="0">
                                 <span class="input-group-text">FCFA</span>
@@ -79,7 +79,7 @@
 
                         <div class="mb-4">
                             <label class="form-label fw-semibold">Notes</label>
-                            <textarea class="form-control" name="notes" rows="3"
+                            <textarea aria-label="Notes" class="form-control" name="notes" rows="3"
                                       placeholder="Observations, écarts constatés...">{{ old('notes') }}</textarea>
                         </div>
 

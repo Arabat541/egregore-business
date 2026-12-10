@@ -98,10 +98,10 @@
             <div class="modal-content">
                 <form action="{{ route('cashier.cash-register.cash-in') }}" method="POST">
                     @csrf
-                    <div class="modal-header"><h5>Entree de caisse</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-header"><h5>Entree de caisse</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
                     <div class="modal-body">
-                        <div class="mb-3"><label>Montant</label><input type="number" class="form-control" name="amount" required></div>
-                        <div class="mb-3"><label>Description</label><input type="text" class="form-control" name="description"></div>
+                        <div class="mb-3"><label>Montant</label><input aria-label="Montant" type="number" class="form-control" name="amount" required></div>
+                        <div class="mb-3"><label>Description</label><input aria-label="Description" type="text" class="form-control" name="description"></div>
                     </div>
                     <div class="modal-footer"><button type="submit" class="btn btn-success">Valider</button></div>
                 </form>
@@ -114,10 +114,10 @@
             <div class="modal-content">
                 <form action="{{ route('cashier.cash-register.cash-out') }}" method="POST">
                     @csrf
-                    <div class="modal-header"><h5>Sortie de caisse</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-header"><h5>Sortie de caisse</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
                     <div class="modal-body">
-                        <div class="mb-3"><label>Montant</label><input type="number" class="form-control" name="amount" required></div>
-                        <div class="mb-3"><label>Motif</label><input type="text" class="form-control" name="description" required></div>
+                        <div class="mb-3"><label>Montant</label><input aria-label="Montant" type="number" class="form-control" name="amount" required></div>
+                        <div class="mb-3"><label>Motif</label><input aria-label="Motif" type="text" class="form-control" name="description" required></div>
                     </div>
                     <div class="modal-footer"><button type="submit" class="btn btn-danger">Valider</button></div>
                 </form>
@@ -130,11 +130,11 @@
             <div class="modal-content">
                 <form action="{{ route('cashier.cash-register.close') }}" method="POST">
                     @csrf
-                    <div class="modal-header"><h5>Fermer la caisse</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+                    <div class="modal-header"><h5>Fermer la caisse</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
                     <div class="modal-body">
                         <div class="alert alert-info">Theorique: {{ number_format($calculatedAmount, 0, ',', ' ') }} FCFA</div>
-                        <div class="mb-3"><label>Montant compte</label><input type="number" class="form-control" name="closing_balance" required></div>
-                        <div class="mb-3"><label>Notes</label><textarea class="form-control" name="notes"></textarea></div>
+                        <div class="mb-3"><label>Montant compte</label><input aria-label="Montant compte" type="number" class="form-control" name="closing_balance" required></div>
+                        <div class="mb-3"><label>Notes</label><textarea aria-label="Notes" class="form-control" name="notes"></textarea></div>
                     </div>
                     <div class="modal-footer"><button type="submit" class="btn btn-warning">Fermer</button></div>
                 </form>

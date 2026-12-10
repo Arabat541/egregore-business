@@ -58,7 +58,7 @@
         <form action="{{ route('admin.stock-movements.index') }}" method="GET" class="row g-3">
             <div class="col-md-2">
                 <label class="form-label">Boutique</label>
-                <select name="shop_id" class="form-select">
+                <select aria-label="Boutique" name="shop_id" class="form-select">
                     <option value="">Toutes</option>
                     @foreach($shops as $shop)
                         <option value="{{ $shop->id }}" {{ request('shop_id') == $shop->id ? 'selected' : '' }}>
@@ -69,7 +69,7 @@
             </div>
             <div class="col-md-2">
                 <label class="form-label">Type</label>
-                <select name="type" class="form-select">
+                <select aria-label="Type" name="type" class="form-select">
                     <option value="">Tous</option>
                     @foreach($movementTypes as $key => $label)
                         <option value="{{ $key }}" {{ request('type') == $key ? 'selected' : '' }}>
@@ -80,21 +80,21 @@
             </div>
             <div class="col-md-2">
                 <label class="form-label">Du</label>
-                <input type="date" name="date_from" class="form-control" value="{{ request('date_from') }}">
+                <input aria-label="Du" type="date" name="date_from" class="form-control" value="{{ request('date_from') }}">
             </div>
             <div class="col-md-2">
                 <label class="form-label">Au</label>
-                <input type="date" name="date_to" class="form-control" value="{{ request('date_to') }}">
+                <input aria-label="Au" type="date" name="date_to" class="form-control" value="{{ request('date_to') }}">
             </div>
             <div class="col-md-2">
                 <label class="form-label">Recherche</label>
-                <input type="text" name="search" class="form-control" placeholder="Produit, code-barres..." value="{{ request('search') }}">
+                <input aria-label="Recherche" type="text" name="search" class="form-control" placeholder="Produit, code-barres..." value="{{ request('search') }}">
             </div>
             <div class="col-md-2 d-flex align-items-end">
                 <button type="submit" class="btn btn-primary me-2">
                     <i class="bi bi-search"></i> Filtrer
                 </button>
-                <a href="{{ route('admin.stock-movements.index') }}" class="btn btn-outline-secondary">
+                <a href="{{ route('admin.stock-movements.index') }}" class="btn btn-outline-secondary" title="Retirer" aria-label="Retirer">
                     <i class="bi bi-x-lg"></i>
                 </a>
             </div>

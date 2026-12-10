@@ -40,7 +40,7 @@
                     <div class="row">
                         <div class="col-md-8">
                             <div class="mb-3">
-                                <label class="form-label">Client <span class="text-danger">*</span></label>
+                                <label for="customerSelect" class="form-label">Client <span class="text-danger">*</span></label>
                                 <select class="form-select @error('customer_id') is-invalid @enderror" name="customer_id" id="customerSelect" required>
                                     <option value="">-- Sélectionner un client --</option>
                                     @foreach($customers as $customer)
@@ -74,7 +74,7 @@
                         <div class="col-md-3">
                             <div class="mb-3">
                                 <label class="form-label">Type <span class="text-danger">*</span></label>
-                                <select class="form-select @error('device_type') is-invalid @enderror" name="device_type" required>
+                                <select aria-label="Type" class="form-select @error('device_type') is-invalid @enderror" name="device_type" required>
                                     <option value="phone" {{ old('device_type', 'phone') === 'phone' ? 'selected' : '' }}>Téléphone</option>
                                     <option value="tablet" {{ old('device_type') === 'tablet' ? 'selected' : '' }}>Tablette</option>
                                     <option value="laptop" {{ old('device_type') === 'laptop' ? 'selected' : '' }}>Laptop</option>
@@ -88,7 +88,7 @@
                         <div class="col-md-3">
                             <div class="mb-3">
                                 <label class="form-label">Marque <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control @error('device_brand') is-invalid @enderror" 
+                                <input aria-label="Marque" type="text" class="form-control @error('device_brand') is-invalid @enderror" 
                                        name="device_brand" value="{{ old('device_brand') }}" required placeholder="Samsung, Apple...">
                                 @error('device_brand')
                                     <div class="invalid-feedback">{{ $message }}</div>
@@ -98,7 +98,7 @@
                         <div class="col-md-3">
                             <div class="mb-3">
                                 <label class="form-label">Modèle <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control @error('device_model') is-invalid @enderror" 
+                                <input aria-label="Modèle" type="text" class="form-control @error('device_model') is-invalid @enderror" 
                                        name="device_model" value="{{ old('device_model') }}" required placeholder="Galaxy S21...">
                                 @error('device_model')
                                     <div class="invalid-feedback">{{ $message }}</div>
@@ -108,14 +108,14 @@
                         <div class="col-md-3">
                             <div class="mb-3">
                                 <label class="form-label">IMEI</label>
-                                <input type="text" class="form-control" name="device_imei" value="{{ old('device_imei') }}" placeholder="Optionnel">
+                                <input aria-label="IMEI" type="text" class="form-control" name="device_imei" value="{{ old('device_imei') }}" placeholder="Optionnel">
                             </div>
                         </div>
                     </div>
                     
                     <div class="mb-3">
                         <label class="form-label">Problème signalé <span class="text-danger">*</span></label>
-                        <textarea class="form-control @error('reported_issue') is-invalid @enderror" 
+                        <textarea aria-label="Problème signalé" class="form-control @error('reported_issue') is-invalid @enderror" 
                                   name="reported_issue" rows="2" required placeholder="Décrivez le problème...">{{ old('reported_issue') }}</textarea>
                         @error('reported_issue')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -126,14 +126,14 @@
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label class="form-label">État de l'appareil</label>
-                                <input type="text" class="form-control" name="device_condition" 
+                                <input aria-label="État de l&#039;appareil" type="text" class="form-control" name="device_condition" 
                                        value="{{ old('device_condition') }}" placeholder="Rayures, fissures, etc.">
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label class="form-label">Accessoires reçus</label>
-                                <input type="text" class="form-control" name="accessories_received" 
+                                <input aria-label="Accessoires reçus" type="text" class="form-control" name="accessories_received" 
                                        value="{{ old('accessories_received') }}" placeholder="Chargeur, coque, etc.">
                             </div>
                         </div>
@@ -143,7 +143,7 @@
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label class="form-label">Code du téléphone</label>
-                                <input type="text" class="form-control" name="device_password" 
+                                <input aria-label="Code du téléphone" type="text" class="form-control" name="device_password" 
                                        value="{{ old('device_password') }}" placeholder="Code PIN, schéma, mot de passe...">
                                 <small class="text-muted">Nécessaire pour tester l'appareil</small>
                             </div>
@@ -151,7 +151,7 @@
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label class="form-label">Date de livraison prévue <span class="text-danger">*</span></label>
-                                <input type="date" class="form-control @error('estimated_completion_date') is-invalid @enderror" 
+                                <input aria-label="Date de livraison prévue" type="date" class="form-control @error('estimated_completion_date') is-invalid @enderror" 
                                        name="estimated_completion_date" value="{{ old('estimated_completion_date', date('Y-m-d')) }}" required>
                                 @error('estimated_completion_date')
                                     <div class="invalid-feedback">{{ $message }}</div>
@@ -170,7 +170,7 @@
                 <div class="card-body">
                     <div class="mb-3">
                         <label class="form-label">Diagnostic du technicien <span class="text-danger">*</span></label>
-                        <textarea class="form-control @error('diagnosis') is-invalid @enderror" 
+                        <textarea aria-label="Diagnostic du technicien" class="form-control @error('diagnosis') is-invalid @enderror" 
                                   name="diagnosis" rows="3" required placeholder="Résultat du diagnostic...">{{ old('diagnosis') }}</textarea>
                         @error('diagnosis')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -179,7 +179,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Notes de réparation</label>
-                        <textarea class="form-control" name="repair_notes" rows="2" placeholder="Détails...">{{ old('repair_notes') }}</textarea>
+                        <textarea aria-label="Notes de réparation" class="form-control" name="repair_notes" rows="2" placeholder="Détails...">{{ old('repair_notes') }}</textarea>
                     </div>
                 </div>
             </div>
@@ -191,7 +191,7 @@
                 </div>
                 <div class="card-body">
                     <div class="mb-3">
-                        <label class="form-label">Rechercher une pièce</label>
+                        <label for="partSearch" class="form-label">Rechercher une pièce</label>
                         <div class="position-relative">
                             <div class="input-group">
                                 <span class="input-group-text"><i class="bi bi-search"></i></span>
@@ -261,7 +261,7 @@
                 <div class="card-body">
                     <!-- Main d'œuvre -->
                     <div class="mb-3">
-                        <label class="form-label">Main d'œuvre (FCFA)</label>
+                        <label for="laborCost" class="form-label">Main d'œuvre (FCFA)</label>
                         <input type="number" class="form-control text-center @error('labor_cost') is-invalid @enderror" 
                                name="labor_cost" id="laborCost" value="{{ old('labor_cost', 0) }}" min="0">
                         @error('labor_cost')
@@ -323,7 +323,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Montant à payer (FCFA)</label>
+                        <label for="amountToPayInput" class="form-label">Montant à payer (FCFA)</label>
                         <div class="form-control form-control-lg text-center bg-primary text-white fw-bold" id="amountToPayFixed" style="display:block;">0 FCFA</div>
                         <input type="number" class="form-control form-control-lg text-center fw-bold" id="amountToPayInput" min="0" style="display:none;" placeholder="Saisir le montant...">
                         <small class="text-muted" id="paymentHint">= Coût des pièces de rechange</small>
@@ -338,7 +338,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label class="form-label">Montant donné par le client (FCFA) <span class="text-danger">*</span></label>
+                        <label for="amountGiven" class="form-label">Montant donné par le client (FCFA) <span class="text-danger">*</span></label>
                         <input type="number" class="form-control form-control-lg text-center @error('amount_given') is-invalid @enderror" 
                                name="amount_given" id="amountGiven" value="{{ old('amount_given') }}" min="0" required placeholder="Saisir le montant...">
                         @error('amount_given')
@@ -353,7 +353,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Mode de paiement <span class="text-danger">*</span></label>
-                        <select class="form-select @error('payment_method_id') is-invalid @enderror" name="payment_method_id" required>
+                        <select aria-label="Mode de paiement" class="form-select @error('payment_method_id') is-invalid @enderror" name="payment_method_id" required>
                             <option value="">-- Sélectionner --</option>
                             @foreach($paymentMethods as $method)
                                 <option value="{{ $method->id }}" {{ old('payment_method_id') == $method->id ? 'selected' : '' }}>{{ $method->name }}</option>
@@ -368,7 +368,7 @@
 
                     <div class="mb-3">
                         <label class="form-label">Technicien <span class="text-danger">*</span></label>
-                        <select class="form-select" name="technician_id" required>
+                        <select aria-label="Technicien" class="form-select" name="technician_id" required>
                             <option value="">-- Sélectionner un technicien --</option>
                             @foreach($technicians as $tech)
                                 <option value="{{ $tech->id }}" {{ old('technician_id') == $tech->id ? 'selected' : '' }}>{{ $tech->name }}</option>
@@ -403,26 +403,26 @@
                 @csrf
                 <div class="modal-header">
                     <h5 class="modal-title"><i class="bi bi-person-plus"></i> Nouveau client</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body">
                     <div class="row">
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label class="form-label">Prénom <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" name="first_name" required>
+                                <input aria-label="Prénom" type="text" class="form-control" name="first_name" required>
                             </div>
                         </div>
                         <div class="col-md-6">
                             <div class="mb-3">
                                 <label class="form-label">Nom <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" name="last_name" required>
+                                <input aria-label="Nom" type="text" class="form-control" name="last_name" required>
                             </div>
                         </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Téléphone <span class="text-danger">*</span></label>
-                        <input type="tel" class="form-control" name="phone" required>
+                        <input aria-label="Téléphone" type="tel" class="form-control" name="phone" required>
                     </div>
                     <div id="modalErrors" class="alert alert-danger d-none"></div>
                 </div>

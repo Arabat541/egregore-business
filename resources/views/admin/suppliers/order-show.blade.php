@@ -17,14 +17,14 @@
 @if(session('success'))
     <div class="alert alert-success alert-dismissible fade show">
         <i class="bi bi-check-circle"></i> {{ session('success') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
     </div>
 @endif
 
 @if(session('error'))
     <div class="alert alert-danger alert-dismissible fade show">
         <i class="bi bi-exclamation-triangle"></i> {{ session('error') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
     </div>
 @endif
 
@@ -279,7 +279,7 @@
                 @csrf
                 <div class="modal-header bg-success text-white">
                     <h5 class="modal-title"><i class="bi bi-box-arrow-in-down"></i> Réceptionner la commande</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body">
                     <div class="alert alert-info">
@@ -336,7 +336,7 @@
                             <i class="bi bi-chat-text me-1"></i>Notes de réception
                             <small class="text-muted fw-normal">(optionnel — décrivez tout problème, écart ou remarque)</small>
                         </label>
-                        <textarea name="reception_notes" class="form-control" rows="2"
+                        <textarea aria-label="Notes de réception (optionnel — décrivez tout problème, écart ou remarque)" name="reception_notes" class="form-control" rows="2"
                                   placeholder="Ex: 2 boîtes abîmées, prix différent sur facture fournisseur, livraison incomplète..."></textarea>
                     </div>
                 </div>

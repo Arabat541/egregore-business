@@ -99,12 +99,12 @@
                     </div>
                     
                     <div class="mb-3">
-                        <label class="form-label">Quantité physique comptée</label>
+                        <label for="physicalQty" class="form-label">Quantité physique comptée</label>
                         <input type="number" id="physicalQty" class="form-control form-control-lg" min="0" value="0">
                     </div>
                     
                     <div class="mb-3">
-                        <label class="form-label">Notes (optionnel)</label>
+                        <label for="itemNotes" class="form-label">Notes (optionnel)</label>
                         <input type="text" id="itemNotes" class="form-control" placeholder="Ex: Produit endommagé...">
                     </div>
                     
@@ -262,7 +262,7 @@
                 <i class="bi bi-check-circle me-2"></i>
                 <span id="toastMessage">Comptage enregistré !</span>
             </div>
-            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+            <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Fermer"></button>
         </div>
     </div>
 </div>

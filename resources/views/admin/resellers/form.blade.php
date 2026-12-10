@@ -31,7 +31,7 @@
                 <div class="col-md-4">
                     <div class="mb-3">
                         <label class="form-label">Boutique <span class="text-danger">*</span></label>
-                        <select class="form-select @error('shop_id') is-invalid @enderror" name="shop_id" required>
+                        <select aria-label="Boutique" class="form-select @error('shop_id') is-invalid @enderror" name="shop_id" required>
                             <option value="">Sélectionner une boutique</option>
                             @php
                                 $shops = \App\Models\Shop::active()->orderBy('name')->get();
@@ -51,7 +51,7 @@
                 <div class="col-md-4">
                     <div class="mb-3">
                         <label class="form-label">Nom de l'entreprise <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control @error('company_name') is-invalid @enderror" 
+                        <input aria-label="Nom de l&#039;entreprise" type="text" class="form-control @error('company_name') is-invalid @enderror" 
                                name="company_name" value="{{ old('company_name', $reseller->company_name ?? '') }}" required>
                         @error('company_name')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -61,7 +61,7 @@
                 <div class="col-md-4">
                     <div class="mb-3">
                         <label class="form-label">Code réparateur</label>
-                        <input type="text" class="form-control @error('reseller_code') is-invalid @enderror" 
+                        <input aria-label="Code réparateur" type="text" class="form-control @error('reseller_code') is-invalid @enderror" 
                                name="reseller_code" value="{{ old('reseller_code', $reseller->reseller_code ?? '') }}" 
                                placeholder="Ex: REV-001">
                         @error('reseller_code')
@@ -75,7 +75,7 @@
                 <div class="col-md-6">
                     <div class="mb-3">
                         <label class="form-label">Nom du contact <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control @error('contact_name') is-invalid @enderror" 
+                        <input aria-label="Nom du contact" type="text" class="form-control @error('contact_name') is-invalid @enderror" 
                                name="contact_name" value="{{ old('contact_name', $reseller->contact_name ?? '') }}" required>
                         @error('contact_name')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -85,7 +85,7 @@
                 <div class="col-md-6">
                     <div class="mb-3">
                         <label class="form-label">Téléphone <span class="text-danger">*</span></label>
-                        <input type="tel" class="form-control @error('phone') is-invalid @enderror" 
+                        <input aria-label="Téléphone" type="tel" class="form-control @error('phone') is-invalid @enderror" 
                                name="phone" value="{{ old('phone', $reseller->phone ?? '') }}" required>
                         @error('phone')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -98,7 +98,7 @@
                 <div class="col-md-6">
                     <div class="mb-3">
                         <label class="form-label">Email</label>
-                        <input type="email" class="form-control @error('email') is-invalid @enderror" 
+                        <input aria-label="Email" type="email" class="form-control @error('email') is-invalid @enderror" 
                                name="email" value="{{ old('email', $reseller->email ?? '') }}">
                         @error('email')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -108,7 +108,7 @@
                 <div class="col-md-6">
                     <div class="mb-3">
                         <label class="form-label">Adresse</label>
-                        <input type="text" class="form-control @error('address') is-invalid @enderror" 
+                        <input aria-label="Adresse" type="text" class="form-control @error('address') is-invalid @enderror" 
                                name="address" value="{{ old('address', $reseller->address ?? '') }}">
                         @error('address')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -124,7 +124,7 @@
                 <div class="col-md-4">
                     <div class="mb-3">
                         <label class="form-label">Limite de crédit (FCFA) <span class="text-danger">*</span></label>
-                        <input type="number" class="form-control @error('credit_limit') is-invalid @enderror" 
+                        <input aria-label="Limite de crédit (FCFA)" type="number" class="form-control @error('credit_limit') is-invalid @enderror" 
                                name="credit_limit" value="{{ old('credit_limit', $reseller->credit_limit ?? 0) }}" min="0" required>
                         @error('credit_limit')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -134,7 +134,7 @@
                 <div class="col-md-4">
                     <div class="mb-3">
                         <label class="form-label">Remise par défaut (%)</label>
-                        <input type="number" class="form-control @error('default_discount') is-invalid @enderror" 
+                        <input aria-label="Remise par défaut (%)" type="number" class="form-control @error('default_discount') is-invalid @enderror" 
                                name="default_discount" value="{{ old('default_discount', $reseller->default_discount ?? 0) }}" 
                                min="0" max="100" step="0.5">
                         @error('default_discount')
@@ -145,7 +145,7 @@
                 <div class="col-md-4">
                     <div class="mb-3">
                         <label class="form-label">Délai de paiement (jours)</label>
-                        <input type="number" class="form-control @error('payment_terms_days') is-invalid @enderror" 
+                        <input aria-label="Délai de paiement (jours)" type="number" class="form-control @error('payment_terms_days') is-invalid @enderror" 
                                name="payment_terms_days" value="{{ old('payment_terms_days', $reseller->payment_terms_days ?? 30) }}" min="0">
                         @error('payment_terms_days')
                             <div class="invalid-feedback">{{ $message }}</div>
@@ -156,7 +156,7 @@
 
             <div class="mb-3">
                 <label class="form-label">Notes</label>
-                <textarea class="form-control @error('notes') is-invalid @enderror" 
+                <textarea aria-label="Notes" class="form-control @error('notes') is-invalid @enderror" 
                           name="notes" rows="2">{{ old('notes', $reseller->notes ?? '') }}</textarea>
                 @error('notes')
                     <div class="invalid-feedback">{{ $message }}</div>

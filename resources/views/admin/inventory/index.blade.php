@@ -20,7 +20,7 @@
         <form method="GET" class="row g-3">
             <div class="col-md-3">
                 <label class="form-label">Boutique</label>
-                <select name="shop_id" class="form-select">
+                <select aria-label="Boutique" name="shop_id" class="form-select">
                     <option value="">Toutes</option>
                     @foreach($shops as $shop)
                         <option value="{{ $shop->id }}" {{ request('shop_id') == $shop->id ? 'selected' : '' }}>
@@ -31,7 +31,7 @@
             </div>
             <div class="col-md-2">
                 <label class="form-label">Statut</label>
-                <select name="status" class="form-select">
+                <select aria-label="Statut" name="status" class="form-select">
                     <option value="">Tous</option>
                     <option value="in_progress" {{ request('status') == 'in_progress' ? 'selected' : '' }}>En cours</option>
                     <option value="completed" {{ request('status') == 'completed' ? 'selected' : '' }}>Terminé</option>
@@ -41,11 +41,11 @@
             </div>
             <div class="col-md-2">
                 <label class="form-label">Du</label>
-                <input type="date" name="date_from" class="form-control" value="{{ request('date_from') }}">
+                <input aria-label="Du" type="date" name="date_from" class="form-control" value="{{ request('date_from') }}">
             </div>
             <div class="col-md-2">
                 <label class="form-label">Au</label>
-                <input type="date" name="date_to" class="form-control" value="{{ request('date_to') }}">
+                <input aria-label="Au" type="date" name="date_to" class="form-control" value="{{ request('date_to') }}">
             </div>
             <div class="col-md-3 d-flex align-items-end">
                 <button type="submit" class="btn btn-secondary me-2">

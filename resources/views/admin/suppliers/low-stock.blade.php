@@ -51,7 +51,7 @@
             <div class="row align-items-center">
                 <div class="col-md-4">
                     <label class="form-label mb-0">Fournisseur destinataire</label>
-                    <select name="supplier_id" class="form-select" required>
+                    <select aria-label="Fournisseur destinataire" name="supplier_id" class="form-select" required>
                         <option value="">Sélectionner un fournisseur</option>
                         @foreach($suppliers as $supplier)
                             <option value="{{ $supplier->id }}">
@@ -63,7 +63,7 @@
                 </div>
                 <div class="col-md-4">
                     <label class="form-label mb-0">Notes pour la commande</label>
-                    <textarea name="notes" class="form-control" rows="1" 
+                    <textarea aria-label="Notes pour la commande" name="notes" class="form-control" rows="1" 
                               placeholder="Instructions spéciales..."></textarea>
                 </div>
                 <div class="col-md-4 text-end">

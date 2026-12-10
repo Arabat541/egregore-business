@@ -27,7 +27,7 @@
                 <div class="card-body">
                     <div class="row">
                         <div class="col-md-5">
-                            <label class="form-label">Boutique source <span class="text-danger">*</span></label>
+                            <label for="from_shop_id" class="form-label">Boutique source <span class="text-danger">*</span></label>
                             <select name="from_shop_id" id="from_shop_id" class="form-select @error('from_shop_id') is-invalid @enderror" required>
                                 <option value="">Sélectionner...</option>
                                 @foreach($shops as $shop)
@@ -44,7 +44,7 @@
                             <i class="bi bi-arrow-right fs-2 text-primary"></i>
                         </div>
                         <div class="col-md-5">
-                            <label class="form-label">Boutique destination <span class="text-danger">*</span></label>
+                            <label for="to_shop_id" class="form-label">Boutique destination <span class="text-danger">*</span></label>
                             <select name="to_shop_id" id="to_shop_id" class="form-select @error('to_shop_id') is-invalid @enderror" required>
                                 <option value="">Sélectionner...</option>
                                 @foreach($shops as $shop)
@@ -105,7 +105,7 @@
             <div class="card mb-4">
                 <div class="card-body">
                     <label class="form-label">Notes (optionnel)</label>
-                    <textarea name="notes" class="form-control" rows="2" 
+                    <textarea aria-label="Notes (optionnel)" name="notes" class="form-control" rows="2" 
                               placeholder="Notes sur ce transfert...">{{ old('notes') }}</textarea>
                 </div>
             </div>
