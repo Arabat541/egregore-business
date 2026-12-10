@@ -159,7 +159,6 @@ class StockMovement extends Model
             throw new \RuntimeException("shop_id introuvable pour StockMovement::recordExit (product #{$product->id})");
         }
 
-        $quantityBefore = $product->quantity_in_stock;
         $product->decrementStock($quantity);
 
         return self::create([
@@ -168,7 +167,7 @@ class StockMovement extends Model
             'user_id'         => $user?->id ?? auth()->id(),
             'type'            => self::TYPE_EXIT,
             'quantity'        => -$quantity,
-            'quantity_before' => $quantityBefore,
+            'quantity_before' => $product->quantity_in_stock + $quantity, // valeur réelle, relue après la sortie atomique
             'quantity_after'  => $product->quantity_in_stock,
             'unit_cost'       => $product->purchase_price,
             'moveable_type'   => $moveable ? get_class($moveable) : null,
@@ -179,7 +178,6 @@ class StockMovement extends Model
 
     public static function recordRepairUsage(Product $product, User $user, int $quantity, Repair $repair): self
     {
-        $quantityBefore = $product->quantity_in_stock;
         $product->decrementStock($quantity);
 
         return self::create([
@@ -188,7 +186,7 @@ class StockMovement extends Model
             'user_id'         => $user->id,
             'type'            => self::TYPE_REPAIR_USAGE,
             'quantity'        => -$quantity,
-            'quantity_before' => $quantityBefore,
+            'quantity_before' => $product->quantity_in_stock + $quantity, // valeur réelle, relue après la sortie atomique
             'quantity_after'  => $product->quantity_in_stock,
             'unit_cost'       => $product->purchase_price,
             'moveable_type'   => Repair::class,

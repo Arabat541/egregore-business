@@ -371,9 +371,31 @@ class Product extends Model
         return $this->quantity_in_stock >= $quantity;
     }
 
+    /**
+     * Sortie de stock atomique : la base ne décrémente que s'il en reste assez.
+     * Deux caisses qui vendent le dernier article en même temps : la seconde
+     * échoue (et sa transaction est annulée) au lieu de passer le stock à -1.
+     *
+     * @throws \App\Exceptions\InsufficientStockException
+     */
     public function decrementStock(int $quantity): void
     {
-        $this->decrement('quantity_in_stock', $quantity);
+        $updated = static::withoutGlobalScopes()
+            ->whereKey($this->getKey())
+            ->where('quantity_in_stock', '>=', $quantity)
+            ->decrement('quantity_in_stock', $quantity);
+
+        $current = (int) static::withoutGlobalScopes()->whereKey($this->getKey())->value('quantity_in_stock');
+        $this->setAttribute('quantity_in_stock', $current);
+
+        if ($updated === 0) {
+            $this->syncOriginalAttribute('quantity_in_stock');
+            throw \App\Exceptions\InsufficientStockException::forProduct($this->name, $current);
+        }
+
+        // Comme l'ancien $this->decrement() : ProductObserver::updated envoie l'alerte stock bas.
+        $this->fireModelEvent('updated', false);
+        $this->syncOriginalAttribute('quantity_in_stock');
     }
 
     public function incrementStock(int $quantity): void
