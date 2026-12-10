@@ -15,6 +15,7 @@ use App\Exceptions\Sale\ReceivedAmountBelowTotalException;
 use App\Exceptions\Sale\SaleAlreadyCancelledException;
 use App\Exceptions\Sale\SaleBelowCostException;
 use App\Exceptions\Sale\SaleCannotBeModifiedException;
+use App\Exceptions\Sale\SaleHasLaterOperationsException;
 use App\Models\ActivityLog;
 use App\Models\CashRegister;
 use App\Models\CashTransaction;
@@ -230,6 +231,8 @@ final class SaleService
                 throw new SaleAlreadyCancelledException();
             }
 
+            $this->assertNoLaterOperations($sale);
+
             $originalStatus = $sale->payment_status;
             $amountPaid     = (float) $sale->amount_paid;
             $amountDue      = (float) $sale->amount_due;
@@ -299,6 +302,39 @@ final class SaleService
                 "Annulation vente #{$sale->invoice_number}"
             );
         });
+    }
+
+    /**
+     * L'annulation remet tout le stock et rend tout amount_paid. Elle n'est donc juste
+     * que si la vente n'a eu ni retour (déjà remis en stock / remboursé), ni règlement
+     * après coup : un règlement de créance, un retour de produits ou un bonus fidélité
+     * gonflent amount_paid sans que cet argent soit entré en caisse POUR cette vente.
+     *
+     * @throws SaleHasLaterOperationsException
+     */
+    private function assertNoLaterOperations(Sale $sale): void
+    {
+        $itemIds = $sale->items()->pluck('id');
+
+        $hasReturns = (float) ($sale->refund_amount ?? 0) > 0
+            || \App\Models\SavTicket::withoutGlobalScopes()->where('sale_id', $sale->id)->where('stock_returned', true)->exists()
+            || \App\Models\ProductReturn::withoutGlobalScopes()
+                ->where(fn($q) => $q->where('sale_id', $sale->id)->orWhereIn('sale_item_id', $itemIds))
+                ->exists();
+        if ($hasReturns) {
+            throw SaleHasLaterOperationsException::returns();
+        }
+
+        // Argent réellement encaissé pour CETTE vente (encaissement à la vente, moins
+        // un éventuel trop-perçu rendu lors d'une correction).
+        $cashForSale = (float) CashTransaction::where('transactionable_type', Sale::class)
+            ->where('transactionable_id', $sale->id)
+            ->get()
+            ->sum(fn(CashTransaction $t) => $t->type === CashTransaction::TYPE_INCOME ? (float) $t->amount : -(float) $t->amount);
+
+        if ((float) $sale->amount_paid > $cashForSale + 0.01) {
+            throw SaleHasLaterOperationsException::paidAfterwards();
+        }
     }
 
     public function update(Sale $sale, array $items, float $discountAmount, ?string $notes, User $user): Sale
