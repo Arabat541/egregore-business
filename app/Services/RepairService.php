@@ -6,7 +6,9 @@ namespace App\Services;
 
 use App\Exceptions\InsufficientStockException;
 use App\Exceptions\Repair\InvalidDeliveryPaymentException;
+use App\Exceptions\CashRegisterClosedException;
 use App\Exceptions\Repair\RepairAlreadyPaidException;
+use App\Exceptions\Repair\RepairNotCancellableException;
 use App\Exceptions\Repair\RepairPartsLockedException;
 use App\Models\ActivityLog;
 use App\Models\CashRegister;
@@ -245,6 +247,22 @@ final class RepairService
     public function cancel(Repair $repair, string $reason, User $user): array
     {
         return DB::transaction(function () use ($repair, $reason, $user): array {
+            // Verrou + relecture : un double clic ne remet pas les pièces en stock
+            // ni ne rembourse l'acompte deux fois.
+            Repair::withoutGlobalScopes()->whereKey($repair->id)->lockForUpdate()->first();
+            $repair->refresh();
+            if (in_array($repair->status, [Repair::STATUS_DELIVERED, Repair::STATUS_CANCELLED], true)) {
+                throw new RepairNotCancellableException();
+            }
+
+            // L'acompte doit sortir d'une caisse ouverte : sinon le remboursement
+            // n'apparaîtrait nulle part et l'acompte resterait compté comme encaissé.
+            $amountRefunded = (float) $repair->amount_paid;
+            $cashRegister   = CashRegister::getOpenRegisterForUser($user->id);
+            if ($amountRefunded > 0 && !$cashRegister) {
+                throw new CashRegisterClosedException('Ouvrez votre caisse : l\'acompte du client doit en sortir.');
+            }
+
             $repair->load('parts.product');
 
             foreach ($repair->parts as $part) {
@@ -283,11 +301,9 @@ final class RepairService
                 ->whereIn('payment_status', ['credit', 'partial'])
                 ->update(['payment_status' => 'cancelled']);
 
-            $amountRefunded = (float) $repair->amount_paid;
-            $cashRegister   = CashRegister::getOpenRegisterForUser($user->id);
-            $refundDone     = false;
+            $refundDone = false;
 
-            if ($amountRefunded > 0 && $cashRegister) {
+            if ($amountRefunded > 0) {
                 $cashRegister->addTransaction(
                     CashTransaction::TYPE_EXPENSE,
                     CashTransaction::CATEGORY_REPAIR_REFUND,

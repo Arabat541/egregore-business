@@ -311,6 +311,45 @@ final class RepairServiceTest extends TestCase
         $this->assertNotNull($tx);
     }
 
+    public function test_cancelling_twice_restocks_and_refunds_once(): void
+    {
+        $part = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5]);
+        $repair = $this->makeRepair(['amount_paid' => 10_000, 'payment_method' => 'cash']);
+        \App\Models\RepairPart::create([
+            'repair_id' => $repair->id, 'product_id' => $part->id, 'quantity' => 2, 'unit_cost' => 3_000, 'total_cost' => 6_000,
+        ]);
+        $stale = Repair::findOrFail($repair->id); // double clic : deux requêtes ont lu « en réparation »
+
+        $this->service->cancel($repair, 'Client parti', $this->user);
+        try {
+            $this->service->cancel($stale, 'Client parti', $this->user);
+            $this->fail('La seconde annulation aurait dû être refusée.');
+        } catch (\App\Exceptions\Repair\RepairNotCancellableException) {
+        }
+
+        $this->assertSame(7, (int) $part->fresh()->quantity_in_stock);
+        $this->assertSame(1, $this->cashRegister->transactions()->where('category', 'repair_refund')->count());
+    }
+
+    public function test_cancel_with_deposit_is_refused_when_register_is_closed(): void
+    {
+        $part = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5]);
+        $repair = $this->makeRepair(['amount_paid' => 10_000, 'payment_method' => 'cash']);
+        \App\Models\RepairPart::create([
+            'repair_id' => $repair->id, 'product_id' => $part->id, 'quantity' => 2, 'unit_cost' => 3_000, 'total_cost' => 6_000,
+        ]);
+        $this->cashRegister->update(['status' => 'closed', 'closed_at' => now()]);
+
+        try {
+            $this->service->cancel($repair, 'Client parti', $this->user);
+            $this->fail("Sans caisse ouverte, l'acompte ne peut pas être rendu.");
+        } catch (\App\Exceptions\CashRegisterClosedException) {
+        }
+
+        $this->assertNotSame(Repair::STATUS_CANCELLED, $repair->fresh()->status);
+        $this->assertSame(5, (int) $part->fresh()->quantity_in_stock);
+    }
+
     // ── addPart() ────────────────────────────────────────────────────────────
 
     public function test_add_part_creates_part_sale_and_deducts_stock(): void

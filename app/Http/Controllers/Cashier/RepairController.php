@@ -281,14 +281,13 @@ class RepairController extends Controller
                 $msg .= " {$result['parts_count']} pièce(s) remise(s) en stock.";
             }
             if ($result['amount_refunded'] > 0) {
-                $formatted = number_format($result['amount_refunded'], 0, ',', ' ');
-                $msg .= $result['refund_done']
-                    ? " Remboursement de {$formatted} F enregistré en caisse."
-                    : " Acompte de {$formatted} F à rembourser manuellement (caisse fermée).";
+                $msg .= ' Remboursement de ' . number_format($result['amount_refunded'], 0, ',', ' ') . ' F enregistré en caisse.';
             }
 
             return redirect()->route('cashier.repairs.index')->with('success', $msg);
 
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->with('error', $this->handleException($e, 'Erreur lors de l\'annulation'));
         }
