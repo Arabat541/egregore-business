@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\CashRegisterClosedException;
 use App\Exceptions\InsufficientStockException;
 use App\Exceptions\Sav\CrossShopReferenceException;
 use App\Exceptions\Sav\DuplicateActiveTicketException;
@@ -307,17 +308,20 @@ final class SavService
             $cashRefund = min($totalRefund, $amountPaid);
 
             if ($cashRefund > 0) {
+                // Sans caisse ouverte, le remboursement était noté sur le ticket et la
+                // vente, mais aucune sortie d'argent n'apparaissait : caisse fausse.
                 $cashRegister = CashRegister::getOpenRegisterForUser($userId);
-                if ($cashRegister) {
-                    $cashRegister->addTransaction(
-                        CashTransaction::TYPE_EXPENSE,
-                        CashTransaction::CATEGORY_SAV_REFUND,
-                        $cashRefund,
-                        $validated['refund_method'] ?? 'cash',
-                        $ticket,
-                        "Remboursement SAV #{$ticket->ticket_number} - {$totalReturned} article(s)"
-                    );
+                if (!$cashRegister) {
+                    throw new CashRegisterClosedException('Ouvrez votre caisse : le remboursement du client doit en sortir.');
                 }
+                $cashRegister->addTransaction(
+                    CashTransaction::TYPE_EXPENSE,
+                    CashTransaction::CATEGORY_SAV_REFUND,
+                    $cashRefund,
+                    $validated['refund_method'] ?? 'cash',
+                    $ticket,
+                    "Remboursement SAV #{$ticket->ticket_number} - {$totalReturned} article(s)"
+                );
 
                 if ($ticket->sale) {
                     $ticket->sale->update([
@@ -414,9 +418,29 @@ final class SavService
             if ($refundAmount > 0) {
                 $refundTransaction = CashTransaction::where('transactionable_type', SavTicket::class)
                     ->where('transactionable_id', $ticket->id)
-                    ->where('category', 'sav_refund')
+                    ->where('category', CashTransaction::CATEGORY_SAV_REFUND)
+                    ->latest('id')
                     ->first();
-                $refundTransaction?->delete();
+
+                if ($refundTransaction?->cashRegister?->status === 'open') {
+                    // Même journée, caisse pas encore comptée : on retire simplement la sortie.
+                    $refundTransaction->delete();
+                } elseif ($refundTransaction) {
+                    // Caisse clôturée : on n'y touche plus. Le client rend l'argent dans
+                    // la caisse ouverte de la personne qui annule.
+                    $register = CashRegister::getOpenRegisterForUser($userId);
+                    if (!$register) {
+                        throw new CashRegisterClosedException('Ouvrez votre caisse : le remboursement rendu par le client doit y rentrer.');
+                    }
+                    $register->addTransaction(
+                        CashTransaction::TYPE_INCOME,
+                        CashTransaction::CATEGORY_ADJUSTMENT,
+                        $refundAmount,
+                        $refundTransaction->payment_method ?? 'cash',
+                        $ticket,
+                        "Annulation remboursement SAV #{$ticket->ticket_number}"
+                    );
+                }
 
                 if ($ticket->sale) {
                     $ticket->sale->update([

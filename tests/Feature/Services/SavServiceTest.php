@@ -279,6 +279,84 @@ final class SavServiceTest extends TestCase
         $this->service->cancelStockReturn($ticket, $this->user->id);
     }
 
+    // ── remboursement et caisse ─────────────────────────────────────────────
+
+    /** Ticket lié à une vente payée 10 000 (2 × 5 000) : un retour « good » rembourse 10 000. */
+    private function paidSaleTicket(Product $product, string $number): SavTicket
+    {
+        $sale = \App\Models\Sale::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->user->id, 'client_type' => 'customer',
+            'subtotal' => 10_000, 'discount_amount' => 0, 'tax_amount' => 0, 'total_amount' => 10_000,
+            'amount_paid' => 10_000, 'amount_given' => 10_000, 'amount_due' => 0,
+            'payment_status' => 'paid', 'payment_method' => 'cash',
+        ]);
+        \App\Models\SaleItem::create([
+            'sale_id' => $sale->id, 'product_id' => $product->id, 'quantity' => 2,
+            'unit_price' => 5_000, 'discount' => 0, 'total_price' => 10_000,
+        ]);
+
+        return SavTicket::create([
+            'shop_id' => $this->shop->id, 'ticket_number' => $number, 'sale_id' => $sale->id,
+            'type' => 'return', 'issue_description' => 'Retour', 'priority' => 'medium',
+            'status' => 'open', 'created_by' => $this->user->id,
+        ]);
+    }
+
+    public function test_refund_without_open_register_is_refused(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5]);
+        $ticket  = $this->paidSaleTicket($product, 'SAV-NOREG');
+        $this->cashRegister->update(['status' => 'closed', 'closed_at' => now()]);
+
+        try {
+            $this->service->processStockReturn($ticket, [
+                'products' => [['product_id' => $product->id, 'quantity' => 2, 'condition' => 'good']],
+            ], $this->user->id);
+            $this->fail('Le remboursement sans caisse ouverte aurait dû être refusé.');
+        } catch (\App\Exceptions\CashRegisterClosedException) {
+        }
+
+        $this->assertSame(5, (int) $product->fresh()->quantity_in_stock);
+        $this->assertFalse((bool) $ticket->fresh()->stock_returned);
+        $this->assertSame(0.0, (float) $ticket->sale->fresh()->refund_amount);
+    }
+
+    public function test_cancelling_a_refund_after_closing_does_not_touch_the_closed_register(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5]);
+        $ticket  = $this->paidSaleTicket($product, 'SAV-CLOSED');
+        $this->service->processStockReturn($ticket, [
+            'products' => [['product_id' => $product->id, 'quantity' => 2, 'condition' => 'good']],
+        ], $this->user->id);
+
+        $this->cashRegister->update(['status' => 'closed', 'closed_at' => now()]);
+        $closedBalance = $this->cashRegister->fresh()->calculated_balance;
+        $current = CashRegister::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->user->id, 'date' => today()->addDay(),
+            'opening_balance' => 0, 'status' => 'open', 'opened_at' => now(),
+        ]);
+
+        $this->service->cancelStockReturn($ticket->fresh(), $this->user->id);
+
+        $this->assertSame($closedBalance, $this->cashRegister->fresh()->calculated_balance); // intacte
+        $this->assertSame(10_000.0, $current->fresh()->calculated_balance);                 // argent rendu ici
+        $this->assertSame(5, (int) $product->fresh()->quantity_in_stock);
+    }
+
+    public function test_cancelling_a_refund_the_same_day_removes_the_refund(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5]);
+        $ticket  = $this->paidSaleTicket($product, 'SAV-SAMEDAY');
+        $this->service->processStockReturn($ticket, [
+            'products' => [['product_id' => $product->id, 'quantity' => 2, 'condition' => 'good']],
+        ], $this->user->id);
+
+        $this->service->cancelStockReturn($ticket->fresh(), $this->user->id);
+
+        $this->assertSame(0.0, $this->cashRegister->fresh()->calculated_balance);
+        $this->assertSame(0, $this->cashRegister->transactions()->count());
+    }
+
     // ── double envoi (deux requêtes qui ont lu le même ticket) ──────────────
 
     public function test_simultaneous_stock_returns_only_apply_once(): void
