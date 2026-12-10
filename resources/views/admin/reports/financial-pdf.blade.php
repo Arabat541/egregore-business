@@ -110,6 +110,9 @@ tfoot td.num { text-align: right; }
             <tr><td>% Marge</td><td class="num">{{ $profitMargin }} %</td></tr>
         </tbody>
         <tfoot>
+            @if(($loyaltyBonuses ?? 0) > 0)
+                <tr><td>Bonus fidélité versés</td><td class="num" style="color:#dc3545">-{{ number_format($loyaltyBonuses, 0, ',', ' ') }}</td></tr>
+            @endif
             <tr><td>Bénéfice net final</td><td class="num">{{ number_format($finalNetProfit, 0, ',', ' ') }}</td></tr>
         </tfoot>
     </table>

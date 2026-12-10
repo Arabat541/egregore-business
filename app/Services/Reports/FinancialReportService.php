@@ -176,12 +176,19 @@ final class FinancialReportService
         $techShare            = (int) \App\Models\Setting::get('technician_labor_share', 50, $shopId) / 100;
         $technicianCommission = round($repairsRevenue * $techShare, 2);
 
+        // Bonus fidélité versés sur la période (espèces ou déduits de la dette) : une charge
+        // réelle. Les revendeurs sont communs à toutes les boutiques, donc un bonus ne se
+        // rattache à aucune boutique : il n'entre que dans le rapport « toutes boutiques ».
+        $loyaltyBonuses = $shopId ? 0.0 : (float) \App\Models\ResellerLoyaltyBonus::where('status', 'paid')
+            ->whereBetween('paid_at', [$start, $end . ' 23:59:59'])
+            ->sum('bonus_amount');
+
         $grossProfit    = $salesRevenue - $costOfGoodsSold;
         $profitMargin   = $salesRevenue > 0 ? round(($grossProfit / $salesRevenue) * 100, 1) : 0.0;
         $netProfit      = $grossProfit + $repairsRevenue - $technicianCommission - $savTotalImpact;
-        $finalNetProfit = $netProfit - $totalExpenses;
+        $finalNetProfit = $netProfit - $totalExpenses - $loyaltyBonuses;
 
-        return compact('costOfGoodsSold', 'grossProfit', 'profitMargin', 'technicianCommission', 'netProfit', 'finalNetProfit');
+        return compact('costOfGoodsSold', 'grossProfit', 'profitMargin', 'technicianCommission', 'netProfit', 'loyaltyBonuses', 'finalNetProfit');
     }
 
     // ──────────────────────────────────────────────────────────────

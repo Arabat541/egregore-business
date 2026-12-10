@@ -241,6 +241,7 @@ class ReportController extends Controller
             'profitMargin'         => $profitMargin,
             'technicianCommission' => $technicianCommission,
             'netProfit'            => $netProfit,
+            'loyaltyBonuses'       => $loyaltyBonuses,
             'finalNetProfit'       => $finalNetProfit,
         ] = $this->financialService->getMargin(
             $startDate, $endDate, $shopId,
@@ -266,7 +267,7 @@ class ReportController extends Controller
             'totalCashCollected',
             'dates', 'revenueByPayment', 'cashRegisters',
             'costOfGoodsSold', 'grossProfit', 'profitMargin', 'technicianCommission', 'netProfit',
-            'totalExpenses', 'expensesByCategory', 'expensesByPaymentMethod', 'finalNetProfit'
+            'totalExpenses', 'expensesByCategory', 'expensesByPaymentMethod', 'loyaltyBonuses', 'finalNetProfit'
         ));
     }
 
@@ -554,6 +555,7 @@ class ReportController extends Controller
             'grossProfit'          => $grossProfit,
             'profitMargin'         => $profitMargin,
             'technicianCommission' => $technicianCommission,
+            'loyaltyBonuses'       => $loyaltyBonuses,
             'finalNetProfit'       => $finalNetProfit,
         ] = $this->financialService->getMargin(
             $startDate, $endDate, $shopId,
@@ -567,7 +569,7 @@ class ReportController extends Controller
             'salesRevenue', 'repairsRevenue', 'netRevenue',
             'savRefunds', 'savExchangeLosses', 'savExchangeGains', 'savTotalImpact',
             'totalExpenses', 'expensesByCategory', 'revenueByPayment',
-            'costOfGoodsSold', 'grossProfit', 'profitMargin', 'technicianCommission', 'finalNetProfit'
+            'costOfGoodsSold', 'grossProfit', 'profitMargin', 'technicianCommission', 'loyaltyBonuses', 'finalNetProfit'
         ))->setPaper('a4', 'portrait');
 
         return $pdf->download('rapport_financier_' . $startDate . '_' . $endDate . '.pdf');

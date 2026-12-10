@@ -195,6 +195,17 @@
                                     <span class="fw-bold fs-5 text-danger">{{ number_format($totalExpenses ?? 0, 0, ',', ' ') }} F</span>
                                 </div>
                                 <div class="align-self-center">
+                                    <i class="bi bi-dash fs-3 text-muted"></i>
+                                </div>
+                                <div>
+                                    <small class="text-muted d-block">Bonus fidélité</small>
+                                    @if($shopId)
+                                        <span class="fw-bold fs-6 text-muted" title="Les revendeurs sont communs à toutes les boutiques : voir le rapport « toutes boutiques ».">non réparti</span>
+                                    @else
+                                        <span class="fw-bold fs-5 text-danger">{{ number_format($loyaltyBonuses, 0, ',', ' ') }} F</span>
+                                    @endif
+                                </div>
+                                <div class="align-self-center">
                                     <i class="bi bi-equal fs-3 text-muted"></i>
                                 </div>
                                 <div class="border-start ps-4">
@@ -210,7 +221,7 @@
                             <span class="fw-bold fs-3 {{ $finalNetProfit >= 0 ? 'text-success' : 'text-danger' }}">
                                 {{ number_format($finalNetProfit, 0, ',', ' ') }} F
                             </span>
-                            <small class="text-muted d-block">(CA − COGS + Réparations − S.A.V − Dépenses)</small>
+                            <small class="text-muted d-block">(CA − COGS + Réparations − S.A.V − Dépenses − Bonus fidélité)</small>
                         </div>
                     </div>
                 </div>
