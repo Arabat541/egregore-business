@@ -207,8 +207,9 @@ class CashRegisterController extends Controller
 
         $oldData = $cashRegister->toArray();
 
-        // Même calcul que la clôture caissière : l'écart se mesure sur les espèces
-        // seulement. Le solde total (mobile money, carte…) inventait un manque.
+        // Même calcul que la clôture caissière (CashRegister::close) : solde attendu
+        // = fond d'ouverture + espèces + Mobile Money (+ carte), entrées moins sorties.
+        // C'est la règle de la boutique — ne pas le réduire aux seules espèces.
         $cashRegister->close(
             (float) $validated['closing_balance'],
             trim(($validated['notes'] ?? '') . ' [Fermée par admin]')
