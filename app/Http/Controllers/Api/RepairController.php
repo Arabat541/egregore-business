@@ -53,8 +53,12 @@ class RepairController extends Controller
     /**
      * GET /api/repairs/{repair}
      */
-    public function show(Repair $repair): JsonResponse
+    public function show(Request $request, Repair $repair): JsonResponse
     {
+        if ($denied = $this->denyIfNotAssigned($request, $repair)) {
+            return $denied;
+        }
+
         $repair->load(['customer', 'technician', 'parts.product']);
         return response()->json($this->formatRepair($repair, detailed: true));
     }
@@ -72,9 +76,20 @@ class RepairController extends Controller
             return response()->json(['message' => 'Accès refusé.'], 403);
         }
 
+        if ($denied = $this->denyIfNotAssigned($request, $repair)) {
+            return $denied;
+        }
+
         $request->validate([
             'status' => 'required|in:in_diagnosis,waiting_parts,in_repair,repaired,unrepairable,ready_for_pickup',
         ]);
+
+        // Non payée, livrée ou annulée : le statut ne se change pas depuis l'atelier.
+        if (in_array($repair->status, self::LOCKED_STATUSES, true)) {
+            return response()->json([
+                'message' => 'Le statut de cette réparation ne peut pas être modifié (' . $repair->status . ').',
+            ], 422);
+        }
 
         $repair->updateStatus($request->status);
 
@@ -82,6 +97,27 @@ class RepairController extends Controller
             'message' => 'Statut mis à jour.',
             'repair'  => $this->formatRepair($repair->fresh()),
         ]);
+    }
+
+    private const LOCKED_STATUSES = [
+        Repair::STATUS_PENDING_PAYMENT,
+        Repair::STATUS_DELIVERED,
+        Repair::STATUS_CANCELLED,
+    ];
+
+    /**
+     * Un technicien n'accède qu'aux réparations qui lui sont assignées,
+     * comme sur l'interface web (Technician\RepairController::authorizeRepair).
+     */
+    private function denyIfNotAssigned(Request $request, Repair $repair): ?JsonResponse
+    {
+        $user = $request->user();
+
+        if ($user->hasRole('technicien') && $repair->technician_id !== $user->id) {
+            return response()->json(['message' => 'Cette réparation n\'est pas assignée à vous.'], 403);
+        }
+
+        return null;
     }
 
     private function formatRepair(Repair $r, bool $detailed = false): array
