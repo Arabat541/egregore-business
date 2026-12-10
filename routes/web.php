@@ -109,7 +109,11 @@ Route::name('storefront.')->group(function () {
 
     // Commande
     Route::get('/commande', [\App\Http\Controllers\Storefront\CheckoutController::class, 'index'])->name('checkout');
-    Route::post('/commande', [\App\Http\Controllers\Storefront\CheckoutController::class, 'store'])->name('checkout.store');
+    // Une commande retire le stock tout de suite, sans paiement : 5 par minute et par IP,
+    // sinon un script peut vider le stock et bloquer les ventes en boutique.
+    Route::post('/commande', [\App\Http\Controllers\Storefront\CheckoutController::class, 'store'])
+        ->middleware('throttle:5,1')
+        ->name('checkout.store');
     Route::get('/commande/confirmation/{token}', [\App\Http\Controllers\Storefront\CheckoutController::class, 'confirmation'])->name('order.confirmation');
 
     // Suivi commande

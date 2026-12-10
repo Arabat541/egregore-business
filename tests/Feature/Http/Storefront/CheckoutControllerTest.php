@@ -142,6 +142,24 @@ final class CheckoutControllerTest extends TestCase
         $this->assertEmpty(session()->get('cart', []));
     }
 
+    public function test_store_is_rate_limited_to_protect_the_stock(): void
+    {
+        $product = Product::factory()->create([
+            'shop_id' => $this->shop->id, 'is_active' => true, 'quantity_in_stock' => 100, 'normal_price' => 1_000,
+        ]);
+
+        for ($i = 0; $i < 5; $i++) {
+            $this->putInSession($product, 1);
+            $this->post(route('storefront.checkout.store'), $this->validOrderPayload())->assertRedirect();
+        }
+
+        $this->putInSession($product, 1);
+        $this->post(route('storefront.checkout.store'), $this->validOrderPayload())->assertStatus(429);
+
+        $this->assertSame(5, OnlineOrder::count());
+        $this->assertSame(95, (int) $product->fresh()->quantity_in_stock);
+    }
+
     public function test_store_splits_into_one_order_per_shop(): void
     {
         $shopB = Shop::create(['name' => 'Boutique B', 'code' => 'WEB2', 'is_active' => true]);
