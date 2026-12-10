@@ -40,7 +40,7 @@ final class SalesExportTest extends TestCase
     private function export(array $params = []): string
     {
         return $this->actingAs($this->admin)
-            ->get(route('admin.reports.export', ['type' => 'sales'] + $params))
+            ->get(route('admin.reports.export', $params + ['type' => 'sales']))
             ->assertOk()
             ->streamedContent();
     }
@@ -67,5 +67,12 @@ final class SalesExportTest extends TestCase
         $this->assertStringContainsString($inA->invoice_number, $csv);
         $this->assertStringContainsString('Boutique A', $csv);
         $this->assertStringNotContainsString($inB->invoice_number, $csv);
+    }
+    public function test_stock_export_labels_normal_price_correctly(): void
+    {
+        $header = strtok($this->export(["type" => "stock"]), "\n");
+
+        $this->assertStringContainsString("Prix Normal", $header);
+        $this->assertStringNotContainsString("Prix Minimum", $header);
     }
 }

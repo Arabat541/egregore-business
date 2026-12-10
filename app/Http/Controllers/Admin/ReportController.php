@@ -850,7 +850,7 @@ class ReportController extends Controller
             $file = fopen('php://output', 'w');
             fprintf($file, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
-            fputcsv($file, ['SKU', 'Produit', 'Catégorie', 'Stock', 'Prix Achat', 'Prix Minimum', 'Valeur Stock']);
+            fputcsv($file, ['SKU', 'Produit', 'Catégorie', 'Stock', 'Prix Achat', 'Prix Normal', 'Valeur Stock']);
 
             Product::with('category')->lazyById()->each(function ($product) use ($file) {
                 fputcsv($file, [

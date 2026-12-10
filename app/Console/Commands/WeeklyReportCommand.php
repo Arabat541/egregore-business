@@ -24,7 +24,7 @@ class WeeklyReportCommand extends Command
     {
         $weeks = (int) $this->option('weeks');
         $from  = now()->subWeeks($weeks)->startOfWeek()->format('Y-m-d');
-        $to    = now()->endOfWeek()->format('Y-m-d');
+        $to    = now()->subWeek()->endOfWeek()->format('Y-m-d'); // dimanche dernier : semaines complètes, sans le lundi en cours
         $fmt   = fn(float $v) => number_format($v, 0, ',', ' ');
 
         Shop::where('is_active', true)->each(function ($shop) use ($financial, $notifications, $from, $to, $fmt) {
