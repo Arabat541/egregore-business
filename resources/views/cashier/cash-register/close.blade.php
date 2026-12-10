@@ -85,7 +85,7 @@
 
                         <div class="d-grid">
                             <button type="submit" class="btn btn-warning btn-lg fw-bold"
-                                    data-confirm="Confirmer la fermeture de caisse ?">
+                                    data-confirm="Clôturer la caisse ? Plus aucune opération ne pourra y être enregistrée aujourd'hui." data-confirm-ok="Clôturer la caisse" data-confirm-cancel="Revenir">
                                 <i class="bi bi-lock me-2"></i>Fermer la caisse
                             </button>
                         </div>

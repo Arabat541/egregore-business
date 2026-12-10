@@ -172,7 +172,7 @@
                                     <i class="bi bi-plus-circle"></i>
                                 </a>
                                 <button type="submit" form="delete-product-{{ $product->id }}" class="btn btn-sm btn-outline-danger" title="Supprimer"
-                                        data-confirm="Supprimer ce produit ?">
+                                        data-confirm="Supprimer ce produit ? Il n'apparaîtra plus dans le catalogue ni à la caisse." data-confirm-ok="Supprimer le produit" data-confirm-cancel="Garder" data-confirm-danger>
                                     <i class="bi bi-trash"></i>
                                 </button>
                             </div>

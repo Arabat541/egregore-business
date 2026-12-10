@@ -173,7 +173,7 @@
                                         </td>
                                         <td>
                                             <form action="{{ route('cashier.pending-sales.remove-item', $item) }}" method="POST"
-                                                  data-confirm="Retirer cet article ?">
+                                                  data-confirm="Retirer cet article de la vente en attente ?" data-confirm-ok="Retirer l'article" data-confirm-cancel="Garder">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer" aria-label="Supprimer">

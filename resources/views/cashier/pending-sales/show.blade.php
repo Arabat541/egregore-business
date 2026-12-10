@@ -189,7 +189,7 @@
                 <hr>
 
                 <form action="{{ route('cashier.pending-sales.cancel', $pendingSale) }}" method="POST"
-                      data-confirm="Êtes-vous sûr de vouloir annuler cette vente en attente ? Les articles ne seront pas vendus.">
+                      data-confirm="Annuler cette vente en attente ? Les articles ne seront pas vendus." data-confirm-ok="Annuler la vente" data-confirm-cancel="Garder la vente" data-confirm-danger>
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn btn-outline-danger w-100">

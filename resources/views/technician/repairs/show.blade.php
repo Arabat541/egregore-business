@@ -160,7 +160,7 @@
                                 <form action="{{ route('technician.repairs.remove-part', [$repair, $part]) }}" method="POST" class="d-inline">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Supprimer cette pièce ?" title="Supprimer" aria-label="Supprimer">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Retirer cette pièce de la réparation ? Elle revient en stock." data-confirm-ok="Retirer la pièce" data-confirm-cancel="Garder" title="Supprimer" aria-label="Supprimer">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>

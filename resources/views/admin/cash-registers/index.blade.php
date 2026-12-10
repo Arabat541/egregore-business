@@ -327,7 +327,7 @@
                                 </div>
                                 @if($cr->transactions->count() === 0)
                                     <form id="delete-register-{{ $cr->id }}" action="{{ route('admin.cash-registers.destroy', $cr) }}" method="POST" class="d-none"
-                                          data-confirm="Supprimer cette caisse vide ?">
+                                          data-confirm="Supprimer cette caisse ? Elle ne contient aucune opération." data-confirm-ok="Supprimer la caisse" data-confirm-cancel="Garder" data-confirm-danger>
                                         @csrf
                                         @method('DELETE')
                                     </form>

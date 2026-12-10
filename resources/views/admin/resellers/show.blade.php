@@ -133,7 +133,7 @@
                 <i class="bi bi-clipboard"></i> Copier
             </button>
             <form method="POST" action="{{ route($routePrefix . '.resellers.portal-link', $reseller) }}"
-                  data-confirm="L'ancien lien ne fonctionnera plus. Continuer ?">
+                  data-confirm="Créer un nouveau lien d'accès ? L'ancien lien ne fonctionnera plus." data-confirm-ok="Créer un nouveau lien" data-confirm-cancel="Garder l'ancien">
                 @csrf
                 <button type="submit" class="btn btn-outline-danger rounded-start-0">
                     <i class="bi bi-arrow-repeat"></i> Nouveau lien

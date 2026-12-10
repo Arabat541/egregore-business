@@ -153,7 +153,7 @@
                                     <span class="badge bg-secondary ms-2">{{ $user->roles->first()?->name ?? '-' }}</span>
                                 </div>
                                 <form action="{{ route('admin.shops.remove-user', [$shop, $user]) }}" method="POST"
-                                      data-confirm="Retirer cet utilisateur de la boutique ?">
+                                      data-confirm="Retirer {{ $user->name }} de cette boutique ?" data-confirm-ok="Retirer de la boutique" data-confirm-cancel="Revenir">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-outline-danger" title="Retirer">
@@ -183,7 +183,7 @@
                 <p class="text-muted mb-0 small">Cette action est irréversible. Tous les utilisateurs doivent être retirés avant.</p>
             </div>
             <form action="{{ route('admin.shops.destroy', $shop) }}" method="POST"
-                  data-confirm="Êtes-vous sûr de vouloir supprimer cette boutique ?">
+                  data-confirm="Supprimer cette boutique ? Elle n'apparaîtra plus dans les listes." data-confirm-ok="Supprimer la boutique" data-confirm-cancel="Garder" data-confirm-danger>
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="btn btn-danger" {{ $shop->users->count() > 0 ? 'disabled' : '' }}>

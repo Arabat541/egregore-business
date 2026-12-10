@@ -83,7 +83,7 @@
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-outline-danger" 
-                                            data-confirm="Supprimer cette catégorie ?" title="Supprimer" aria-label="Supprimer">
+                                            data-confirm="Supprimer cette catégorie ? Cette suppression est définitive." data-confirm-ok="Supprimer la catégorie" data-confirm-cancel="Garder" data-confirm-danger title="Supprimer" aria-label="Supprimer">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>

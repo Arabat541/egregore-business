@@ -182,7 +182,7 @@
                 </a>
 
                 @if($order->status === 'draft')
-                    <form action="{{ route('admin.suppliers.orders.destroy', $order) }}" method="POST" data-confirm="Supprimer cette facture ?">
+                    <form action="{{ route('admin.suppliers.orders.destroy', $order) }}" method="POST" data-confirm="Supprimer ce brouillon de facture ?" data-confirm-ok="Supprimer le brouillon" data-confirm-cancel="Garder" data-confirm-danger>
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-outline-danger w-100">

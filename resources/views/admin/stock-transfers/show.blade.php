@@ -228,8 +228,7 @@
                     <form action="{{ route('admin.stock-transfers.validate', $stockTransfer) }}" method="POST" class="mb-3">
                         @csrf
                         <button type="submit" class="btn btn-success w-100"
-                                data-confirm="Expédier ce transfert ?
-Le stock de {{ $stockTransfer->fromShop->name }} sera déduit immédiatement.">
+                                data-confirm="Expédier ce transfert ? Le stock de {{ $stockTransfer->fromShop->name }} sera déduit immédiatement." data-confirm-ok="Expédier le transfert" data-confirm-cancel="Revenir">
                             <i class="bi bi-send"></i> Expédier le transfert
                         </button>
                     </form>

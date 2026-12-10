@@ -197,7 +197,7 @@ function markAsRead(id) {
 }
 
 async function deleteNotification(id) {
-    if (!(await window.egConfirm('Supprimer cette notification ?'))) return;
+    if (!(await window.egConfirm('Supprimer cette notification ?', { ok: 'Supprimer', cancel: 'Garder', danger: true }))) return;
     
     fetch(`/notifications/${id}`, {
         method: 'DELETE',
@@ -236,7 +236,7 @@ document.getElementById('markAllReadBtn')?.addEventListener('click', function() 
 });
 
 document.getElementById('clearReadBtn')?.addEventListener('click', async function() {
-    if (!(await window.egConfirm('Supprimer toutes les notifications lues ?'))) return;
+    if (!(await window.egConfirm('Supprimer toutes les notifications lues ?', { ok: 'Supprimer les notifications lues', cancel: 'Garder', danger: true }))) return;
     
     fetch('{{ route("notifications.clear-read") }}', {
         method: 'POST',

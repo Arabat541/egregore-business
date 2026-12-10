@@ -240,14 +240,14 @@
                                         </a>
                                         @if($expense->status === 'pending')
                                             <form action="{{ route('admin.expenses.approve', $expense) }}" method="POST" class="d-inline"
-                                                  data-confirm="Approuver cette dépense de {{ number_format($expense->amount, 0, ',', ' ') }} FCFA ?">
+                                                  data-confirm="Approuver cette dépense de {{ number_format($expense->amount, 0, ',', ' ') }} FCFA ? Si elle est payée en espèces, le montant sort de la caisse." data-confirm-ok="Approuver la dépense" data-confirm-cancel="Revenir">
                                                 @csrf
                                                 <button type="submit" class="btn btn-sm btn-success" title="Approuver">
                                                     <i class="bi bi-check-lg"></i>
                                                 </button>
                                             </form>
                                             <form action="{{ route('admin.expenses.reject', $expense) }}" method="POST" class="d-inline"
-                                                  data-confirm="Rejeter cette dépense de {{ number_format($expense->amount, 0, ',', ' ') }} FCFA ?">
+                                                  data-confirm="Rejeter cette dépense de {{ number_format($expense->amount, 0, ',', ' ') }} FCFA ?" data-confirm-ok="Rejeter la dépense" data-confirm-cancel="Revenir" data-confirm-danger>
                                                 @csrf
                                                 <button type="submit" class="btn btn-sm btn-danger" title="Rejeter">
                                                     <i class="bi bi-x-lg"></i>

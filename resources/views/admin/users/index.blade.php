@@ -71,9 +71,8 @@
                             @if($user->id !== auth()->id())
                                 <form action="{{ route('admin.users.toggle-status', $user) }}" method="POST" class="d-inline">
                                     @csrf
-                                    @method('PATCH')
                                     <button type="submit" class="btn btn-sm btn-outline-{{ $user->is_active ? 'warning' : 'success' }}" 
-                                            data-confirm="{{ $user->is_active ? 'Désactiver' : 'Activer' }} cet utilisateur ?">
+                                            data-confirm="{{ $user->is_active ? 'Désactiver ce compte ? La personne sera déconnectée, y compris sur l’application mobile.' : 'Réactiver ce compte ? La personne devra se reconnecter.' }}" data-confirm-ok="{{ $user->is_active ? 'Désactiver le compte' : 'Réactiver le compte' }}" data-confirm-cancel="Revenir" @if($user->is_active) data-confirm-danger @endif>
                                         <i class="bi bi-{{ $user->is_active ? 'pause-circle' : 'play-circle' }}"></i>
                                     </button>
                                 </form>
@@ -81,7 +80,7 @@
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-outline-danger" 
-                                            data-confirm="Supprimer cet utilisateur ?" title="Supprimer" aria-label="Supprimer">
+                                            data-confirm="Supprimer ce compte ? La personne ne pourra plus se connecter." data-confirm-ok="Supprimer le compte" data-confirm-cancel="Garder" data-confirm-danger title="Supprimer" aria-label="Supprimer">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>

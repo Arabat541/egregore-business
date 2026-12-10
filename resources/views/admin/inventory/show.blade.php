@@ -120,7 +120,7 @@
                 <div class="d-grid gap-2">
                     @if($stats['counted'] == $stats['total'] || $stats['counted'] > 0)
                         <form action="{{ route('admin.inventory.complete', $inventory) }}" method="POST" 
-                              data-confirm="Terminer l'inventaire ? Les produits non comptés seront laissés de côté : leur stock ne changera pas.">
+                              data-confirm="Terminer l'inventaire ? Les produits non comptés seront laissés de côté : leur stock ne changera pas." data-confirm-ok="Terminer l'inventaire" data-confirm-cancel="Continuer le comptage">
                             @csrf
                             <button type="submit" class="btn btn-warning w-100">
                                 <i class="bi bi-check-circle"></i> Terminer l'inventaire
@@ -129,7 +129,7 @@
                     @endif
                     
                     <form action="{{ route('admin.inventory.cancel', $inventory) }}" method="POST" 
-                          data-confirm="Annuler cet inventaire ?">
+                          data-confirm="Abandonner cet inventaire ? Les comptages saisis seront perdus." data-confirm-ok="Abandonner l'inventaire" data-confirm-cancel="Continuer l'inventaire" data-confirm-danger>
                         @csrf
                         <button type="submit" class="btn btn-outline-danger w-100">
                             <i class="bi bi-x-circle"></i> Annuler
@@ -224,7 +224,7 @@
                             <i class="bi bi-file-text"></i> Voir le rapport
                         </a>
                         <form action="{{ route('admin.inventory.validate', $inventory) }}" method="POST" class="d-inline"
-                              data-confirm="Valider et corriger le stock ? Cette action est irréversible.">
+                              data-confirm="Valider l'inventaire ? Le stock sera corrigé avec les écarts comptés. Cette action est irréversible." data-confirm-ok="Corriger le stock" data-confirm-cancel="Revenir" data-confirm-danger>
                             @csrf
                             <button type="submit" class="btn btn-success">
                                 <i class="bi bi-check-lg"></i> Valider et corriger le stock

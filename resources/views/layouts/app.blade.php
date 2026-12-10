@@ -333,17 +333,21 @@
     </div>
 
     {{-- Fenêtre de confirmation unique de l'application (remplace les confirm() natifs).
-         Usage : data-confirm="Message ?" sur un formulaire, un bouton ou un lien. --}}
+         Usage, sur un formulaire, un bouton ou un lien :
+           data-confirm="Supprimer ce produit ? …"   la question (+ la conséquence)
+           data-confirm-ok="Supprimer le produit"   le bouton d'action (verbe + objet)
+           data-confirm-cancel="Garder"             le bouton de sortie (défaut : « Revenir »)
+           data-confirm-danger                       action destructrice : bouton rouge --}}
     <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalTitle" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h2 class="modal-title fs-5" id="confirmModalTitle"><i class="bi bi-question-circle text-warning me-2"></i>Confirmation</h2>
+                    <h2 class="modal-title fs-5" id="confirmModalTitle"><i class="bi js-confirm-icon me-2" aria-hidden="true"></i><span class="js-confirm-title">Confirmation</span></h2>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body js-confirm-message" style="white-space: pre-line;"></div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="button" class="btn btn-outline-secondary js-confirm-cancel" data-bs-dismiss="modal">Revenir</button>
                     <button type="button" class="btn btn-primary js-confirm-ok">Confirmer</button>
                 </div>
             </div>
@@ -359,12 +363,26 @@
             const modal = bootstrap.Modal.getOrCreateInstance(el);
             let pending = null;
 
-            /** Ouvre la fenêtre ; renvoie une promesse résolue à true (Confirmer) ou false. */
-            window.egConfirm = function (message) {
+            /**
+             * Ouvre la fenêtre ; renvoie une promesse résolue à true (action) ou false.
+             * opts : { ok: 'Supprimer le produit', cancel: 'Garder', danger: true }
+             */
+            window.egConfirm = function (message, opts = {}) {
+                const ok = el.querySelector('.js-confirm-ok');
                 el.querySelector('.js-confirm-message').textContent = message;
+                el.querySelector('.js-confirm-title').textContent = opts.ok || 'Confirmation';
+                el.querySelector('.js-confirm-icon').className = 'bi js-confirm-icon me-2 '
+                    + (opts.danger ? 'bi-exclamation-triangle text-danger' : 'bi-question-circle text-primary');
+                ok.textContent = opts.ok || 'Confirmer';
+                ok.className = 'btn js-confirm-ok ' + (opts.danger ? 'btn-danger' : 'btn-primary');
+                el.querySelector('.js-confirm-cancel').textContent = opts.cancel || 'Revenir';
                 modal.show();
                 return new Promise(resolve => { pending = resolve; });
             };
+            const optsOf = node => node ? {
+                ok: node.dataset.confirmOk, cancel: node.dataset.confirmCancel,
+                danger: node.hasAttribute('data-confirm-danger'),
+            } : {};
             el.querySelector('.js-confirm-ok').addEventListener('click', () => {
                 const r = pending; pending = null; modal.hide(); r && r(true);
             });
@@ -374,12 +392,13 @@
             // Formulaires : data-confirm sur le <form> ou sur le bouton qui l'envoie.
             document.addEventListener('submit', async function (e) {
                 const form = e.target;
-                const msg = form.dataset.confirm || (e.submitter && e.submitter.dataset.confirm);
+                const src = (e.submitter && e.submitter.dataset.confirm) ? e.submitter : form;
+                const msg = src.dataset.confirm;
                 if (!msg) return;
                 if (form.dataset.confirmed === '1') { delete form.dataset.confirmed; return; }
                 e.preventDefault();
                 e.stopImmediatePropagation();
-                if (await window.egConfirm(msg)) {
+                if (await window.egConfirm(msg, optsOf(src))) {
                     form.dataset.confirmed = '1';
                     form.requestSubmit(e.submitter || undefined);
                 }
@@ -392,7 +411,7 @@
                 if (t.dataset.confirmed === '1') { delete t.dataset.confirmed; return; }
                 e.preventDefault();
                 e.stopImmediatePropagation();
-                if (await window.egConfirm(t.dataset.confirm)) {
+                if (await window.egConfirm(t.dataset.confirm, optsOf(t))) {
                     t.dataset.confirmed = '1';
                     t.click();
                 }

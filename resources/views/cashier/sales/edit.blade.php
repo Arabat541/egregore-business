@@ -368,7 +368,7 @@ document.getElementById('editForm').addEventListener('submit', async function(e)
         const diff = newTotal - oldTotal;
         const sign = diff > 0 ? '+' : '';
         e.preventDefault();
-        if (await window.egConfirm(`Le total passe de ${oldTotal.toLocaleString('fr-FR')} à ${newTotal.toLocaleString('fr-FR')} FCFA (${sign}${diff.toLocaleString('fr-FR')} FCFA).\n\nConfirmer la modification ?`)) {
+        if (await window.egConfirm(`Le total passe de ${oldTotal.toLocaleString('fr-FR')} à ${newTotal.toLocaleString('fr-FR')} FCFA (${sign}${diff.toLocaleString('fr-FR')} FCFA).\n\nEnregistrer la correction ?`, { ok: 'Enregistrer la correction', cancel: 'Revenir' })) {
             this.dataset.totalConfirmed = '1';
             this.requestSubmit(e.submitter || undefined);
         }

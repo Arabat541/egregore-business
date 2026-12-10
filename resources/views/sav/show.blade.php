@@ -284,12 +284,7 @@
                         </div>
                         <!-- Bouton d'annulation du retour -->
                         <form action="{{ route('sav.cancel-stock-return', $sav) }}" method="POST" 
-                              data-confirm="Êtes-vous sûr de vouloir annuler ce retour en stock ?
-
-Cela va:
-- Retirer les produits du stock
-- Annuler le remboursement (si applicable)
-- Remettre le ticket en état précédent">
+                              data-confirm="Annuler ce retour ? Les articles ressortent du stock, le remboursement est repris et le ticket revient à son état précédent." data-confirm-ok="Annuler le retour" data-confirm-cancel="Garder le retour" data-confirm-danger>
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-outline-danger btn-sm w-100">

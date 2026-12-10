@@ -280,7 +280,7 @@
                                                 <form action="{{ route('admin.maintenance.backup.delete', $backup['filename']) }}" 
                                                       method="POST" 
                                                       class="d-inline"
-                                                      data-confirm="Supprimer cette sauvegarde ?">
+                                                      data-confirm="Supprimer cette sauvegarde ? Elle ne pourra plus être restaurée." data-confirm-ok="Supprimer la sauvegarde" data-confirm-cancel="Garder" data-confirm-danger>
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer">
@@ -405,7 +405,7 @@ async function runCleanup() {
         'sessions': 'les sessions expirées'
     };
     
-    if (await window.egConfirm(`⚠️ ATTENTION !\n\nVous êtes sur le point de supprimer ${typeLabels[type]}.\n\nCette action est IRRÉVERSIBLE.\n\nVoulez-vous continuer ?`)) {
+    if (await window.egConfirm(`Supprimer ${typeLabels[type]} ? Cette action est irréversible.`, { ok: 'Supprimer définitivement', cancel: 'Revenir', danger: true })) {
         document.getElementById('dryRunInput').value = '0';
         document.getElementById('cleanupForm').submit();
     }

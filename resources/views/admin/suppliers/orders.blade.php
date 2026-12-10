@@ -171,7 +171,7 @@
                                         @endif
                                     </div>
                                     @if($order->status === 'draft')
-                                        <form id="delete-order-{{ $order->id }}" action="{{ route('admin.suppliers.orders.destroy', $order) }}" method="POST" class="d-none" data-confirm="Supprimer cette facture ?">
+                                        <form id="delete-order-{{ $order->id }}" action="{{ route('admin.suppliers.orders.destroy', $order) }}" method="POST" class="d-none" data-confirm="Supprimer ce brouillon de facture ?" data-confirm-ok="Supprimer le brouillon" data-confirm-cancel="Garder" data-confirm-danger>
                                             @csrf
                                             @method('DELETE')
                                         </form>

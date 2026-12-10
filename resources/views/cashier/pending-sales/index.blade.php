@@ -119,7 +119,7 @@
                             </button>
                         </div>
                         <form id="cancel-pending-{{ $pendingSale->id }}" action="{{ route('cashier.pending-sales.cancel', $pendingSale) }}" method="POST" class="d-none"
-                              data-confirm="Annuler cette vente en attente ?">
+                              data-confirm="Annuler cette vente en attente ? Les articles ne seront pas vendus." data-confirm-ok="Annuler la vente" data-confirm-cancel="Garder la vente" data-confirm-danger>
                             @csrf
                             @method('DELETE')
                         </form>

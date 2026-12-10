@@ -25,7 +25,7 @@
             @if($selectedShopId)
                 <span class="badge bg-info fs-6"><i class="bi bi-shop me-1"></i>{{ $shops->find($selectedShopId)->name ?? '' }}</span>
                 <form action="{{ route('admin.settings.reset-to-global', $selectedShopId) }}" method="POST" class="d-inline"
-                      data-confirm="Réinitialiser aux valeurs globales ?">
+                      data-confirm="Revenir aux réglages généraux pour cette boutique ? Ses réglages propres seront effacés." data-confirm-ok="Réinitialiser" data-confirm-cancel="Revenir" data-confirm-danger>
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn btn-outline-warning btn-sm" title="Réinitialiser" aria-label="Réinitialiser">
@@ -442,7 +442,7 @@
                                         <span class="badge bg-secondary rounded-pill">Inactif</span>
                                     @endif
                                     <form action="{{ route('admin.payment-methods.destroy', $method) }}" method="POST" class="d-inline"
-                                          data-confirm="Supprimer ?">
+                                          data-confirm="Supprimer le moyen de paiement « {{ $method->name }} » ?" data-confirm-ok="Supprimer" data-confirm-cancel="Garder" data-confirm-danger>
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger border-0" title="Supprimer" aria-label="Supprimer">

@@ -113,7 +113,7 @@
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="btn btn-sm btn-outline-danger" 
-                                        data-confirm="Supprimer ce réparateur ?" title="Supprimer" aria-label="Supprimer">
+                                        data-confirm="Supprimer ce réparateur ? Son historique de ventes est conservé." data-confirm-ok="Supprimer le réparateur" data-confirm-cancel="Garder" data-confirm-danger title="Supprimer" aria-label="Supprimer">
                                     <i class="bi bi-trash"></i>
                                 </button>
                             </form>

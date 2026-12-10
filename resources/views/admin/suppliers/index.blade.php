@@ -117,7 +117,7 @@
                                 </a>
                                 <form action="{{ route('admin.suppliers.destroy', $supplier) }}" 
                                       method="POST" class="d-inline"
-                                      data-confirm="Supprimer ce fournisseur ?">
+                                      data-confirm="Supprimer ce fournisseur ? Cette suppression est définitive." data-confirm-ok="Supprimer définitivement" data-confirm-cancel="Garder" data-confirm-danger>
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer">

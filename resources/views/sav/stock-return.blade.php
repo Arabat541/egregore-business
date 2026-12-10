@@ -119,7 +119,7 @@
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-outline-danger" 
-                                data-confirm="Êtes-vous sûr de vouloir annuler ce retour en stock?">
+                                data-confirm="Annuler ce retour ? Les articles ressortent du stock et le remboursement est repris." data-confirm-ok="Annuler le retour" data-confirm-cancel="Garder le retour" data-confirm-danger>
                             <i class="bi bi-x-circle me-1"></i> Annuler le retour
                         </button>
                     </form>
