@@ -134,6 +134,29 @@ final class ResellerPaymentControllerTest extends TestCase
         $this->assertSame(20_000.0, (float) $this->reseller->fresh()->current_debt);
     }
 
+    public function test_store_payment_ignores_inflated_return_price(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 0]);
+        $saleItem = SaleItem::create([
+            'sale_id' => $this->sale->id, 'product_id' => $product->id,
+            'quantity' => 2, 'unit_price' => 10_000, 'total_price' => 20_000,
+        ]);
+
+        $this->actingAs($this->cashier)->post(route('cashier.reseller-payments.store', $this->reseller), [
+            'returns' => [[
+                'product_id'   => $product->id,
+                'quantity'     => 1,
+                'unit_price'   => 1_000_000, // prix gonflé envoyé par le formulaire
+                'condition'    => 'good',
+                'sale_id'      => $this->sale->id,
+                'sale_item_id' => $saleItem->id,
+            ]],
+        ]);
+
+        // Seul le prix réellement facturé (10 000) est déduit
+        $this->assertSame(10_000.0, (float) $this->reseller->fresh()->current_debt);
+    }
+
     public function test_store_payment_accepts_product_return_within_purchased_quantity(): void
     {
         $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 0]);

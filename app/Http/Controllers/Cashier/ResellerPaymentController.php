@@ -189,7 +189,7 @@ class ResellerPaymentController extends Controller
         $validated = $request->validate($rules);
 
         $cashAmount   = (float) ($validated['cash_amount'] ?? 0);
-        $returns      = $validated['returns'] ?? [];
+        $returns      = $this->resellerPaymentService->priceReturns($validated['returns'] ?? []);
         $returnAmount = (float) collect($returns)->sum(
             fn($r) => !empty($r['product_id']) && !empty($r['quantity']) ? (float) $r['unit_price'] * (int) $r['quantity'] : 0
         );

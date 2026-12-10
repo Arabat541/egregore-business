@@ -100,6 +100,21 @@ final class RepairServiceTest extends TestCase
         ], $overrides));
     }
 
+    // ── numérotation ─────────────────────────────────────────────────────────
+
+    public function test_repair_numbers_stay_unique_across_shops_on_same_day(): void
+    {
+        $this->actingAs($this->user);
+        $first = $this->makeRepair();
+
+        // Caissière d'une autre boutique : le scope boutique lui masque la 1re réparation
+        $otherShop = Shop::create(['name' => 'Autre', 'code' => 'AUT', 'is_active' => true]);
+        $this->actingAs(User::factory()->create(['shop_id' => $otherShop->id]));
+        $second = $this->makeRepair(['shop_id' => $otherShop->id]);
+
+        $this->assertNotSame($first->repair_number, $second->repair_number);
+    }
+
     // ── create() ─────────────────────────────────────────────────────────────
 
     public function test_create_persists_repair_with_auto_number(): void

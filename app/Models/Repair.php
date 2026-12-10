@@ -253,7 +253,10 @@ class Repair extends Model
         $date       = now()->format('Ymd');
         $likePrefix = "{$prefix}-{$date}-%";
 
-        $maxNumber = self::whereDate('created_at', today())
+        // Numéro unique toutes boutiques confondues : ignorer le scope boutique,
+        // sinon la 2e boutique du jour recalcule 0001 et viole l'index unique.
+        // Le préfixe porte déjà la date : pas de filtre sur created_at (modifiable).
+        $maxNumber = self::withoutGlobalScope('shop')
             ->where('repair_number', 'like', $likePrefix)
             ->lockForUpdate()
             ->max('repair_number');

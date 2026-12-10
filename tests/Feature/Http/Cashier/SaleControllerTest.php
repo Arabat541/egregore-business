@@ -145,6 +145,50 @@ final class SaleControllerTest extends TestCase
         $this->assertSame(0, Sale::count());
     }
 
+    public function test_update_rejects_discount_covering_total_without_cash_refund(): void
+    {
+        $product = Product::factory()->create([
+            'shop_id' => $this->shop->id, 'quantity_in_stock' => 10,
+            'normal_price' => 5_000, 'purchase_price' => 1_000,
+        ]);
+        $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 2],
+            ['paid_amount' => 10_000]
+        ));
+        $sale = Sale::firstOrFail();
+
+        $response = $this->actingAs($this->cashier)->put(route('cashier.sales.update', $sale), [
+            'items'           => [['product_id' => $product->id, 'quantity' => 2, 'unit_price' => 5_000, 'discount' => 0]],
+            'discount_amount' => 50_000,
+        ]);
+
+        $response->assertSessionHas('error');
+        $this->assertSame(10_000.0, (float) $sale->fresh()->total_amount);
+        $this->assertSame(0, \App\Models\CashTransaction::where('type', \App\Models\CashTransaction::TYPE_EXPENSE)->count());
+    }
+
+    public function test_update_reducing_quantity_refunds_overpaid_amount(): void
+    {
+        $product = Product::factory()->create([
+            'shop_id' => $this->shop->id, 'quantity_in_stock' => 10,
+            'normal_price' => 5_000, 'purchase_price' => 1_000,
+        ]);
+        $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 2],
+            ['paid_amount' => 10_000]
+        ));
+        $sale = Sale::firstOrFail();
+
+        $response = $this->actingAs($this->cashier)->put(route('cashier.sales.update', $sale), [
+            'items' => [['product_id' => $product->id, 'quantity' => 1, 'unit_price' => 5_000, 'discount' => 0]],
+        ]);
+
+        $response->assertSessionHas('success');
+        $this->assertSame(5_000.0, (float) $sale->fresh()->total_amount);
+        $this->assertSame(9, (int) $product->fresh()->quantity_in_stock);
+        $this->assertSame(5_000.0, (float) \App\Models\CashTransaction::where('type', \App\Models\CashTransaction::TYPE_EXPENSE)->sum('amount'));
+    }
+
     public function test_store_rejects_reseller_credit_beyond_limit(): void
     {
         $reseller = Reseller::create([

@@ -27,6 +27,34 @@ use Illuminate\Support\Facades\DB;
 final class ResellerPaymentService
 {
     /**
+     * Fixe le prix de chaque retour côté serveur — jamais celui du formulaire.
+     * Ligne de vente connue → prix réellement facturé (remise ligne incluse),
+     * sinon prix revendeur du produit.
+     *
+     * @param  array<array{product_id?:int,quantity?:int,unit_price?:float,sale_item_id?:int}>  $returns
+     * @return array<array{product_id?:int,quantity?:int,unit_price:float,sale_item_id?:int}>
+     */
+    public function priceReturns(array $returns): array
+    {
+        foreach ($returns as $i => $r) {
+            if (empty($r['product_id']) || empty($r['quantity'])) {
+                continue;
+            }
+
+            $saleItem = !empty($r['sale_item_id']) ? SaleItem::find($r['sale_item_id']) : null;
+
+            if ($saleItem && (int) $saleItem->product_id === (int) $r['product_id'] && $saleItem->quantity > 0) {
+                $returns[$i]['unit_price'] = round((float) $saleItem->total_price / (int) $saleItem->quantity, 2);
+            } else {
+                $product = Product::find($r['product_id']);
+                $returns[$i]['unit_price'] = (float) ($product?->reseller_price ?? $product?->normal_price ?? 0);
+            }
+        }
+
+        return $returns;
+    }
+
+    /**
      * Vérifie les retours (quantité vs achetée, valeur vs facture), qu'un montant
      * ou retour est bien fourni, que le total ne dépasse pas la dette de LA
      * boutique courante (distincte de la dette globale multi-boutiques vérifiée
@@ -117,7 +145,7 @@ final class ResellerPaymentService
         int $shopId,
     ): ResellerPayment {
         $cashAmount   = (float) ($validated['cash_amount'] ?? 0);
-        $returns      = $validated['returns'] ?? [];
+        $returns      = $this->priceReturns($validated['returns'] ?? []);
         $returnAmount = 0.0;
 
         foreach ($returns as $r) {

@@ -290,13 +290,16 @@ final class SaleService
             // Restaurer le stock des anciens articles
             foreach ($sale->items as $oldItem) {
                 if ($oldItem->product) {
+                    $stockBefore = (int) $oldItem->product->quantity_in_stock;
                     $oldItem->product->increment('quantity_in_stock', $oldItem->quantity);
                     StockMovement::create([
-                        'shop_id'        => $sale->shop_id,
-                        'product_id'     => $oldItem->product_id,
-                        'user_id'        => $user->id,
-                        'type'           => StockMovement::TYPE_SALE_CANCEL,
-                        'quantity'       => $oldItem->quantity,
+                        'shop_id'         => $sale->shop_id,
+                        'product_id'      => $oldItem->product_id,
+                        'user_id'         => $user->id,
+                        'type'            => StockMovement::TYPE_SALE_CANCEL,
+                        'quantity'        => $oldItem->quantity,
+                        'quantity_before' => $stockBefore,
+                        'quantity_after'  => $stockBefore + $oldItem->quantity,
                         'unit_cost'      => $oldItem->product->purchase_price,
                         'reason'         => 'sale_edited',
                         'reference_type' => Sale::class,
@@ -335,8 +338,26 @@ final class SaleService
                 $subtotal += $lineTotal;
             }
 
+            // Mêmes règles qu'à la création : une remise ne peut pas annuler le total
+            // (sinon total négatif → « remboursement » supérieur au montant encaissé).
+            if ($discountAmount >= $subtotal) {
+                throw new GlobalDiscountTooHighException();
+            }
+
             $newTotal   = $subtotal - $discountAmount;
             $amountPaid = (float) $sale->amount_paid;
+
+            // Un particulier a payé comptant : augmenter le total laisserait un reste
+            // dû jamais encaissé sur une vente marquée « payée ».
+            if (
+                $sale->client_type !== 'reseller'
+                && $sale->payment_status === 'paid'
+                && $newTotal > $amountPaid + 0.01
+            ) {
+                throw new ReceivedAmountBelowTotalException(
+                    'Le nouveau total dépasse le montant encaissé. Créez une nouvelle vente pour le complément.'
+                );
+            }
 
             // Trop-perçu : si le nouveau total est inférieur au montant déjà
             // encaissé, l'excédent sort de la caisse (sinon il disparaît des livres).
@@ -371,15 +392,20 @@ final class SaleService
 
             $oldAmountPaid = (float) $sale->amount_paid;
 
+            $paymentStatus = $sale->payment_status;
+            if ($newAmountDue <= 0 && $paymentStatus === 'credit') {
+                $paymentStatus = 'paid';
+            } elseif ($newAmountDue > 0 && $paymentStatus === 'paid' && $sale->client_type === 'reseller') {
+                $paymentStatus = 'credit';
+            }
+
             $sale->update([
                 'subtotal'        => $subtotal,
                 'discount_amount' => $discountAmount,
                 'total_amount'    => $newTotal,
                 'amount_paid'     => $amountPaid,
                 'amount_due'      => $newAmountDue,
-                'payment_status'  => ($newAmountDue <= 0 && $sale->payment_status === 'credit')
-                    ? 'paid'
-                    : $sale->payment_status,
+                'payment_status'  => $paymentStatus,
                 'notes'           => ($notes ?? $sale->notes) . $editNote,
             ]);
 
