@@ -312,7 +312,6 @@ Route::prefix('admin')
         Route::get('/settings', [SettingController::class, 'index'])->name('settings.index');
         Route::put('/settings', [SettingController::class, 'update'])->name('settings.update');
         Route::delete('/settings/shop/{shopId}/reset', [SettingController::class, 'resetToGlobal'])->name('settings.reset-to-global');
-        Route::post('/settings/upload-logo', [SettingController::class, 'uploadLogo'])->name('settings.upload-logo');
         Route::post('/settings/backup', [SettingController::class, 'backup'])->name('settings.backup');
         Route::post('/settings/labor-shares', [SettingController::class, 'updateLaborShares'])->name('settings.labor-shares');
         

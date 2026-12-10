@@ -196,48 +196,6 @@ class SettingController extends Controller
     }
 
     /**
-     * Upload du logo de l'entreprise
-     */
-    public function uploadLogo(Request $request)
-    {
-        $request->validate([
-            'logo' => 'required|image|mimes:jpeg,png,jpg,gif,svg|max:2048',
-            'shop_id' => 'nullable|exists:shops,id',
-        ]);
-
-        $shopId = $request->shop_id;
-        
-        if ($request->hasFile('logo')) {
-            $logoPath = $request->file('logo')->store('logos', 'public');
-            
-            // Sauvegarder dans les paramètres
-            $conditions = ['key' => 'company_logo'];
-            if ($shopId) {
-                $conditions['shop_id'] = $shopId;
-            } else {
-                $conditions['shop_id'] = null;
-            }
-            
-            Setting::updateOrCreate(
-                $conditions,
-                [
-                    'value' => $logoPath,
-                    'type' => 'string',
-                    'group' => 'general',
-                    'is_global' => $shopId ? false : true,
-                ]
-            );
-        }
-
-        $redirectUrl = route('admin.settings.index');
-        if ($shopId) {
-            $redirectUrl .= '?shop_id=' . $shopId;
-        }
-
-        return redirect($redirectUrl)->with('success', 'Logo téléchargé avec succès.');
-    }
-
-    /**
      * Créer une sauvegarde de la base de données
      */
     public function backup(Request $request)
