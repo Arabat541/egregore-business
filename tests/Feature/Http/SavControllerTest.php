@@ -183,6 +183,22 @@ final class SavControllerTest extends TestCase
         $this->assertSame(5_000.0, (float) $ticket->fresh()->refund_amount);
     }
 
+    public function test_exchanged_resolution_is_no_longer_accepted(): void
+    {
+        // « Échangé » ne sortait aucun produit du stock : chaque échange laissait une pièce fictive.
+        $ticket = SavTicket::create([
+            'shop_id' => $this->shop->id, 'ticket_number' => 'SAV-TEST-EXC', 'type' => 'exchange',
+            'issue_description' => 'Échange', 'priority' => 'medium', 'status' => 'open',
+            'created_by' => $this->cashier->id,
+        ]);
+
+        $this->actingAs($this->cashier)->put(route('sav.update-status', $ticket), [
+            'status' => 'resolved', 'resolution_type' => 'exchanged',
+        ])->assertSessionHasErrors('resolution_type');
+
+        $this->assertSame('open', $ticket->fresh()->status);
+    }
+
     public function test_assign_ticket_adds_comment(): void
     {
         $ticket = SavTicket::create([

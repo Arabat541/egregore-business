@@ -172,7 +172,8 @@ class SavController extends Controller
     {
         $validated = $request->validate([
             'status' => 'required|in:open,in_progress,waiting_customer,waiting_parts,resolved,closed,rejected',
-            'resolution_type' => 'nullable|required_if:status,resolved,closed|in:repaired,exchanged,refunded,rejected,no_action,other',
+            // Pas d'« exchanged » : il ne sortait aucun produit du stock. Un échange = retour SAV + nouvelle vente.
+            'resolution_type' => 'nullable|required_if:status,resolved,closed|in:repaired,refunded,rejected,no_action,other',
             'resolution_notes' => 'nullable|string',
         ]);
 

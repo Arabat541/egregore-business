@@ -238,12 +238,15 @@
                                 <select name="resolution_type" class="form-select">
                                     <option value="">-- Sélectionner --</option>
                                     <option value="repaired" {{ $sav->resolution_type == 'repaired' ? 'selected' : '' }}>Réparé</option>
-                                    <option value="exchanged" {{ $sav->resolution_type == 'exchanged' ? 'selected' : '' }}>Échangé</option>
                                     <option value="refunded" {{ $sav->resolution_type == 'refunded' ? 'selected' : '' }}>Remboursé</option>
                                     <option value="rejected" {{ $sav->resolution_type == 'rejected' ? 'selected' : '' }}>Rejeté</option>
                                     <option value="no_action" {{ $sav->resolution_type == 'no_action' ? 'selected' : '' }}>Aucune action</option>
                                     <option value="other" {{ $sav->resolution_type == 'other' ? 'selected' : '' }}>Autre</option>
                                 </select>
+                                <small class="text-muted">
+                                    Échange : faites le retour en stock de l'article rendu, puis une nouvelle vente
+                                    pour l'article donné — le stock et la caisse restent justes.
+                                </small>
                             </div>
                             @if($sav->refund_amount > 0)
                             <p class="small text-muted mb-3">
