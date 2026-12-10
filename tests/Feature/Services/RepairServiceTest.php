@@ -211,6 +211,36 @@ final class RepairServiceTest extends TestCase
         $this->assertSame(5_000.0, (float) $tx->amount);
     }
 
+    public function test_record_deposit_twice_is_cashed_only_once(): void
+    {
+        // Double clic : deux requêtes qui ont chacune vu la réparation « en attente de paiement ».
+        $repair = $this->makeRepair(['status' => Repair::STATUS_PENDING_PAYMENT, 'amount_paid' => 0]);
+        $stale  = Repair::findOrFail($repair->id);
+
+        $this->service->recordDeposit($repair, 5_000.0, $this->paymentMethod, $this->cashRegister);
+        try {
+            $this->service->recordDeposit($stale, 5_000.0, $this->paymentMethod, $this->cashRegister);
+            $this->fail('Le second acompte aurait dû être refusé.');
+        } catch (\App\Exceptions\Repair\RepairAlreadyPaidException) {
+        }
+
+        $this->assertSame(1, $this->cashRegister->transactions()->where('category', 'repair')->count());
+    }
+
+    public function test_record_deposit_cannot_exceed_repair_cost(): void
+    {
+        $repair = $this->makeRepair(['status' => Repair::STATUS_PENDING_PAYMENT, 'amount_paid' => 0]); // coût 20 000
+
+        try {
+            $this->service->recordDeposit($repair, 200_000.0, $this->paymentMethod, $this->cashRegister);
+            $this->fail('Un acompte supérieur au coût aurait dû être refusé.');
+        } catch (\App\Exceptions\Repair\InvalidDeliveryPaymentException) {
+        }
+
+        $this->assertSame(Repair::STATUS_PENDING_PAYMENT, $repair->fresh()->status);
+        $this->assertSame(0, $this->cashRegister->transactions()->count());
+    }
+
     // ── deliver() ────────────────────────────────────────────────────────────
 
     public function test_deliver_sets_status_delivered_and_records_payment(): void

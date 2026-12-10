@@ -250,6 +250,8 @@ class RepairController extends Controller
 
             return redirect()->route('cashier.repairs.ticket', ['repair' => $repair, 'auto' => 1]);
 
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->with('error', $this->handleException($e, 'Erreur lors du paiement'));
         }

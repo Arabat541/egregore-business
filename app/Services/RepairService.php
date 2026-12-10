@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Exceptions\InsufficientStockException;
 use App\Exceptions\Repair\InvalidDeliveryPaymentException;
+use App\Exceptions\Repair\RepairAlreadyPaidException;
 use App\Exceptions\Repair\RepairPartsLockedException;
 use App\Models\ActivityLog;
 use App\Models\CashRegister;
@@ -136,6 +137,19 @@ final class RepairService
     public function recordDeposit(Repair $repair, float $depositAmount, PaymentMethod $paymentMethod, CashRegister $cashRegister): void
     {
         DB::transaction(function () use ($repair, $depositAmount, $paymentMethod, $cashRegister): void {
+            // Verrou + revérification : un double clic n'encaisse qu'une fois.
+            Repair::withoutGlobalScopes()->whereKey($repair->id)->lockForUpdate()->first();
+            $repair->refresh();
+
+            if ($repair->status !== Repair::STATUS_PENDING_PAYMENT) {
+                throw new RepairAlreadyPaidException();
+            }
+
+            $cost = (float) ($repair->final_cost ?? $repair->estimated_cost ?? 0);
+            if ($cost > 0 && $depositAmount > $cost) {
+                throw InvalidDeliveryPaymentException::exceedsRemaining($cost);
+            }
+
             $repair->update([
                 'status'         => Repair::STATUS_PAID_PENDING_DIAGNOSIS,
                 'deposit_amount' => $depositAmount,

@@ -251,7 +251,7 @@
                     <div class="mb-3">
                         <label class="form-label">Acompte à verser <span class="text-danger">*</span></label>
                         <input type="number" class="form-control" name="deposit_amount" 
-                               value="{{ $repair->estimated_cost }}" min="0" step="100" required>
+                               value="{{ $repair->estimated_cost }}" min="0" @if(($repair->final_cost ?? $repair->estimated_cost) > 0) max="{{ $repair->final_cost ?? $repair->estimated_cost }}" @endif step="100" required>
                         <small class="text-muted">Montant minimum conseillé: {{ number_format($repair->estimated_cost * 0.5, 0, ',', ' ') }} FCFA (50%)</small>
                     </div>
                     <div class="mb-3">
