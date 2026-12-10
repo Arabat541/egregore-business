@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\Reseller\DuplicatePaymentException;
 use App\Exceptions\Reseller\EmptyPaymentException;
 use App\Exceptions\Reseller\MissingPaymentMethodException;
 use App\Exceptions\Reseller\PaymentAlreadyCancelledException;
@@ -164,6 +165,14 @@ final class ResellerPaymentService
             $reseller, $validated, $paymentMethod, $cashRegister,
             $userId, $shopId, $cashAmount, $returns, $returnAmount, $totalPayment
         ): ResellerPayment {
+            // Verrou + relecture : un double envoi attend ici que le premier soit
+            // terminé, puis voit la dette déjà réduite.
+            $reseller = $this->lockReseller($reseller, $userId, $totalPayment);
+
+            if ($totalPayment > (float) $reseller->current_debt + 0.01) {
+                throw PaymentExceedsDebtException::create($totalPayment, (float) $reseller->current_debt);
+            }
+
             $debtBefore = (float) $reseller->current_debt;
 
             $payment = ResellerPayment::create([
@@ -356,6 +365,30 @@ final class ResellerPaymentService
     /**
      * Paiement partiel d'une facture spécifique.
      */
+    /**
+     * À appeler dans la transaction : verrouille le revendeur (les paiements
+     * concurrents passent l'un après l'autre) et refuse le même paiement reçu
+     * deux fois en moins de 10 secondes (double clic).
+     *
+     * @throws DuplicatePaymentException
+     */
+    private function lockReseller(Reseller $reseller, int $userId, float $amount): Reseller
+    {
+        $locked = Reseller::lockForUpdate()->findOrFail($reseller->id);
+
+        $duplicate = ResellerPayment::where('reseller_id', $locked->id)
+            ->where('user_id', $userId)
+            ->where('amount', $amount)
+            ->where('created_at', '>=', now()->subSeconds(10))
+            ->exists();
+
+        if ($duplicate) {
+            throw new DuplicatePaymentException();
+        }
+
+        return $locked;
+    }
+
     public function processInvoicePartialPayment(
         Reseller $reseller,
         Sale $sale,
@@ -372,6 +405,13 @@ final class ResellerPaymentService
         return DB::transaction(function () use (
             $reseller, $sale, $cashAmount, $paymentMethod, $cashRegister, $userId, $shopId
         ): ResellerPayment {
+            $reseller = $this->lockReseller($reseller, $userId, $cashAmount);
+            $sale     = Sale::withoutGlobalScopes()->lockForUpdate()->findOrFail($sale->id);
+
+            if ($cashAmount > (float) $sale->amount_due + 0.01) {
+                throw PaymentExceedsInvoiceException::create($cashAmount, (float) $sale->amount_due);
+            }
+
             $debtBefore    = (float) $reseller->current_debt;
             $newAmountPaid = (float) $sale->amount_paid + $cashAmount;
             $newAmountDue  = (float) $sale->amount_due  - $cashAmount;

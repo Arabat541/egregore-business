@@ -208,4 +208,59 @@ final class ResellerPaymentServiceTest extends TestCase
 
         $this->assertSame('paid', $sale->fresh()->payment_status);
     }
+
+    // ── double envoi ─────────────────────────────────────────────────────────
+
+    private function pay(float $amount): ResellerPayment
+    {
+        return $this->service->processPayment(
+            $this->reseller, ['cash_amount' => $amount], $this->paymentMethod,
+            $this->cashRegister, $this->user->id, $this->shop->id,
+        );
+    }
+
+    public function test_double_click_records_payment_only_once(): void
+    {
+        $this->pay(50_000);
+
+        try {
+            $this->pay(50_000); // même formulaire renvoyé
+            $this->fail('Le second envoi aurait dû être refusé.');
+        } catch (\App\Exceptions\Reseller\DuplicatePaymentException) {
+            // attendu
+        }
+
+        $this->assertSame(1, ResellerPayment::count());
+        $this->assertSame(150_000.0, (float) $this->reseller->fresh()->current_debt);
+        $this->assertSame(1, \App\Models\CashTransaction::count());
+    }
+
+    public function test_double_click_on_invoice_payment_records_it_only_once(): void
+    {
+        $sale = Sale::where('reseller_id', $this->reseller->id)->firstOrFail();
+        $payInvoice = fn () => $this->service->processInvoicePartialPayment(
+            $this->reseller, $sale, 30_000, $this->paymentMethod, $this->cashRegister, $this->user->id, $this->shop->id,
+        );
+
+        $payInvoice();
+        $this->expectException(\App\Exceptions\Reseller\DuplicatePaymentException::class);
+        $payInvoice();
+    }
+
+    public function test_another_payment_of_a_different_amount_goes_through(): void
+    {
+        $this->pay(50_000);
+        $this->pay(20_000);
+
+        $this->assertSame(130_000.0, (float) $this->reseller->fresh()->current_debt);
+    }
+
+    public function test_same_amount_paid_again_later_goes_through(): void
+    {
+        $this->pay(50_000);
+        $this->travel(11)->seconds();
+        $this->pay(50_000);
+
+        $this->assertSame(100_000.0, (float) $this->reseller->fresh()->current_debt);
+    }
 }
