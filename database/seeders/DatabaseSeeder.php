@@ -193,7 +193,7 @@ class DatabaseSeeder extends Seeder
     protected function seedSampleData(Shop $shop): void
     {
         Customer::firstOrCreate(['phone' => '+225071234567'], ['first_name' => 'Kouamé', 'last_name' => 'Konan', 'shop_id' => $shop->id]);
-        Reseller::firstOrCreate(['phone' => '+225076001001'], ['company_name' => 'Phone City', 'contact_name' => 'Yao Kouassi', 'credit_limit' => 500000, 'credit_allowed' => true, 'shop_id' => $shop->id]);
+        Reseller::firstOrCreate(['phone' => '+225076001001'], ['company_name' => 'Phone City', 'contact_name' => 'Yao Kouassi', 'credit_limit' => 500000, 'credit_allowed' => true]);
         
         $cat = Category::where('slug', 'telephones')->first();
         if ($cat) {
