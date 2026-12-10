@@ -254,7 +254,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 </td>
                 <td>
                     <button type="button" class="btn btn-sm btn-outline-primary add-product" 
-                            data-id="${product.id}">
+                            data-id="${product.id}" title="Ajouter au transfert" aria-label="Ajouter au transfert">
                         <i class="bi bi-plus"></i>
                     </button>
                 </td>
@@ -334,7 +334,7 @@ document.addEventListener('DOMContentLoaded', function() {
                 <td>${item.name}</td>
                 <td class="text-center">${item.quantity}</td>
                 <td>
-                    <button type="button" class="btn btn-sm btn-outline-danger remove-item" data-id="${item.product_id}">
+                    <button type="button" class="btn btn-sm btn-outline-danger remove-item" data-id="${item.product_id}" title="Retirer du transfert" aria-label="Retirer du transfert">
                         <i class="bi bi-x"></i>
                     </button>
                 </td>

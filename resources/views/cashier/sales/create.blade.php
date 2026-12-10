@@ -471,7 +471,7 @@ function renderCart() {
             </td>
             <td class="text-end small fw-bold text-nowrap" id="lineTotal_${i}">${fmt(lineTotal)} FCFA</td>
             <td class="text-center">
-                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeFromCart(${i})">
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeFromCart(${i})" title="Retirer du panier" aria-label="Retirer du panier">
                     <i class="bi bi-x"></i>
                 </button>
             </td>

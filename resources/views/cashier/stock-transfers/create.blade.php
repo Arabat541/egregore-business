@@ -226,7 +226,7 @@ function renderProducts(filter) {
             </td>
             <td>
                 <button type="button"
-                        class="btn btn-sm ${inSel ? 'btn-success' : 'btn-outline-primary'}"
+                        class="btn btn-sm ${inSel ? 'btn-success' : 'btn-outline-primary'}" title="${inSel ? 'Retirer de la sélection' : 'Ajouter au transfert'}" aria-label="${inSel ? 'Retirer de la sélection' : 'Ajouter au transfert'}"
                         onclick="addProduct(${p.id})" ${p.quantity === 0 ? 'disabled' : ''}>
                     <i class="bi ${inSel ? 'bi-check-lg' : 'bi-plus-lg'}"></i>
                 </button>
@@ -303,7 +303,7 @@ function renderSummary() {
                        style="width:60px;">
             </td>
             <td>
-                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeProduct(${item.id})">
+                <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeProduct(${item.id})" title="Retirer du transfert" aria-label="Retirer du transfert">
                     <i class="bi bi-x"></i>
                 </button>
             </td>

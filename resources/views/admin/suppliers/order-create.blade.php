@@ -325,7 +325,7 @@ function addProductRow(productId, qty = 1) {
             ${fmt(qty * product.purchase_price)} FCFA
         </td>
         <td class="text-center" style="padding:.75rem 1rem;">
-            <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(${productId})">
+            <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(${productId})" title="Retirer de la commande" aria-label="Retirer de la commande">
                 <i class="bi bi-x"></i>
             </button>
         </td>`;

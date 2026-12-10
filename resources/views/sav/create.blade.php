@@ -662,7 +662,7 @@ document.addEventListener('DOMContentLoaded', function() {
                         Articles : ${itemsList}<br>
                         Date : ${new Date(sale.created_at).toLocaleDateString('fr-FR')}
                     </div>
-                    <button type="button" class="btn btn-sm btn-outline-danger" id="clearSaleSelection">
+                    <button type="button" class="btn btn-sm btn-outline-danger" id="clearSaleSelection" title="Annuler la sélection" aria-label="Annuler la sélection">
                         <i class="bi bi-x"></i>
                     </button>
                 </div>

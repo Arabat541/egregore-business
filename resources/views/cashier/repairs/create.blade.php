@@ -599,7 +599,7 @@ document.addEventListener('DOMContentLoaded', function() {
                     <td class="text-end">${formatNumber(part.price)}</td>
                     <td class="text-end">${formatNumber(total)}</td>
                     <td>
-                        <button type="button" class="btn btn-sm btn-outline-danger remove-part" data-index="${idx}">
+                        <button type="button" class="btn btn-sm btn-outline-danger remove-part" data-index="${idx}" title="Retirer la pièce" aria-label="Retirer la pièce">
                             <i class="bi bi-trash"></i>
                         </button>
                     </td>

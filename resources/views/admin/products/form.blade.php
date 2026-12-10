@@ -408,7 +408,7 @@
                                 <input type="text" class="form-control" name="char_values[]" value="{{ $vals[$i] ?? '' }}" placeholder="Ex: 8 Go, 128 Go, 6.5 pouces...">
                             </div>
                             <div class="col-2">
-                                <button type="button" class="btn btn-outline-danger w-100" onclick="this.closest('.char-row').remove()" title="Supprimer" aria-label="Supprimer">
+                                <button type="button" class="btn btn-outline-danger w-100" onclick="this.closest('.char-row').remove()" title="Supprimer la caractéristique" aria-label="Supprimer la caractéristique">
                                     <i class="bi bi-trash"></i>
                                 </button>
                             </div>
@@ -476,7 +476,7 @@ document.getElementById('addCharBtn').addEventListener('click', function() {
             <input type="text" class="form-control" name="char_values[]" placeholder="Ex: 8 Go, 128 Go, 6.5 pouces...">
         </div>
         <div class="col-2">
-            <button type="button" class="btn btn-outline-danger w-100" onclick="this.closest('.char-row').remove()">
+            <button type="button" class="btn btn-outline-danger w-100" onclick="this.closest('.char-row').remove()" title="Supprimer la caractéristique" aria-label="Supprimer la caractéristique">
                 <i class="bi bi-trash"></i>
             </button>
         </div>

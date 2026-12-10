@@ -338,7 +338,7 @@ function renderProducts(filter) {
             </td>
             <td>
                 <button type="button" class="btn btn-sm btn-outline-primary"
-                        onclick="addItem(${p.id})" ${disabled ? 'disabled' : ''}>
+                        onclick="addItem(${p.id})" title="Ajouter à la vente" aria-label="Ajouter à la vente" ${disabled ? 'disabled' : ''}>
                     <i class="bi bi-plus-lg"></i>
                 </button>
             </td>
