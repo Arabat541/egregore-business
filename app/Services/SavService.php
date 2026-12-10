@@ -23,7 +23,6 @@ use App\Models\SavTicket;
 use App\Models\SavTicketComment;
 use App\Models\Setting;
 use App\Models\StockMovement;
-use App\Models\User;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -35,9 +34,6 @@ final class SavService
 
     public function createTicket(array $validated, int $userId): SavTicket
     {
-        $validated['ticket_number'] = SavTicket::generateTicketNumber(
-            User::find($userId)?->shop_id
-        );
         $validated['created_by'] = $userId;
         $validated['status']     = 'open';
 
@@ -67,7 +63,13 @@ final class SavService
             }
         }
 
-        $ticket = SavTicket::create($validated);
+        // Numéro + création dans la même transaction : le verrou de
+        // generateTicketNumber() tient jusqu'à l'insertion.
+        $ticket = DB::transaction(function () use ($validated): SavTicket {
+            $validated['ticket_number'] = SavTicket::generateTicketNumber();
+
+            return SavTicket::create($validated);
+        });
 
         ActivityLog::log('create', $ticket, null, $ticket->toArray(), "Création ticket SAV: {$ticket->ticket_number}");
 

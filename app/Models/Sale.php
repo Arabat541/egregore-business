@@ -200,7 +200,9 @@ class Sale extends Model
         // Verrouillage pessimiste : on lit le MAX de la séquence du jour
         // avec FOR UPDATE pour éviter deux transactions concurrentes
         // d'obtenir le même numéro.
-        $maxNumber = self::whereDate('created_at', today())
+        // withTrashed : un numéro supprimé (soft delete) reste pris dans l'index unique.
+        $maxNumber = self::withTrashed()
+            ->whereDate('created_at', today())
             ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
             ->where('invoice_number', 'like', $likePrefix)
             ->lockForUpdate()

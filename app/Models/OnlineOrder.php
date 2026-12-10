@@ -115,14 +115,17 @@ class OnlineOrder extends Model
     {
         $prefix = 'WEB';
         $date = now()->format('Ymd');
-        $last = self::where('order_number', 'like', "{$prefix}-{$date}-%")
-            ->orderBy('id', 'desc')
-            ->first();
+        // Verrou (comme Sale::generateInvoiceNumber) : appelé dans la transaction
+        // de CheckoutService::placeOrder, deux commandes simultanées ne lisent plus
+        // le même dernier numéro. Sans scope boutique : le numéro est unique partout.
+        $maxNumber = self::withoutGlobalScope('shop')
+            ->where('order_number', 'like', "{$prefix}-{$date}-%")
+            ->lockForUpdate()
+            ->max('order_number');
 
         $sequence = 1;
-        if ($last) {
-            $parts = explode('-', $last->order_number);
-            $sequence = (int) end($parts) + 1;
+        if ($maxNumber && preg_match('/-(\d+)$/', $maxNumber, $matches)) {
+            $sequence = (int) $matches[1] + 1;
         }
 
         return sprintf('%s-%s-%04d', $prefix, $date, $sequence);

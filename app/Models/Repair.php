@@ -256,7 +256,9 @@ class Repair extends Model
         // Numéro unique toutes boutiques confondues : ignorer le scope boutique,
         // sinon la 2e boutique du jour recalcule 0001 et viole l'index unique.
         // Le préfixe porte déjà la date : pas de filtre sur created_at (modifiable).
+        // withTrashed : un numéro supprimé (soft delete) reste pris dans l'index unique.
         $maxNumber = self::withoutGlobalScope('shop')
+            ->withTrashed()
             ->where('repair_number', 'like', $likePrefix)
             ->lockForUpdate()
             ->max('repair_number');

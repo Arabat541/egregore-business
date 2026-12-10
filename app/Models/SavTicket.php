@@ -55,24 +55,27 @@ class SavTicket extends Model
     ];
 
     // Générer un numéro de ticket unique par boutique
-    public static function generateTicketNumber(?int $shopId = null): string
+    /**
+     * Numéro unique toutes boutiques confondues (l'index unique est global et le
+     * numéro ne contient pas la boutique) : ni scope boutique, ni filtre par
+     * boutique, et les tickets supprimés (soft delete) comptent.
+     */
+    public static function generateTicketNumber(): string
     {
-        $prefix = 'SAV';
-        $date   = now()->format('ymd');
+        $prefix = 'SAV' . now()->format('ymd');
 
-        $query = self::whereDate('created_at', today());
-        if ($shopId) {
-            $query->where('shop_id', $shopId);
-        }
-
-        $lastTicket = $query->orderByDesc('id')->lockForUpdate()->first();
+        $maxNumber = self::withoutGlobalScope('shop')
+            ->withTrashed()
+            ->where('ticket_number', 'like', "{$prefix}%")
+            ->lockForUpdate()
+            ->max('ticket_number');
 
         $sequence = 1;
-        if ($lastTicket && preg_match('/(\d{4})$/', $lastTicket->ticket_number, $m)) {
+        if ($maxNumber && preg_match('/(\d{4})$/', $maxNumber, $m)) {
             $sequence = ((int) $m[1]) + 1;
         }
 
-        return $prefix . $date . str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
+        return $prefix . str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
     }
 
     // Relations
