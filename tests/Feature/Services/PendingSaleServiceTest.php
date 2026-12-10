@@ -162,6 +162,23 @@ final class PendingSaleServiceTest extends TestCase
 
     // ── validate() ───────────────────────────────────────────────────────────
 
+    public function test_validate_rejects_global_discount_below_cost(): void
+    {
+        $product = Product::factory()->create([
+            'shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'purchase_price' => 3_000,
+        ]);
+        $pending = $this->makePending($product, 2, 5_000); // 10 000, coût 6 000
+
+        try {
+            $this->service->validate($pending, $this->paymentMethod, 5_000.0, null, $this->cashRegister, $this->user, 5_000.0);
+            $this->fail('Une remise sous le coût aurait dû être refusée.');
+        } catch (\App\Exceptions\Sale\SaleBelowCostException) {
+        }
+
+        $this->assertSame('pending', $pending->fresh()->status);
+        $this->assertSame(10, (int) $product->fresh()->quantity_in_stock);
+    }
+
     public function test_validate_creates_sale_and_deducts_stock(): void
     {
         $product = Product::factory()->create([

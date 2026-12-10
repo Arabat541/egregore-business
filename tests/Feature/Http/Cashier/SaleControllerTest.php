@@ -75,6 +75,57 @@ final class SaleControllerTest extends TestCase
         $this->assertSame(8, (int) $product->fresh()->quantity_in_stock);
     }
 
+    public function test_store_rejects_discount_that_sells_below_cost(): void
+    {
+        // Acheté 3 000, vendu 5 000 : au plus 2 000 de remise par pièce.
+        $product = Product::factory()->create([
+            'shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'normal_price' => 5_000, 'purchase_price' => 3_000,
+        ]);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 2, 'discount' => 1_000],
+            ['discount_amount' => 4_000, 'paid_amount' => 5_000]  // total 5 000 < coût 6 000
+        ));
+
+        $response->assertSessionHas('error');
+        $this->assertSame(0, Sale::count());
+        $this->assertSame(10, (int) $product->fresh()->quantity_in_stock);
+    }
+
+    public function test_store_accepts_discount_down_to_cost(): void
+    {
+        $product = Product::factory()->create([
+            'shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'normal_price' => 5_000, 'purchase_price' => 3_000,
+        ]);
+
+        $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 2],
+            ['discount_amount' => 4_000, 'paid_amount' => 6_000]  // total 6 000 = coût
+        ))->assertSessionHasNoErrors();
+
+        $this->assertSame(6_000.0, (float) Sale::firstOrFail()->total_amount);
+    }
+
+    public function test_update_rejects_discount_that_sells_below_cost(): void
+    {
+        $product = Product::factory()->create([
+            'shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'normal_price' => 5_000, 'purchase_price' => 3_000,
+        ]);
+        $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 2],
+            ['paid_amount' => 10_000]
+        ));
+        $sale = Sale::firstOrFail();
+
+        // Correction : remise globale de 5 000 → 5 000 < coût 6 000.
+        $this->actingAs($this->cashier)->put(route('cashier.sales.update', $sale), [
+            'items'           => [['product_id' => $product->id, 'quantity' => 2, 'unit_price' => 5_000]],
+            'discount_amount' => 5_000,
+        ])->assertSessionHas('error');
+
+        $this->assertSame(10_000.0, (float) $sale->fresh()->total_amount);
+    }
+
     public function test_store_rejects_insufficient_stock(): void
     {
         $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 1, 'normal_price' => 5_000]);

@@ -11,6 +11,7 @@ use App\Exceptions\Sale\LineDiscountExceedsAmountException;
 use App\Exceptions\Sale\PendingSaleNotEditableException;
 use App\Exceptions\Sale\PriceBelowMinimumException;
 use App\Exceptions\Sale\ReceivedAmountBelowTotalException;
+use App\Exceptions\Sale\SaleBelowCostException;
 use App\Models\ActivityLog;
 use App\Models\CashRegister;
 use App\Models\CashTransaction;
@@ -192,6 +193,12 @@ final class PendingSaleService
             // (sum(discount_amount) + sum(items.discount)) doublent les remises ligne.
             $netSubtotal = (float) $pendingSale->items->sum('total_price');
             $totalAmount = max(0.0, $netSubtotal - $globalDiscount);
+
+            SaleBelowCostException::assertCovers(
+                $totalAmount,
+                (float) $pendingSale->items->sum(fn($item): float => (float) $item->unit_price * (int) $item->quantity),
+                (float) $pendingSale->items->sum(fn($item): float => (float) $item->product->purchase_price * (int) $item->quantity),
+            );
 
             $amountPaid    = min($amountGiven, $totalAmount);
             $amountDue     = max(0.0, $totalAmount - $amountGiven);

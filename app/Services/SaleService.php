@@ -13,6 +13,7 @@ use App\Exceptions\Sale\MissingResellerPriceException;
 use App\Exceptions\Sale\PriceTamperedException;
 use App\Exceptions\Sale\ReceivedAmountBelowTotalException;
 use App\Exceptions\Sale\SaleAlreadyCancelledException;
+use App\Exceptions\Sale\SaleBelowCostException;
 use App\Exceptions\Sale\SaleCannotBeModifiedException;
 use App\Models\ActivityLog;
 use App\Models\CashRegister;
@@ -96,6 +97,14 @@ final class SaleService
 
         $total     = $subtotal - $discountAmount;
         $amountDue = $total - (float) $validated['paid_amount'];
+
+        SaleBelowCostException::assertCovers(
+            $total,
+            (float) collect($validated['items'])->sum(fn(array $i): float => (float) $i['unit_price'] * (int) $i['quantity']),
+            (float) collect($validated['items'])->sum(
+                fn(array $i): float => (float) $products->get($i['product_id'])->purchase_price * (int) $i['quantity']
+            ),
+        );
 
         if ($validated['client_type'] === 'reseller' && !empty($validated['reseller_id'])) {
             $reseller = Reseller::find($validated['reseller_id']);
@@ -320,6 +329,8 @@ final class SaleService
 
             // Créer les nouveaux articles
             $subtotal = 0.0;
+            $gross    = 0.0;
+            $cost     = 0.0;
             foreach ($items as $itemData) {
                 $product   = Product::findOrFail($itemData['product_id']);
                 $qty       = (int) $itemData['quantity'];
@@ -343,6 +354,8 @@ final class SaleService
                 StockMovement::recordExit($product, $user, $qty, $sale, "Vente #{$sale->invoice_number} (corrigée)");
 
                 $subtotal += $lineTotal;
+                $gross    += $unitPrice * $qty;
+                $cost     += (float) $product->purchase_price * $qty;
             }
 
             // Mêmes règles qu'à la création : une remise ne peut pas annuler le total
@@ -353,6 +366,8 @@ final class SaleService
 
             $newTotal   = $subtotal - $discountAmount;
             $amountPaid = (float) $sale->amount_paid;
+
+            SaleBelowCostException::assertCovers($newTotal, $gross, $cost);
 
             // Un particulier a payé comptant : augmenter le total laisserait un reste
             // dû jamais encaissé sur une vente marquée « payée ».
