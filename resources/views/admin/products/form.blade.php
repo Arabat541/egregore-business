@@ -39,6 +39,10 @@
                 <div class="col-md-3">
                     <div class="mb-3">
                         <label class="form-label">Boutique <span class="text-danger">*</span></label>
+                        @isset($product)
+                        <input type="text" class="form-control" value="{{ $product->shop?->name }} ({{ $product->shop?->code }})" disabled>
+                        <small class="text-muted">Pour déplacer du stock : transfert de stock.</small>
+                        @else
                         <select class="form-select @error('shop_id') is-invalid @enderror" name="shop_id" required>
                             <option value="">Sélectionner une boutique</option>
                             @foreach($shops as $shop)
@@ -51,6 +55,7 @@
                         @error('shop_id')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
+                        @endisset
                     </div>
                 </div>
                 <div class="col-md-3">

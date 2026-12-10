@@ -138,9 +138,10 @@ class ProductController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'sku' => 'nullable|string|unique:products,sku,' . $product->id . ',id,shop_id,' . $request->shop_id,
+            'sku' => 'nullable|string|unique:products,sku,' . $product->id . ',id,shop_id,' . $product->shop_id,
             'category_id' => 'required|exists:categories,id',
-            'shop_id' => 'required|exists:shops,id',
+            // Pas de shop_id : changer la boutique déplacerait tout le stock sans
+            // aucun mouvement. Pour déplacer des pièces : transfert de stock.
             'description' => 'nullable|string',
             'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
             'purchase_price' => 'required|numeric|min:0',

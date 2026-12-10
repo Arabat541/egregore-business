@@ -124,6 +124,31 @@ final class ProductControllerTest extends TestCase
         $this->assertSame('Nouveau nom', $product->fresh()->name);
     }
 
+    public function test_update_cannot_move_product_to_another_shop(): void
+    {
+        $other   = Shop::create(['name' => 'Autre boutique', 'code' => 'AUT', 'is_active' => true]);
+        $product = Product::factory()->create([
+            'shop_id' => $this->shop->id, 'category_id' => $this->category->id, 'quantity_in_stock' => 10,
+        ]);
+
+        $this->actingAs($this->admin)
+            ->put(route('admin.products.update', $product), $this->baseProductPayload(['shop_id' => $other->id]))
+            ->assertRedirect(route('admin.products.index'));
+
+        // Le stock reste dans sa boutique : il se déplace par un transfert, pas par une modification.
+        $this->assertSame($this->shop->id, $product->fresh()->shop_id);
+    }
+
+    public function test_edit_form_shows_shop_read_only(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'category_id' => $this->category->id]);
+
+        $this->actingAs($this->admin)->get(route('admin.products.edit', $product))
+            ->assertOk()
+            ->assertDontSee('name="shop_id"', false)
+            ->assertSee('Boutique Test (TST)');
+    }
+
     public function test_destroy_deletes_product_without_sales_or_repairs(): void
     {
         $product = Product::factory()->create(['shop_id' => $this->shop->id, 'category_id' => $this->category->id]);
