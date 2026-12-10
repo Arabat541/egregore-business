@@ -74,9 +74,13 @@ Route::prefix('mon-espace')->name('reseller-portal.')->group(function () {
 // Limitées en débit : les numéros se suivent, on freine leur énumération.
 Route::middleware('throttle:30,1')->group(function () {
     Route::prefix('track')->name('track.')->group(function () {
-        // Suivi de réparation (accessible par QR code)
+        // Suivi de réparation par numéro (saisi par le client) : statut seulement
         Route::get('/repair/{ticket}', [App\Http\Controllers\PublicTrackingController::class, 'repair'])
             ->name('repair');
+
+        // Suivi de réparation complet (QR code avec jeton secret)
+        Route::get('/reparation/{token}', [App\Http\Controllers\PublicTrackingController::class, 'repairByToken'])
+            ->name('repair-token');
 
         // Reçu de vente complet (QR code avec jeton secret)
         Route::get('/recu/{token}', [App\Http\Controllers\PublicTrackingController::class, 'receipt'])

@@ -66,8 +66,7 @@ class ThermalPrinterService
      */
     public function getRepairTrackingUrl(Repair $repair): string
     {
-        $ticketNumber = $repair->ticket_number ?? $repair->repair_number;
-        return route('repair.track', ['ticket' => $ticketNumber]);
+        return route('track.repair-token', $repair->publicToken());
     }
 
     /**

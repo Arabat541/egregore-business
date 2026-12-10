@@ -279,6 +279,10 @@ class SavController extends Controller
         // Format URL tracking : https://.../track/repair/REP-0001
         if (str_contains($search, '/track/repair/')) {
             $search = last(explode('/', rtrim($search, '/')));
+        } elseif (str_contains($search, '/track/reparation/')) {
+            // Nouveau QR code : jeton secret → numéro de réparation
+            $token  = last(explode('/', rtrim($search, '/')));
+            $search = Repair::where('public_token', $token)->value('repair_number') ?? $token;
         }
         // Format autocollant : "N°: REP-0001\nClient: ..." (avec \n littéral ou espace)
         if (preg_match('/N[°o]\s*:\s*([A-Z0-9\-]+)/i', $search, $m)) {

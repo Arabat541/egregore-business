@@ -78,9 +78,26 @@ class Repair extends Model
         'device_password' => 'encrypted',
     ];
 
+    // Le jeton du QR code ne doit pas finir dans les journaux d'activité (toArray()).
     protected $hidden = [
         'device_password',
+        'public_token',
     ];
+
+    /**
+     * Jeton secret du lien public de suivi (QR code), créé au premier besoin.
+     */
+    public function publicToken(): string
+    {
+        if (! $this->public_token) {
+            // Pas d'updated_at : imprimer un ticket ne modifie pas la réparation.
+            $this->timestamps = false;
+            $this->forceFill(['public_token' => \Illuminate\Support\Str::random(40)])->saveQuietly();
+            $this->timestamps = true;
+        }
+
+        return $this->public_token;
+    }
 
     protected static function boot()
     {

@@ -374,10 +374,12 @@
                             <span class="info-value">{{ $publicRepair['device_imei_masked'] }}</span>
                         </div>
                         @endif
+                        @if($publicRepair['customer_name'])
                         <div class="info-row">
                             <span class="info-label">Client</span>
                             <span class="info-value">{{ $publicRepair['customer_name'] }}</span>
                         </div>
+                        @endif
                     </div>
                 </div>
 

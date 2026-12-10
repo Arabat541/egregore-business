@@ -52,16 +52,33 @@ class PublicTrackingController extends Controller
     /**
      * Afficher le suivi d'une réparation (vue publique via QR code)
      */
+    /**
+     * Suivi par numéro, tel que le client le saisit : les numéros se suivent et se
+     * devinent, donc on n'affiche que l'avancement (ni nom, ni IMEI).
+     */
     public function repair(string $ticket)
     {
-        // Charger uniquement les données nécessaires au suivi public.
-        // device_password est exclu (hidden dans le modèle Repair).
-        // On ne charge pas 'technician' pour ne pas exposer les noms d'employés.
-        $repair = Repair::with(['customer:id,first_name,last_name,phone', 'parts.product:id,name'])
-            ->where('repair_number', $ticket)
-            ->firstOrFail();
+        $repair = Repair::where('repair_number', $ticket)->firstOrFail();
 
-        // Données publiques limitées (pas l'IMEI complet, pas le téléphone complet)
+        return $this->renderRepair($repair, identified: false);
+    }
+
+    /**
+     * Suivi complet via le jeton secret du QR code (ticket / étiquette).
+     */
+    public function repairByToken(string $token)
+    {
+        $repair = Repair::where('public_token', $token)->firstOrFail();
+
+        return $this->renderRepair($repair, identified: true);
+    }
+
+    private function renderRepair(Repair $repair, bool $identified)
+    {
+        // device_password est exclu (hidden). On ne charge pas 'technician' pour ne
+        // pas exposer les noms d'employés.
+        $repair->load('customer:id,first_name,last_name');
+
         $publicRepair = [
             'repair_number'     => $repair->repair_number,
             'status'            => $repair->status,
@@ -70,16 +87,13 @@ class PublicTrackingController extends Controller
             'device_type'       => $repair->device_type,
             'device_brand'      => $repair->device_brand,
             'device_model'      => $repair->device_model,
-            'device_imei_masked' => $this->maskImei($repair->device_imei),
-            'customer_name'     => $repair->customer
-                ? $repair->customer->first_name . ' ' . substr($repair->customer->last_name, 0, 1) . '.'
-                : 'Client',
-            'customer_phone_masked' => $this->maskPhone($repair->customer->phone ?? null),
+            'device_imei_masked' => $identified ? $this->maskImei($repair->device_imei) : null,
+            'customer_name'     => match (true) {
+                !$identified       => null,
+                (bool) $repair->customer => $repair->customer->first_name . ' ' . mb_substr((string) $repair->customer->last_name, 0, 1) . '.',
+                default            => 'Client',
+            },
             'estimated_completion_date' => $repair->estimated_completion_date,
-            'parts'             => $repair->parts->map(fn($p) => [
-                'name'     => $p->product->name ?? 'Pièce',
-                'quantity' => $p->quantity,
-            ]),
         ];
 
         $settings = [
