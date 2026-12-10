@@ -30,7 +30,7 @@ class StoreRepairRequest extends FormRequest
             'technician_id'             => 'required|exists:users,id',
             'labor_cost'                => 'nullable|numeric|min:0',
             'final_cost'                => 'required|numeric|min:0',
-            'amount_paid'               => 'required|numeric|min:0',
+            'amount_paid'               => 'required|numeric|min:0|lte:final_cost', // jamais plus que le coût : sinon la caisse affiche un faux manque
             'amount_given'              => 'nullable|numeric|min:0',
             'payment_method_id'         => 'required|exists:payment_methods,id',
             'estimated_completion_date' => 'required|date',
@@ -55,6 +55,7 @@ class StoreRepairRequest extends FormRequest
             'technician_id.required'             => 'Veuillez assigner un technicien.',
             'final_cost.required'                => 'Le coût total est obligatoire.',
             'amount_paid.required'               => 'Le montant avancé est obligatoire.',
+            'amount_paid.lte'                    => 'Le montant encaissé ne peut pas dépasser le coût total de la réparation.',
             'payment_method_id.required'         => 'Veuillez choisir un mode de paiement.',
             'estimated_completion_date.required' => 'La date de livraison estimée est obligatoire.',
             'estimated_completion_date.date'     => 'La date de livraison n\'est pas valide.',

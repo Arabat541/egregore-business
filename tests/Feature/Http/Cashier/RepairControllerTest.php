@@ -77,6 +77,18 @@ final class RepairControllerTest extends TestCase
         $this->assertSame(15_000.0, (float) $tx->amount);
     }
 
+    public function test_store_refuses_to_cash_more_than_the_repair_cost(): void
+    {
+        // Faute de frappe : 150 000 au lieu de 15 000 pour une réparation à 15 000.
+        $response = $this->actingAs($this->cashier)->post(route('cashier.repairs.store'), $this->basePayload([
+            'amount_paid' => 150_000, 'amount_given' => 150_000,
+        ]));
+
+        $response->assertSessionHasErrors('amount_paid');
+        $this->assertSame(0, Repair::count());
+        $this->assertSame(0, CashTransaction::count());
+    }
+
     public function test_store_without_open_register_and_payment_is_rejected(): void
     {
         $this->cashier->fresh()->cashRegisters()->delete();
