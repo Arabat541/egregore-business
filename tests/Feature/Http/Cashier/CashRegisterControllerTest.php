@@ -100,6 +100,27 @@ final class CashRegisterControllerTest extends TestCase
         $this->assertSame(-1_000.0, (float) $fresh->difference);
     }
 
+    public function test_close_expects_opening_plus_cash_plus_mobile_money(): void
+    {
+        $register = CashRegister::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id, 'date' => today(),
+            'opening_balance' => 10_000, 'status' => 'open', 'opened_at' => now(),
+        ]);
+        $register->addTransaction(CashTransaction::TYPE_INCOME, CashTransaction::CATEGORY_SALE, 5_000, 'cash');
+        $register->addTransaction(CashTransaction::TYPE_INCOME, CashTransaction::CATEGORY_SALE, 20_000, 'mobile_money');
+        $register->addTransaction(CashTransaction::TYPE_EXPENSE, CashTransaction::CATEGORY_EXPENSE, 2_000, 'mobile_money');
+
+        $this->actingAs($this->cashier)->get(route('cashier.cash-register.close-form'))
+            ->assertOk()
+            ->assertSee('33 000 FCFA', false);
+
+        $this->actingAs($this->cashier)->post(route('cashier.cash-register.close'), ['closing_balance' => 33_000]);
+
+        $fresh = $register->fresh();
+        $this->assertSame(33_000.0, (float) $fresh->expected_balance); // 10 000 + 5 000 + 20 000 − 2 000
+        $this->assertSame(0.0, (float) $fresh->difference);
+    }
+
     public function test_close_without_open_register_shows_error(): void
     {
         $response = $this->actingAs($this->cashier)->post(route('cashier.cash-register.close'), [

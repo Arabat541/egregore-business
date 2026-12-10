@@ -377,11 +377,15 @@
                                                         <strong>Attention !</strong> Cette action fermera la caisse de force.
                                                     </div>
                                                     <p><strong>Caissière :</strong> {{ $cr->user?->name }}</p>
-                                                    <p><strong>Solde calculé :</strong> {{ number_format($cr->calculated_balance, 0, ',', ' ') }} F</p>
-                                                    
+                                                    <p class="mb-1">Fond d'ouverture : {{ number_format($cr->opening_balance, 0, ',', ' ') }} F</p>
+                                                    @foreach($cr->netByPaymentMethod() as $label => $net)
+                                                        <p class="mb-1">{{ $label }} (entrées − sorties) : {{ number_format($net, 0, ',', ' ') }} F</p>
+                                                    @endforeach
+                                                    <p><strong>Total attendu en caisse :</strong> {{ number_format($cr->calculated_balance, 0, ',', ' ') }} F</p>
+
                                                     <div class="mb-3">
-                                                        <label class="form-label">Solde de fermeture *</label>
-                                                        <input type="number" name="closing_balance" class="form-control" 
+                                                        <label class="form-label">Total constaté (espèces + Mobile Money) *</label>
+                                                        <input type="number" name="closing_balance" class="form-control"
                                                                value="{{ $cr->calculated_balance }}" required min="0">
                                                     </div>
                                                     <div class="mb-3">

@@ -207,17 +207,12 @@ class CashRegisterController extends Controller
 
         $oldData = $cashRegister->toArray();
 
-        $expectedBalance = $cashRegister->calculated_balance;
-        $difference = $validated['closing_balance'] - $expectedBalance;
-
-        $cashRegister->update([
-            'closing_balance' => $validated['closing_balance'],
-            'expected_balance' => $expectedBalance,
-            'difference' => $difference,
-            'status' => 'closed',
-            'closed_at' => now(),
-            'closing_notes' => ($validated['notes'] ?? '') . ' [Fermée par admin]',
-        ]);
+        // Même calcul que la clôture caissière : l'écart se mesure sur les espèces
+        // seulement. Le solde total (mobile money, carte…) inventait un manque.
+        $cashRegister->close(
+            (float) $validated['closing_balance'],
+            trim(($validated['notes'] ?? '') . ' [Fermée par admin]')
+        );
 
         ActivityLog::log(
             'update',

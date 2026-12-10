@@ -142,12 +142,19 @@ class CashRegister extends Model
     }
 
     /**
-     * Solde théorique en espèces uniquement : c'est lui qu'on compare au comptage
-     * physique du tiroir à la clôture (le mobile money et la carte ne s'y trouvent pas).
+     * Solde net (entrées − sorties) par moyen de paiement, pour le détail de clôture.
+     *
+     * @return array<string, float>  ex. ['Espèces' => 5000.0, 'Mobile Money' => 20000.0]
      */
-    public function getCashCalculatedBalanceAttribute(): float
+    public function netByPaymentMethod(): array
     {
-        return (float) $this->opening_balance + $this->cash_income - $this->cash_expense;
+        $this->loadMissing('transactions');
+
+        return $this->transactions
+            ->groupBy(fn (CashTransaction $t) => $t->payment_method_label)
+            ->map(fn ($txs) => (float) $txs->where('type', 'income')->sum('amount')
+                - (float) $txs->where('type', 'expense')->sum('amount'))
+            ->all();
     }
 
     // Scopes
@@ -230,8 +237,10 @@ class CashRegister extends Model
 
     public function close(float $closingBalance, ?string $notes = null): void
     {
-        // Le comptage de clôture est physique : l'écart se mesure sur les espèces
-        $expectedBalance = $this->cash_calculated_balance;
+        // Règle de la boutique : en fin de journée, la caisse = fond d'ouverture
+        // + espèces + Mobile Money (+ carte), entrées moins sorties. C'est le même
+        // « solde attendu » que sur la fiche caisse, les PDF et le tableau de bord.
+        $expectedBalance = $this->calculated_balance;
         $difference = $closingBalance - $expectedBalance;
 
         $this->update([

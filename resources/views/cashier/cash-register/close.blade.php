@@ -32,30 +32,20 @@
                     <h6 class="mb-0"><i class="bi bi-calculator me-2"></i>Résumé de la journée</h6>
                 </div>
                 <div class="card-body">
-                    @php
-                        $cashRegister->loadMissing('transactions');
-                        $cashIn      = $cashRegister->cash_income;
-                        $cashOut     = $cashRegister->cash_expense;
-                        $electronic  = $cashRegister->mobile_money_income + $cashRegister->card_income;
-                        $theoretical = $cashRegister->cash_calculated_balance;
-                    @endphp
+                    @php $theoretical = $cashRegister->calculated_balance; @endphp
                     <dl class="row mb-0">
                         <dt class="col-sm-7">Fond d'ouverture</dt>
                         <dd class="col-sm-5 text-end">{{ number_format($cashRegister->opening_balance, 0, ',', ' ') }} FCFA</dd>
 
-                        <dt class="col-sm-7 text-success">Entrées espèces</dt>
-                        <dd class="col-sm-5 text-end text-success">+ {{ number_format($cashIn, 0, ',', ' ') }} FCFA</dd>
+                        @foreach($cashRegister->netByPaymentMethod() as $label => $net)
+                            <dt class="col-sm-7">{{ $label }} (entrées − sorties)</dt>
+                            <dd class="col-sm-5 text-end {{ $net < 0 ? 'text-danger' : 'text-success' }}">
+                                {{ $net < 0 ? '-' : '+' }} {{ number_format(abs($net), 0, ',', ' ') }} FCFA
+                            </dd>
+                        @endforeach
 
-                        <dt class="col-sm-7 text-danger">Sorties espèces</dt>
-                        <dd class="col-sm-5 text-end text-danger">- {{ number_format($cashOut, 0, ',', ' ') }} FCFA</dd>
-
-                        <dt class="col-sm-7 fw-bold border-top pt-2">Espèces théoriques en caisse</dt>
+                        <dt class="col-sm-7 fw-bold border-top pt-2">Total attendu en caisse</dt>
                         <dd class="col-sm-5 text-end fw-bold border-top pt-2">{{ number_format($theoretical, 0, ',', ' ') }} FCFA</dd>
-
-                        @if($electronic > 0)
-                            <dt class="col-sm-7 text-muted small pt-2">Encaissé Mobile Money / Carte (hors tiroir)</dt>
-                            <dd class="col-sm-5 text-end text-muted small pt-2">{{ number_format($electronic, 0, ',', ' ') }} FCFA</dd>
-                        @endif
                     </dl>
                 </div>
             </div>
@@ -70,11 +60,12 @@
                         @csrf
                         <div class="alert alert-info">
                             <i class="bi bi-info-circle me-2"></i>
-                            Espèces théoriques : <strong>{{ number_format($theoretical, 0, ',', ' ') }} FCFA</strong>
+                            Total attendu : <strong>{{ number_format($theoretical, 0, ',', ' ') }} FCFA</strong>
+                            <div class="small">Comptez les espèces du tiroir et ajoutez le solde Mobile Money reçu.</div>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-semibold">Espèces comptées en caisse <span class="text-danger">*</span></label>
+                            <label class="form-label fw-semibold">Total constaté (espèces + Mobile Money) <span class="text-danger">*</span></label>
                             <div class="input-group">
                                 <input type="number" class="form-control form-control-lg @error('closing_balance') is-invalid @enderror"
                                        name="closing_balance" value="{{ old('closing_balance') }}"
