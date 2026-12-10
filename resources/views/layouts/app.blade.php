@@ -32,6 +32,14 @@
             box-shadow: 2px 0 10px rgba(0,0,0,0.1);
         }
 
+        /* Sous 768 px : le menu devient un panneau coulissant (offcanvas). */
+        @@media (max-width: 767.98px) {
+            .sidebar.offcanvas-md {
+                width: 280px;
+                overflow-y: auto;
+            }
+        }
+
         .sidebar .nav-link {
             color: #94a3b8;
             padding: 12px 20px;
@@ -154,8 +162,14 @@
 <body>
     <div class="container-fluid">
         <div class="row">
-            <!-- Sidebar -->
-            <div class="col-md-2 px-0 sidebar d-print-none">
+            <!-- Sidebar : fixe à partir de 768 px, panneau coulissant en dessous -->
+            <div class="col-md-2 px-0 d-print-none">
+            <div class="offcanvas-md offcanvas-start sidebar" tabindex="-1" id="appSidebar" aria-labelledby="appSidebarLabel">
+                <div class="offcanvas-header d-md-none pb-0">
+                    <span class="text-white fw-semibold" id="appSidebarLabel">Menu</span>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas"
+                            data-bs-target="#appSidebar" aria-label="Fermer le menu"></button>
+                </div>
                 <div class="logo-text text-center">
                     <img src="{{ asset('images/logo.png') }}" alt="Logo" style="height:75px; width:auto; margin-bottom:8px; border-radius:8px; background:#fff; padding:6px;"><br>
                     EGREGORE BUSINESS
@@ -178,14 +192,21 @@
                     </div>
                 </div>
             </div>
+            </div>
 
             <!-- Main Content -->
             <div class="col-md-10 main-content px-0">
                 <!-- Top Navbar -->
                 <nav class="navbar navbar-top navbar-expand-lg px-4 py-3 d-print-none">
                     <div class="container-fluid">
-                        <span class="navbar-text">
-                            <i class="bi bi-calendar3"></i> {{ now()->locale('fr')->isoFormat('dddd D MMMM YYYY') }}
+                        {{-- Bouton menu : visible seulement sous 768 px --}}
+                        <button type="button" class="btn btn-outline-secondary d-md-none me-2"
+                                data-bs-toggle="offcanvas" data-bs-target="#appSidebar"
+                                aria-controls="appSidebar" aria-label="Ouvrir le menu">
+                            <i class="bi bi-list fs-5"></i>
+                        </button>
+                        <span class="navbar-text me-auto">
+                            <span class="d-none d-sm-inline"><i class="bi bi-calendar3"></i> {{ now()->locale('fr')->isoFormat('dddd D MMMM YYYY') }}</span>
                             @if(auth()->user()->shop)
                                 <span class="badge bg-dark ms-2">
                                     <i class="bi bi-shop"></i> {{ auth()->user()->shop->name }}
