@@ -423,6 +423,39 @@ final class SavServiceTest extends TestCase
         $this->assertSame(5_000.0, (float) $this->cashRegister->transactions()->where('category', 'sav_refund')->sum('amount'));
     }
 
+    public function test_cancelling_a_return_is_refused_when_the_item_was_sold_since(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 0]);
+        $ticket  = $this->paidSaleTicket($product, 'SAV-RESOLD');
+        $this->service->processStockReturn($ticket, [
+            'products' => [['product_id' => $product->id, 'quantity' => 2, 'condition' => 'good']],
+        ], $this->user->id);
+        Product::whereKey($product->id)->update(['quantity_in_stock' => 1]); // une pièce revendue depuis
+
+        try {
+            $this->service->cancelStockReturn($ticket->fresh(), $this->user->id);
+            $this->fail("L'annulation aurait dû être refusée : une pièce a été revendue.");
+        } catch (\App\Exceptions\InsufficientStockException) {
+        }
+
+        $this->assertSame(1, (int) $product->fresh()->quantity_in_stock); // jamais négatif
+        $this->assertTrue((bool) $ticket->fresh()->stock_returned);       // rien n'a été annulé
+    }
+
+    public function test_return_cancelled_then_redone_is_taken_back_only_once(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5]);
+        $ticket  = $this->paidSaleTicket($product, 'SAV-REDO');
+        $data    = ['products' => [['product_id' => $product->id, 'quantity' => 2, 'condition' => 'good']]];
+
+        $this->service->processStockReturn($ticket, $data, $this->user->id);   // 7
+        $this->service->cancelStockReturn($ticket->fresh(), $this->user->id);  // 5
+        $this->service->processStockReturn($ticket->fresh(), $data, $this->user->id); // 7
+        $this->service->cancelStockReturn($ticket->fresh(), $this->user->id);  // 5, pas 3
+
+        $this->assertSame(5, (int) $product->fresh()->quantity_in_stock);
+    }
+
     // ── double envoi (deux requêtes qui ont lu le même ticket) ──────────────
 
     public function test_simultaneous_stock_returns_only_apply_once(): void

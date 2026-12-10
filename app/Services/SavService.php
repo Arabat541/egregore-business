@@ -390,29 +390,39 @@ final class SavService
                 throw new NoStockReturnToCancelException();
             }
 
-            $movements = StockMovement::where('moveable_type', SavTicket::class)
+            // Ce que ce ticket a réellement remis en stock, en net : ses retours moins
+            // les annulations déjà faites (sinon un retour annulé puis refait serait
+            // retiré deux fois du stock).
+            $netReturned = StockMovement::withoutGlobalScopes()
+                ->where('moveable_type', SavTicket::class)
                 ->where('moveable_id', $ticket->id)
-                ->where('type', StockMovement::TYPE_RETURN)
-                ->get();
+                ->selectRaw('product_id, SUM(quantity) as qty')
+                ->groupBy('product_id')
+                ->pluck('qty', 'product_id');
 
-            foreach ($movements as $movement) {
-                $product = Product::find($movement->product_id);
-                $before  = $product ? $product->quantity_in_stock : 0;
+            foreach ($netReturned as $productId => $qty) {
+                $qty     = (int) $qty;
+                $product = Product::withoutGlobalScopes()->find($productId);
+                if ($qty <= 0 || !$product) {
+                    continue;
+                }
+
+                // Sortie atomique : refusée si l'article a été revendu depuis le retour,
+                // au lieu de rendre le stock négatif.
+                $product->decrementStock($qty);
 
                 StockMovement::create([
                     'shop_id'         => $ticket->shop_id,
-                    'product_id'      => $movement->product_id,
+                    'product_id'      => $product->id,
                     'user_id'         => $userId,
                     'type'            => StockMovement::TYPE_EXIT,
-                    'quantity'        => -$movement->quantity,
-                    'quantity_before' => $before,
-                    'quantity_after'  => $before - $movement->quantity,
+                    'quantity'        => -$qty,
+                    'quantity_before' => (int) $product->quantity_in_stock + $qty,
+                    'quantity_after'  => (int) $product->quantity_in_stock,
                     'moveable_type'   => SavTicket::class,
                     'moveable_id'     => $ticket->id,
                     'reason'          => "Annulation retour SAV #{$ticket->ticket_number}",
                 ]);
-
-                $product?->decrement('quantity_in_stock', $movement->quantity);
             }
 
             $refundAmount = (float) ($ticket->refund_amount ?? 0);
