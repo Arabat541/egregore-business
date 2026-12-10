@@ -71,7 +71,7 @@ class UserController extends Controller
             'phone' => $validated['phone'] ?? null,
             'password' => Hash::make($validated['password']),
             'shop_id' => $validated['shop_id'] ?? null,
-            'is_active' => $validated['is_active'] ?? true,
+            'is_active' => $request->boolean('is_active'),
         ]);
 
         $user->assignRole($validated['role']);
@@ -132,11 +132,17 @@ class UserController extends Controller
             'email' => $validated['email'],
             'phone' => $validated['phone'] ?? null,
             'shop_id' => $validated['shop_id'] ?? null,
-            'is_active' => $validated['is_active'] ?? true,
+            'is_active' => $request->boolean('is_active'),
         ]);
 
         if (!empty($validated['password'])) {
             $user->update(['password' => Hash::make($validated['password'])]);
+        }
+
+        // Compte désactivé ou mot de passe changé : les jetons de l'application
+        // mobile ne doivent plus fonctionner.
+        if (!$user->is_active || !empty($validated['password'])) {
+            $user->tokens()->delete();
         }
 
         // Mettre à jour le rôle si ce n'est pas un admin
@@ -177,6 +183,9 @@ class UserController extends Controller
         }
 
         $user->update(['is_active' => !$user->is_active]);
+        if (!$user->is_active) {
+            $user->tokens()->delete(); // plus d'accès par l'application mobile
+        }
 
         $status = $user->is_active ? 'activé' : 'désactivé';
         ActivityLog::log('update', $user, null, null, "Compte {$status}: {$user->name}");
