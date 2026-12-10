@@ -73,7 +73,7 @@ final class PendingSaleServiceTest extends TestCase
         $product = Product::factory()->create([
             'shop_id'          => $this->shop->id,
             'quantity_in_stock' => 10,
-            'wholesale_price'  => 5_000,
+            'reseller_price'  => 5_000, 'semi_wholesale_price' => 5_000, 'wholesale_price'  => 5_000,
         ]);
 
         $item = $this->service->addItem([
@@ -101,7 +101,7 @@ final class PendingSaleServiceTest extends TestCase
         $product = Product::factory()->create([
             'shop_id'           => $this->shop->id,
             'quantity_in_stock' => 20,
-            'wholesale_price'   => 5_000,
+            'reseller_price'   => 5_000, 'semi_wholesale_price' => 5_000, 'wholesale_price'   => 5_000,
         ]);
 
         $this->service->addItem([
@@ -128,7 +128,7 @@ final class PendingSaleServiceTest extends TestCase
         $product = Product::factory()->create([
             'shop_id'           => $this->shop->id,
             'quantity_in_stock' => 5,
-            'wholesale_price'   => 1_000,
+            'reseller_price'   => 1_000, 'semi_wholesale_price' => 1_000, 'wholesale_price'   => 1_000,
         ]);
 
         // First add: 4 — OK
@@ -151,8 +151,8 @@ final class PendingSaleServiceTest extends TestCase
 
     public function test_add_item_creates_separate_items_for_different_products(): void
     {
-        $p1 = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'wholesale_price' => 1_000]);
-        $p2 = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'wholesale_price' => 2_000]);
+        $p1 = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'reseller_price' => 1_000, 'semi_wholesale_price' => 1_000, 'wholesale_price' => 1_000]);
+        $p2 = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'reseller_price' => 2_000, 'semi_wholesale_price' => 2_000, 'wholesale_price' => 2_000]);
 
         $this->service->addItem(['reseller_id' => $this->reseller->id, 'product_id' => $p1->id, 'quantity' => 2, 'unit_price' => 1_000.0], $this->user);
         $this->service->addItem(['reseller_id' => $this->reseller->id, 'product_id' => $p2->id, 'quantity' => 3, 'unit_price' => 2_000.0], $this->user);
@@ -429,5 +429,41 @@ final class PendingSaleServiceTest extends TestCase
         }
 
         $this->assertSame('validated', $pending->fresh()->status);
+    }
+    public function test_reseller_grid_applies_to_the_cumulated_quantity(): void
+    {
+        // Réparateur 6 000 (1-2), demi-gros 5 000 (3-9), gros 4 000 (10+).
+        $product = Product::factory()->create([
+            'shop_id' => $this->shop->id, 'quantity_in_stock' => 50,
+            'reseller_price' => 6_000, 'semi_wholesale_price' => 5_000, 'wholesale_price' => 4_000,
+            'qty_semi_wholesale_min' => 3, 'qty_wholesale_min' => 10,
+        ]);
+
+        // 1 pièce envoyée au prix de gros : le serveur impose le prix réparateur.
+        $item = $this->service->addItem([
+            'reseller_id' => $this->reseller->id, 'product_id' => $product->id, 'quantity' => 1, 'unit_price' => 4_000.0,
+        ], $this->user);
+        $this->assertSame(6_000.0, (float) $item->unit_price);
+
+        // + 2 → 3 pièces au total : palier demi-gros pour toute la ligne.
+        $item = $this->service->addItem([
+            'reseller_id' => $this->reseller->id, 'product_id' => $product->id, 'quantity' => 2, 'unit_price' => 6_000.0,
+        ], $this->user);
+        $this->assertSame(5_000.0, (float) $item->unit_price);
+        $this->assertSame(15_000.0, (float) $item->total_price);
+
+        // Quantité passée à 10 : palier gros.
+        $item = $this->service->updateItem($item, ['quantity' => 10]);
+        $this->assertSame(4_000.0, (float) $item->unit_price);
+    }
+
+    public function test_product_without_reseller_price_is_refused(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'reseller_price' => null]);
+
+        $this->expectException(\App\Exceptions\Sale\MissingResellerPriceException::class);
+        $this->service->addItem([
+            'reseller_id' => $this->reseller->id, 'product_id' => $product->id, 'quantity' => 1, 'unit_price' => 1.0,
+        ], $this->user);
     }
 }

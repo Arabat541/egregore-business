@@ -48,7 +48,7 @@ final class PendingSaleControllerTest extends TestCase
 
     public function test_add_item_creates_pending_sale(): void
     {
-        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'wholesale_price' => 5_000]);
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'reseller_price' => 5_000, 'semi_wholesale_price' => 5_000, 'wholesale_price' => 5_000]);
 
         $response = $this->actingAs($this->cashier)->post(route('cashier.pending-sales.add-item'), [
             'reseller_id' => $this->reseller->id,
@@ -62,24 +62,24 @@ final class PendingSaleControllerTest extends TestCase
         $this->assertSame(1, PendingSaleItem::count());
     }
 
-    public function test_add_item_rejects_price_below_minimum(): void
+    public function test_add_item_ignores_the_typed_price_and_applies_the_grid(): void
     {
-        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'wholesale_price' => 5_000]);
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'reseller_price' => 5_000, 'semi_wholesale_price' => 5_000, 'wholesale_price' => 5_000]);
 
         $response = $this->actingAs($this->cashier)->post(route('cashier.pending-sales.add-item'), [
             'reseller_id' => $this->reseller->id,
             'product_id'  => $product->id,
             'quantity'    => 2,
-            'unit_price'  => 1_000, // sous le prix de gros
+            'unit_price'  => 1_000, // prix envoyé par l'écran (ou forgé) : ignoré
         ]);
 
-        $response->assertSessionHas('error');
-        $this->assertSame(0, PendingSaleItem::count());
+        $response->assertSessionHas('success');
+        $this->assertSame(5_000.0, (float) PendingSaleItem::firstOrFail()->unit_price); // prix de la grille
     }
 
     public function test_add_item_rejects_insufficient_stock(): void
     {
-        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 1, 'wholesale_price' => 5_000]);
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 1, 'reseller_price' => 5_000, 'semi_wholesale_price' => 5_000, 'wholesale_price' => 5_000]);
 
         $response = $this->actingAs($this->cashier)->post(route('cashier.pending-sales.add-item'), [
             'reseller_id' => $this->reseller->id,
@@ -94,7 +94,7 @@ final class PendingSaleControllerTest extends TestCase
 
     public function test_validate_converts_to_real_sale(): void
     {
-        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'wholesale_price' => 5_000]);
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'reseller_price' => 5_000, 'semi_wholesale_price' => 5_000, 'wholesale_price' => 5_000]);
         $this->actingAs($this->cashier)->post(route('cashier.pending-sales.add-item'), [
             'reseller_id' => $this->reseller->id,
             'product_id'  => $product->id,
@@ -158,5 +158,25 @@ final class PendingSaleControllerTest extends TestCase
         $response = $this->actingAs($this->cashier)->delete(route('cashier.pending-sales.cancel', $pendingSale));
 
         $response->assertSessionHas('error');
+    }
+    public function test_items_of_a_validated_pending_sale_cannot_be_changed(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'reseller_price' => 5_000, 'semi_wholesale_price' => 5_000, 'wholesale_price' => 5_000]);
+        $this->actingAs($this->cashier)->post(route('cashier.pending-sales.add-item'), [
+            'reseller_id' => $this->reseller->id, 'product_id' => $product->id, 'quantity' => 2, 'unit_price' => 5_000,
+        ]);
+        $pendingSale   = PendingSale::firstOrFail();
+        $paymentMethod = PaymentMethod::create(['name' => 'Espèces', 'code' => 'cash', 'type' => 'cash', 'is_active' => true]);
+        $this->actingAs($this->cashier)->post(route('cashier.pending-sales.validate', $pendingSale), [
+            'payment_method_id' => $paymentMethod->id, 'amount_given' => 10_000,
+        ])->assertSessionHas('success');
+        $item = PendingSaleItem::firstOrFail();
+
+        $this->actingAs($this->cashier)->put(route('cashier.pending-sales.update-item', $item), ['quantity' => 5])
+            ->assertSessionHas('error');
+        $this->actingAs($this->cashier)->delete(route('cashier.pending-sales.remove-item', $item))
+            ->assertSessionHas('error');
+
+        $this->assertSame(2, (int) $item->fresh()->quantity); // historique = ce qui a été vendu
     }
 }

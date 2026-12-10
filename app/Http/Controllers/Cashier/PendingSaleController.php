@@ -127,7 +127,7 @@ class PendingSaleController extends Controller
         $resellerId  = $item->pendingSale->reseller_id;
         $productName = $item->product->name;
 
-        $item->delete();
+        $this->pendingSaleService->removeItem($item);
 
         return redirect()->route('cashier.pending-sales.create', ['reseller_id' => $resellerId])
             ->with('success', "{$productName} retiré de la vente en attente");

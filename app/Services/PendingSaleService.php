@@ -9,7 +9,7 @@ use App\Exceptions\InsufficientStockException;
 use App\Exceptions\Sale\EmptyPendingSaleException;
 use App\Exceptions\Sale\LineDiscountExceedsAmountException;
 use App\Exceptions\Sale\PendingSaleNotEditableException;
-use App\Exceptions\Sale\PriceBelowMinimumException;
+use App\Exceptions\Sale\MissingResellerPriceException;
 use App\Exceptions\Sale\ReceivedAmountBelowTotalException;
 use App\Exceptions\Sale\SaleBelowCostException;
 use App\Models\ActivityLog;
@@ -28,6 +28,10 @@ use Illuminate\Support\Facades\DB;
 
 final class PendingSaleService
 {
+    public function __construct(
+        private readonly SaleService $sales,
+    ) {}
+
     /**
      * Add (or merge) an item into the reseller's pending sale for today.
      *
@@ -37,13 +41,9 @@ final class PendingSaleService
     public function addItem(array $validated, User $user): PendingSaleItem
     {
         $product = Product::findOrFail($validated['product_id']);
-
-        $this->assertValidPricing(
-            $product,
-            (float) $validated['unit_price'],
-            (int) $validated['quantity'],
-            (float) ($validated['discount'] ?? 0)
-        );
+        if (!$product->reseller_price) {
+            throw MissingResellerPriceException::forProduct($product->name);
+        }
 
         return DB::transaction(function () use ($validated, $user, $product): PendingSaleItem {
             $pendingSale = PendingSale::getOrCreateForResellerToday(
@@ -61,7 +61,8 @@ final class PendingSaleService
                     throw InsufficientStockException::forProduct($product->name, $product->quantity_in_stock);
                 }
 
-                $unitPrice = (float) $validated['unit_price'];
+                // Prix de la grille pour la quantité CUMULÉE (2 + 2 = 4 → demi-gros).
+                $unitPrice = $this->gridPrice($product, $newQuantity);
                 $lineTotal = $unitPrice * $newQuantity;
                 // La remise cumulée ne peut pas rendre la ligne négative
                 $discount  = min($lineTotal, (float) ($validated['discount'] ?? 0) + (float) $existingItem->discount);
@@ -82,31 +83,32 @@ final class PendingSaleService
                 throw InsufficientStockException::forProduct($product->name, $product->quantity_in_stock);
             }
 
+            $unitPrice = $this->gridPrice($product, (int) $validated['quantity']);
+            $lineTotal = $unitPrice * (int) $validated['quantity'];
+            $discount  = (float) ($validated['discount'] ?? 0);
+            if ($discount > $lineTotal) {
+                throw LineDiscountExceedsAmountException::forProduct($product->name, $lineTotal);
+            }
+
             return PendingSaleItem::create([
                 'pending_sale_id' => $pendingSale->id,
                 'product_id'      => $validated['product_id'],
                 'quantity'        => (int) $validated['quantity'],
-                'unit_price'      => (float) $validated['unit_price'],
-                'discount'        => (float) ($validated['discount'] ?? 0),
-                'total_price'     => ((float) $validated['unit_price'] * (int) $validated['quantity']) - (float) ($validated['discount'] ?? 0),
+                'unit_price'      => $unitPrice,
+                'discount'        => $discount,
+                'total_price'     => $lineTotal - $discount,
             ]);
         });
     }
 
     /**
-     * @throws LineDiscountExceedsAmountException|PriceBelowMinimumException
+     * Prix revendeur imposé par la grille (réparateur / demi-gros / gros selon la
+     * quantité), comme en vente directe : le prix envoyé par l'écran est ignoré.
+     * Avant, tout prix ≥ prix de gros passait, même pour une seule pièce.
      */
-    private function assertValidPricing(Product $product, float $unitPrice, int $quantity, float $discount): void
+    private function gridPrice(Product $product, int $quantity): float
     {
-        $lineTotal = $unitPrice * $quantity;
-        if ($discount > $lineTotal) {
-            throw LineDiscountExceedsAmountException::forProduct($product->name, $lineTotal);
-        }
-
-        $minimumPrice = (float) ($product->wholesale_price ?? $product->semi_wholesale_price ?? $product->normal_price);
-        if ($unitPrice < $minimumPrice) {
-            throw PriceBelowMinimumException::forProduct($product->name, $unitPrice, $minimumPrice);
-        }
+        return $this->sales->calculateCorrectPrice($product, $quantity, 'reseller');
     }
 
     /**
@@ -114,25 +116,51 @@ final class PendingSaleService
      */
     public function updateItem(PendingSaleItem $item, array $validated): PendingSaleItem
     {
+        $this->assertItemEditable($item);
         $product = $item->product;
 
         if (!$product->hasStock((int) $validated['quantity'])) {
             throw InsufficientStockException::forProduct($product->name, $product->quantity_in_stock);
         }
 
+        // La quantité change : le palier de prix aussi.
+        $unitPrice = $this->gridPrice($product, (int) $validated['quantity']);
         $discount  = (float) ($validated['discount'] ?? $item->discount);
-        $lineTotal = (float) $item->unit_price * (int) $validated['quantity'];
+        $lineTotal = $unitPrice * (int) $validated['quantity'];
         if ($discount > $lineTotal) {
             throw LineDiscountExceedsAmountException::forProduct($product->name, $lineTotal);
         }
 
         $item->update([
             'quantity'    => $validated['quantity'],
+            'unit_price'  => $unitPrice,
             'discount'    => $discount,
             'total_price' => $lineTotal - $discount,
         ]);
 
         return $item->fresh();
+    }
+
+    /**
+     * @throws PendingSaleNotEditableException
+     */
+    public function removeItem(PendingSaleItem $item): void
+    {
+        $this->assertItemEditable($item);
+        $item->delete();
+    }
+
+    /**
+     * Une vente en attente validée ou annulée est figée : ses lignes doivent rester
+     * celles de la vente réellement créée (historique fidèle).
+     *
+     * @throws PendingSaleNotEditableException
+     */
+    private function assertItemEditable(PendingSaleItem $item): void
+    {
+        if (!$item->pendingSale?->isPending()) {
+            throw new PendingSaleNotEditableException();
+        }
     }
 
     /**
