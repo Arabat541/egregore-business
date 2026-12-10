@@ -14,11 +14,6 @@ use App\Models\ActivityLog;
 use App\Models\LoginAttempt;
 use App\Models\UserSession;
 use App\Models\SecurityAlert;
-use App\Models\Customer;
-use App\Models\Reseller;
-use App\Models\Product;
-use App\Models\Sale;
-use App\Models\Repair;
 
 /**
  * Contrôleur pour la gestion de la maintenance système
@@ -97,7 +92,7 @@ class MaintenanceController extends Controller
     public function cleanup(Request $request)
     {
         $request->validate([
-            'type' => 'required|in:all,logs,sessions,soft-deleted',
+            'type' => 'required|in:all,logs,sessions',
             'dry_run' => 'nullable|boolean',
         ]);
 
@@ -226,26 +221,6 @@ class MaintenanceController extends Controller
             'label' => 'Alertes résolues',
         ];
 
-        // Soft Deleted
-        $softDeletedConfig = $config['soft_deleted'] ?? [];
-        $stats['soft_deleted'] = [
-            'customers' => Customer::onlyTrashed()
-                ->where('deleted_at', '<', Carbon::now()->subDays($softDeletedConfig['customers'] ?? 1095))
-                ->count(),
-            'resellers' => Reseller::onlyTrashed()
-                ->where('deleted_at', '<', Carbon::now()->subDays($softDeletedConfig['resellers'] ?? 1095))
-                ->count(),
-            'products' => Product::onlyTrashed()
-                ->where('deleted_at', '<', Carbon::now()->subDays($softDeletedConfig['products'] ?? 730))
-                ->count(),
-            'sales' => Sale::onlyTrashed()
-                ->where('deleted_at', '<', Carbon::now()->subDays($softDeletedConfig['sales'] ?? 3650))
-                ->count(),
-            'repairs' => Repair::onlyTrashed()
-                ->where('deleted_at', '<', Carbon::now()->subDays($softDeletedConfig['repairs'] ?? 1095))
-                ->count(),
-        ];
-
         return $stats;
     }
 
@@ -316,7 +291,7 @@ class MaintenanceController extends Controller
     /**
      * Formate la taille en bytes
      */
-    private function formatBytes(int $bytes): string
+    private function formatBytes(int|float $bytes): string // disk_*_space() renvoie un float
     {
         $units = ['o', 'Ko', 'Mo', 'Go'];
         $unitIndex = 0;

@@ -141,7 +141,6 @@
                                 <option value="all">🔄 Tout nettoyer</option>
                                 <option value="logs">📋 Logs uniquement</option>
                                 <option value="sessions">👤 Sessions uniquement</option>
-                                <option value="soft-deleted">🗑️ Données supprimées</option>
                             </select>
                         </div>
                         
@@ -225,32 +224,6 @@
                         </div>
                     </div>
 
-                    {{-- Données soft-deleted --}}
-                    <hr>
-                    <h6 class="text-muted mb-3">
-                        <i class="bi bi-trash me-2"></i>
-                        Données supprimées (soft-deleted)
-                    </h6>
-                    <div class="row g-2">
-                        @php
-                            $softLabels = [
-                                'customers' => ['Clients', 'bi-people'],
-                                'resellers' => ['Revendeurs', 'bi-shop'],
-                                'products' => ['Produits', 'bi-box'],
-                                'sales' => ['Ventes', 'bi-cart'],
-                                'repairs' => ['Réparations', 'bi-tools'],
-                            ];
-                        @endphp
-                        @foreach($cleanupStats['soft_deleted'] as $key => $count)
-                            <div class="col-6 col-md-4 col-lg-2">
-                                <div class="border rounded p-2 text-center {{ $count > 0 ? 'bg-light' : '' }}">
-                                    <i class="bi {{ $softLabels[$key][1] ?? 'bi-file' }}"></i>
-                                    <strong class="d-block">{{ $count }}</strong>
-                                    <small class="text-muted">{{ $softLabels[$key][0] ?? $key }}</small>
-                                </div>
-                            </div>
-                        @endforeach
-                    </div>
                 </div>
             </div>
 
@@ -399,14 +372,6 @@
                     </ul>
                 </div>
                 <div class="col-md-4">
-                    <h6>🗑️ Rétention données supprimées</h6>
-                    <ul class="list-unstyled small">
-                        @foreach($config['retention']['soft_deleted'] as $key => $days)
-                            <li>{{ ucfirst($key) }} : <strong>{{ $days }} jours</strong></li>
-                        @endforeach
-                    </ul>
-                </div>
-                <div class="col-md-4">
                     <h6>💾 Sauvegardes</h6>
                     <ul class="list-unstyled small">
                         <li>Conserver : <strong>{{ $config['backup']['keep_last'] }} dernières</strong></li>
@@ -437,8 +402,7 @@ function runCleanup() {
     const typeLabels = {
         'all': 'toutes les anciennes données',
         'logs': 'les anciens logs',
-        'sessions': 'les sessions expirées',
-        'soft-deleted': 'les données supprimées définitivement'
+        'sessions': 'les sessions expirées'
     };
     
     if (confirm(`⚠️ ATTENTION !\n\nVous êtes sur le point de supprimer ${typeLabels[type]}.\n\nCette action est IRRÉVERSIBLE.\n\nVoulez-vous continuer ?`)) {

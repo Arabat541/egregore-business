@@ -12,25 +12,19 @@ use App\Models\ActivityLog;
 use App\Models\LoginAttempt;
 use App\Models\UserSession;
 use App\Models\SecurityAlert;
-use App\Models\Customer;
-use App\Models\Reseller;
-use App\Models\Product;
-use App\Models\PendingSale;
-use App\Models\Sale;
-use App\Models\Repair;
-use App\Models\SavTicket;
-use App\Models\User;
 
 /**
  * Commande de nettoyage périodique des données
- * Supprime les anciennes données selon les périodes de rétention configurées
+ * Supprime les anciens journaux et sessions selon les périodes de rétention configurées.
+ * Ne supprime jamais définitivement de données métier (produits, ventes, utilisateurs…) :
+ * leurs mouvements de stock et leur historique en dépendent.
  */
 class CleanupCommand extends Command
 {
     protected $signature = 'app:cleanup 
                             {--dry-run : Affiche ce qui serait supprimé sans effectuer de suppression}
                             {--force : Force l\'exécution sans confirmation}
-                            {--type= : Type spécifique à nettoyer (logs, sessions, soft-deleted, all)}';
+                            {--type= : Type spécifique à nettoyer (logs, sessions, all)}';
 
     protected $description = 'Nettoie les anciennes données selon les périodes de rétention configurées';
 
@@ -73,10 +67,6 @@ class CleanupCommand extends Command
 
             if (in_array($type, ['all', 'sessions'])) {
                 $this->cleanUserSessions($isDryRun);
-            }
-
-            if (in_array($type, ['all', 'soft-deleted'])) {
-                $this->cleanSoftDeleted($isDryRun);
             }
 
             if (!$isDryRun) {
@@ -175,47 +165,6 @@ class CleanupCommand extends Command
         if (!$isDryRun && $count > 0) {
             UserSession::where('last_activity_at', '<', $cutoffDate)->delete();
             $this->info("   ✓ Supprimés");
-        }
-    }
-
-    /**
-     * Nettoie les données soft-deleted au-delà de leur période de rétention
-     */
-    private function cleanSoftDeleted(bool $isDryRun): void
-    {
-        $this->info('');
-        $this->info('🗑️  Nettoyage des données supprimées (soft-deleted) :');
-
-        $models = [
-            'customers' => Customer::class,
-            'resellers' => Reseller::class,
-            'products' => Product::class,
-            'pending_sales' => PendingSale::class,
-            'sales' => Sale::class,
-            'repairs' => Repair::class,
-            'sav_tickets' => SavTicket::class,
-            'users' => User::class,
-        ];
-
-        foreach ($models as $key => $modelClass) {
-            $days = config("maintenance.retention.soft_deleted.{$key}", 730);
-            $cutoffDate = Carbon::now()->subDays($days);
-
-            $count = $modelClass::onlyTrashed()
-                ->where('deleted_at', '<', $cutoffDate)
-                ->count();
-
-            $this->stats["soft_deleted_{$key}"] = $count;
-
-            $label = ucfirst(str_replace('_', ' ', $key));
-            $this->info("   {$label} > {$days} jours : {$count} enregistrements");
-
-            if (!$isDryRun && $count > 0) {
-                $modelClass::onlyTrashed()
-                    ->where('deleted_at', '<', $cutoffDate)
-                    ->forceDelete();
-                $this->info("      ✓ Supprimés définitivement");
-            }
         }
     }
 

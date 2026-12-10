@@ -19,17 +19,6 @@ return [
         'user_sessions' => env('RETENTION_USER_SESSIONS', 30),
         'security_alerts_resolved' => env('RETENTION_SECURITY_ALERTS', 365),
 
-        // Données soft-deleted
-        'soft_deleted' => [
-            'customers' => env('RETENTION_SOFT_DELETED_CUSTOMERS', 1095), // 3 ans
-            'resellers' => env('RETENTION_SOFT_DELETED_RESELLERS', 1095),
-            'products' => env('RETENTION_SOFT_DELETED_PRODUCTS', 730), // 2 ans
-            'sales' => env('RETENTION_SOFT_DELETED_SALES', 3650), // 10 ans (fiscal)
-            'repairs' => env('RETENTION_SOFT_DELETED_REPAIRS', 1095), // 3 ans
-            'sav_tickets' => env('RETENTION_SOFT_DELETED_SAV', 730), // 2 ans
-            'users' => env('RETENTION_SOFT_DELETED_USERS', 1825), // 5 ans
-        ],
-
         // Transactions (ne pas supprimer, archiver)
         'archive_transactions_after' => env('ARCHIVE_TRANSACTIONS_AFTER', 1825), // 5 ans
     ],
