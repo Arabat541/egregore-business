@@ -65,7 +65,7 @@ class SettingController extends Controller
             'invoice_prefix', 'quote_prefix', 'repair_prefix', 'default_tva_rate', 'invoice_footer',
             'repair_warranty_days', 'repair_default_diagnostic_fee', 'repair_terms', 'technician_labor_share',
             'sale_warranty_days',
-            'notify_low_stock', 'low_stock_threshold', 'notify_repair_ready', 'send_sms_notifications',
+            'notify_low_stock', 'notify_repair_ready', 'send_sms_notifications',
             'receipt_printer_name', 'receipt_width', 'auto_print_receipt', 'print_logo',
         ];
         

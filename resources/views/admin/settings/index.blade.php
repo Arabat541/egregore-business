@@ -332,12 +332,7 @@
                                                        {{ ($settings['notify_low_stock'] ?? '1') == '1' ? 'checked' : '' }}>
                                                 <label class="form-check-label fw-semibold" for="notify_low_stock">Alerte stock bas</label>
                                             </div>
-                                            <label for="low_stock_threshold" class="form-label small text-muted">Seuil d'alerte</label>
-                                            <div class="input-group input-group-sm">
-                                                <input type="number" class="form-control" id="low_stock_threshold" name="low_stock_threshold"
-                                                       value="{{ $settings['low_stock_threshold'] ?? '5' }}">
-                                                <span class="input-group-text">unités</span>
-                                            </div>
+                                            <small class="text-muted">Le seuil d'alerte se règle sur chaque fiche produit.</small>
                                         </div>
                                     </div>
                                     <div class="col-md-6">

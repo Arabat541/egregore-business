@@ -182,9 +182,6 @@ class Setting extends Model
             // ──────────────── Revendeurs ────────────────
             'default_credit_limit' => ['value' => '100000', 'type' => 'float', 'group' => 'resellers', 'is_global' => true],
 
-            // ──────────────── Stock ────────────────
-            'low_stock_threshold' => ['value' => '5', 'type' => 'integer', 'group' => 'stock', 'is_global' => true],
-
             // ──────────────── Réparations ────────────────
             // Part du technicien sur la main d'œuvre (en %). Le reste revient à l'admin/boutique.
             // Ex: 50 = 50% technicien, 50% admin. Pièces = 100% boutique.

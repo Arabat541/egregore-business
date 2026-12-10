@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Models\Product;
-use App\Models\Setting;
 use App\Models\Shop;
 use App\Services\NotificationService;
 use Illuminate\Console\Command;
@@ -22,13 +21,12 @@ class CheckLowStockCommand extends Command
 
     public function handle(NotificationService $notifications): int
     {
-        $threshold     = (int) Setting::get('low_stock_threshold', 5);
         $force         = $this->option('force');
         $totalCritical = 0;
         $totalLow      = 0;
 
         Shop::where('is_active', true)->each(function ($shop) use (
-            $notifications, $threshold, $force, &$totalCritical, &$totalLow
+            $notifications, $force, &$totalCritical, &$totalLow
         ) {
             // Produits épuisés pour cette boutique
             $critical = Product::where('shop_id', $shop->id)
@@ -36,10 +34,11 @@ class CheckLowStockCommand extends Command
                 ->where('is_active', true)
                 ->get();
 
-            // Produits en stock bas pour cette boutique
+            // Produits en stock bas : seuil propre à chaque produit (fiche produit),
+            // comme l'alerte en temps réel de ProductObserver.
             $low = Product::where('shop_id', $shop->id)
                 ->where('quantity_in_stock', '>', 0)
-                ->where('quantity_in_stock', '<=', $threshold)
+                ->lowStock()
                 ->where('is_active', true)
                 ->get();
 
