@@ -402,6 +402,8 @@ class SupplierController extends Controller
 
             return redirect()->route('admin.suppliers.orders.show', $order)->with('success', $msg);
 
+        } catch (\App\Exceptions\HasHttpStatus $e) {
+            throw $e; // message métier affiché tel quel (« déjà réceptionnée »)
         } catch (\Exception $e) {
             return back()->with('error', $this->handleException($e, 'Erreur lors de la réception'));
         }
@@ -444,29 +446,6 @@ class SupplierController extends Controller
         $order->markAsSent();
 
         return back()->with('success', 'Commande marquée comme envoyée.');
-    }
-
-    /**
-     * Marquer une commande comme reçue
-     */
-    public function markOrderReceived(Request $request, SupplierOrder $order)
-    {
-        $receivedQtys = [];
-        $prices       = [];
-
-        foreach ($order->items as $item) {
-            $receivedQtys[$item->id] = (int) $request->input("received.{$item->id}", $item->quantity_ordered);
-            $prices[$item->id]       = (float) $request->input("prices.{$item->id}", $item->unit_price);
-        }
-
-        try {
-            $this->supplierOrderService->markOrderReceived($order, $receivedQtys, $prices, Auth::id());
-
-            return back()->with('success', 'Commande marquée comme reçue, stock et prix fournisseurs mis à jour.');
-
-        } catch (\Exception $e) {
-            return back()->with('error', $this->handleException($e, 'Erreur lors de la mise à jour'));
-        }
     }
 
     /**

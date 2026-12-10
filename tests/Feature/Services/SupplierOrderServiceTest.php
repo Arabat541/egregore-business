@@ -142,6 +142,61 @@ final class SupplierOrderServiceTest extends TestCase
         $this->assertSame('received', $order->fresh()->status);
     }
 
+    /** @return array{0:SupplierOrder,1:SupplierOrderItem,2:Product} */
+    private function makeOrderWithItem(string $reference): array
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 0]);
+        $order   = SupplierOrder::create([
+            'shop_id' => $this->shop->id, 'supplier_id' => $this->supplier->id, 'user_id' => $this->user->id,
+            'reference' => $reference, 'status' => 'sent', 'order_date' => today()->toDateString(), 'total_amount' => 0,
+        ]);
+        $item = SupplierOrderItem::create([
+            'supplier_order_id' => $order->id, 'product_id' => $product->id, 'product_name' => $product->name,
+            'quantity_ordered' => 10, 'quantity_received' => 0, 'unit_price' => 3_000.0, 'total_price' => 30_000.0,
+        ]);
+
+        return [$order, $item, $product];
+    }
+
+    public function test_receiving_an_order_twice_does_not_add_stock_twice(): void
+    {
+        [$order, $item, $product] = $this->makeOrderWithItem('TEST-TWICE');
+        $lines = [['item_id' => $item->id, 'quantity_received' => 10, 'unit_price' => 3_000.0]];
+
+        $this->service->receiveOrder($order, $lines, null, $this->user->id);
+
+        try {
+            $this->service->receiveOrder($order, $lines, null, $this->user->id); // objet $order périmé (status 'sent')
+            $this->fail('La seconde réception aurait dû être refusée.');
+        } catch (\App\Exceptions\Supplier\OrderNotReceivableException) {
+            // attendu
+        }
+
+        $this->assertSame(10, (int) $product->fresh()->quantity_in_stock);
+    }
+
+    public function test_receive_order_rejects_a_line_from_another_order(): void
+    {
+        [$order]                     = $this->makeOrderWithItem('TEST-A');
+        [, $otherItem, $otherProduct] = $this->makeOrderWithItem('TEST-B');
+
+        try {
+            $this->service->receiveOrder(
+                $order, [['item_id' => $otherItem->id, 'quantity_received' => 10, 'unit_price' => 3_000.0]], null, $this->user->id
+            );
+            $this->fail('Une ligne d\'une autre commande aurait dû être refusée.');
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException) {
+            // attendu
+        }
+
+        $this->assertSame(0, (int) $otherProduct->fresh()->quantity_in_stock);
+    }
+
+    public function test_mark_received_shortcut_no_longer_exists(): void
+    {
+        $this->assertFalse(\Illuminate\Support\Facades\Route::has('admin.suppliers.orders.mark-received'));
+    }
+
     public function test_receive_order_returns_true_when_quantity_differs(): void
     {
         $product = Product::factory()->create([

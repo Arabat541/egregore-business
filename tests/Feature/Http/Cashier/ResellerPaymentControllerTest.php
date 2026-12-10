@@ -179,4 +179,78 @@ final class ResellerPaymentControllerTest extends TestCase
         $response->assertSessionHas('success');
         $this->assertSame(0.0, (float) $this->reseller->fresh()->current_debt);
     }
+
+    // ── annulation ───────────────────────────────────────────────────────────
+
+    private function payCash(int $amount): \App\Models\ResellerPayment
+    {
+        $this->actingAs($this->cashier)->post(route('cashier.reseller-payments.store', $this->reseller), [
+            'cash_amount' => $amount, 'payment_method_id' => $this->paymentMethod->id,
+        ]);
+
+        return \App\Models\ResellerPayment::latest('id')->firstOrFail();
+    }
+
+    private function cancelAs(User $user, Reseller $reseller, \App\Models\ResellerPayment $payment)
+    {
+        return $this->actingAs($user)->post(
+            route('cashier.reseller-payments.cancel', [$reseller, $payment]),
+            ['cancellation_reason' => 'Erreur de saisie']
+        );
+    }
+
+    public function test_cashier_of_another_shop_cannot_cancel_the_payment(): void
+    {
+        $payment   = $this->payCash(10_000);
+        $otherShop = Shop::create(['name' => 'Autre', 'code' => 'AUT', 'is_active' => true]);
+        $other     = User::factory()->create(['shop_id' => $otherShop->id, 'is_active' => true]);
+        $other->assignRole('caissiere');
+
+        $this->cancelAs($other, $this->reseller, $payment)->assertForbidden();
+
+        $this->assertFalse($payment->fresh()->is_cancelled);
+        $this->assertSame(10_000.0, (float) $this->reseller->fresh()->current_debt);
+    }
+
+    public function test_payment_cannot_be_reached_through_another_reseller(): void
+    {
+        $payment = $this->payCash(10_000);
+        $intruder = Reseller::create([
+            'company_name' => 'Autre', 'contact_name' => 'X', 'phone' => '0711111111',
+            'credit_limit' => 0, 'credit_allowed' => false,
+        ]);
+
+        $this->cancelAs($this->cashier, $intruder, $payment)->assertNotFound();
+        $this->assertFalse($payment->fresh()->is_cancelled);
+    }
+
+    public function test_cancelling_after_closing_takes_cash_from_current_register_not_the_closed_one(): void
+    {
+        $payment = $this->payCash(10_000);
+        $closed  = CashRegister::where('user_id', $this->cashier->id)->firstOrFail();
+        $closed->update(['status' => 'closed', 'closed_at' => now()]);
+        $closedBalance = $closed->fresh()->calculated_balance;
+
+        $current = CashRegister::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id, 'date' => today()->addDay(),
+            'opening_balance' => 0, 'status' => 'open', 'opened_at' => now(),
+        ]);
+
+        $this->cancelAs($this->cashier, $this->reseller, $payment)->assertSessionHas('success');
+
+        $this->assertTrue($payment->fresh()->is_cancelled);
+        $this->assertSame($closedBalance, $closed->fresh()->calculated_balance);   // caisse clôturée intacte
+        $this->assertSame(-10_000.0, $current->fresh()->calculated_balance);         // la sortie est ici
+    }
+
+    public function test_cancelling_after_closing_without_open_register_is_refused(): void
+    {
+        $payment = $this->payCash(10_000);
+        CashRegister::where('user_id', $this->cashier->id)->update(['status' => 'closed', 'closed_at' => now()]);
+
+        $this->cancelAs($this->cashier, $this->reseller, $payment)->assertSessionHas('error');
+
+        $this->assertFalse($payment->fresh()->is_cancelled);
+        $this->assertSame(10_000.0, (float) $this->reseller->fresh()->current_debt);
+    }
 }

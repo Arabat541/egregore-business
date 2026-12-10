@@ -128,11 +128,4 @@ class SupplierOrder extends Model
         $this->update(['status' => self::STATUS_SENT]);
     }
 
-    public function markAsReceived(): void
-    {
-        $this->update([
-            'status' => self::STATUS_RECEIVED,
-            'received_date' => now(),
-        ]);
-    }
 }

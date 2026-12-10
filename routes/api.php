@@ -21,7 +21,9 @@ use Illuminate\Support\Facades\Route;
 */
 
 // ── Authentification (publique) ──────────────────────────────────────────
-Route::post('/login', [AuthController::class, 'login'])->name('api.login');
+Route::post('/login', [AuthController::class, 'login'])
+    ->middleware('throttle:5,1')
+    ->name('api.login');
 
 // ── Routes protégées ─────────────────────────────────────────────────────
 Route::middleware('auth:sanctum')->group(function () {

@@ -281,6 +281,8 @@ class ResellerPaymentController extends Controller
      */
     public function paymentReceipt(Reseller $reseller, ResellerPayment $payment)
     {
+        $this->authorizePayment($reseller, $payment);
+
         $payment->load(['user', 'sale.items.product', 'productReturns.product', 'cancelledBy']);
 
         $shop = Shop::find(auth()->user()->shop_id);
@@ -298,6 +300,8 @@ class ResellerPaymentController extends Controller
      */
     public function cancelForm(Reseller $reseller, ResellerPayment $payment)
     {
+        $this->authorizePayment($reseller, $payment);
+
         if ($payment->is_cancelled) {
             return redirect()->route('cashier.reseller-payments.show', $reseller)
                 ->with('error', 'Ce paiement est déjà annulé.');
@@ -313,6 +317,8 @@ class ResellerPaymentController extends Controller
      */
     public function cancel(Request $request, Reseller $reseller, ResellerPayment $payment)
     {
+        $this->authorizePayment($reseller, $payment);
+
         $request->validate([
             'cancellation_reason' => 'required|string|min:5|max:500',
         ]);
@@ -357,5 +363,20 @@ class ResellerPaymentController extends Controller
         $resellers = Reseller::orderBy('company_name')->get();
 
         return view('cashier.reseller-payments.history', compact('payments', 'resellers'));
+    }
+
+    /**
+     * ResellerPayment n'a pas de scope boutique : sans ce contrôle, n'importe quel
+     * paiement (autre revendeur, autre boutique) s'ouvrait en changeant l'id.
+     */
+    private function authorizePayment(Reseller $reseller, ResellerPayment $payment): void
+    {
+        if ((int) $payment->reseller_id !== (int) $reseller->id) {
+            abort(404);
+        }
+
+        if ($payment->shop_id !== null && (int) $payment->shop_id !== (int) auth()->user()->shop_id) {
+            abort(403, 'Ce paiement appartient à une autre boutique.');
+        }
     }
 }

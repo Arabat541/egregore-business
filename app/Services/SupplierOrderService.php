@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\Supplier\OrderNotReceivableException;
 use App\Exceptions\Supplier\ProductNotInShopException;
 use App\Models\Product;
 use App\Models\StockMovement;
@@ -78,11 +79,18 @@ final class SupplierOrderService
         int $userId,
     ): bool {
         return DB::transaction(function () use ($order, $items, $receptionNotes, $userId): bool {
+            // Verrou + relecture : un double envoi attend le premier, puis voit « received ».
+            $order = SupplierOrder::withoutGlobalScopes()->lockForUpdate()->findOrFail($order->id);
+            if (in_array($order->status, [SupplierOrder::STATUS_RECEIVED, SupplierOrder::STATUS_CANCELLED], true)) {
+                throw new OrderNotReceivableException();
+            }
+
             $totalAmount    = 0.0;
             $hasDiscrepancy = false;
 
             foreach ($items as $itemData) {
-                $item        = SupplierOrderItem::findOrFail($itemData['item_id']);
+                // Uniquement les lignes de CETTE commande
+                $item        = $order->items()->findOrFail($itemData['item_id']);
                 $receivedQty = (int) $itemData['quantity_received'];
                 $unitPrice   = (float) $itemData['unit_price'];
 
@@ -135,36 +143,6 @@ final class SupplierOrderService
             ]);
 
             return $hasDiscrepancy;
-        });
-    }
-
-    /**
-     * Bulk-mark an order as received with per-item qty/price overrides (no CMP, no stock movements).
-     *
-     * @param  array<int,int>   $receivedQtys  Map of item_id → quantity_received
-     * @param  array<int,float> $prices         Map of item_id → unit_price
-     */
-    public function markOrderReceived(SupplierOrder $order, array $receivedQtys, array $prices, int $userId): void
-    {
-        DB::transaction(function () use ($order, $receivedQtys, $prices, $userId): void {
-            foreach ($order->items as $item) {
-                $receivedQty = $receivedQtys[$item->id] ?? $item->quantity_ordered;
-                $unitPrice   = $prices[$item->id] ?? $item->unit_price;
-
-                $item->update([
-                    'quantity_received' => $receivedQty,
-                    'unit_price'        => $unitPrice,
-                    'total_price'       => $receivedQty * $unitPrice,
-                ]);
-
-                if ($item->product) {
-                    $item->product->increment('quantity_in_stock', $receivedQty);
-                    $this->recordSupplierPrice($order->supplier_id, $item->product_id, (float) $unitPrice, $order->id, $userId);
-                }
-            }
-
-            $order->calculateTotal();
-            $order->markAsReceived();
         });
     }
 

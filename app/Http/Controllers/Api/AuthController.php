@@ -20,24 +20,51 @@ use Illuminate\Validation\ValidationException;
  */
 class AuthController extends Controller
 {
+    public function __construct(
+        private readonly \App\Services\SecurityService $securityService,
+    ) {}
+
     public function login(Request $request): JsonResponse
     {
         $request->validate([
             'email'       => 'required|email',
             'password'    => 'required|string',
             'device_name' => 'nullable|string|max:100',
+            'code'        => 'nullable|string|size:6', // code 2FA, requis si activé
         ]);
+
+        // Même protection anti-force-brute que la connexion web (IP + email + verrou).
+        $canAttempt = $this->securityService->canAttemptLogin($request->email);
+        if (!$canAttempt['allowed']) {
+            return response()->json(['message' => $canAttempt['message']], 429);
+        }
 
         $user = User::where('email', $request->email)->first();
 
         if (!$user || !Hash::check($request->password, $user->password)) {
+            $this->securityService->recordFailedLogin($request->email, 'invalid_password');
             throw ValidationException::withMessages([
                 'email' => ['Email ou mot de passe incorrect.'],
             ]);
         }
 
         if (!$user->is_active) {
+            $this->securityService->recordFailedLogin($request->email, 'account_disabled');
             return response()->json(['message' => 'Compte désactivé.'], 403);
+        }
+
+        // 2FA activée : le mot de passe seul ne suffit pas, comme sur le web.
+        if ($user->two_factor_enabled && $user->two_factor_secret) {
+            if (!$request->filled('code')) {
+                return response()->json([
+                    'message'             => 'Code de double authentification requis.',
+                    'two_factor_required' => true,
+                ], 401);
+            }
+            if (!$user->verifyTwoFactorCode($request->code)) {
+                $this->securityService->recordFailedLogin($request->email, 'invalid_2fa_code');
+                throw ValidationException::withMessages(['code' => ['Code de double authentification incorrect.']]);
+            }
         }
 
         // Révoquer les anciens tokens du même device si fourni

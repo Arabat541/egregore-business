@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\CashRegisterClosedException;
 use App\Exceptions\Reseller\DuplicatePaymentException;
 use App\Exceptions\Reseller\EmptyPaymentException;
 use App\Exceptions\Reseller\MissingPaymentMethodException;
@@ -254,6 +255,12 @@ final class ResellerPaymentService
         }
 
         DB::transaction(function () use ($payment, $reason, $cancelledBy): void {
+            // Verrou + relecture : une double annulation ne rembourse qu'une fois.
+            $payment = ResellerPayment::lockForUpdate()->findOrFail($payment->id);
+            if ($payment->is_cancelled) {
+                throw new PaymentAlreadyCancelledException();
+            }
+
             $reseller = $payment->reseller;
             $payment->load('productReturns.product');
 
@@ -345,8 +352,19 @@ final class ResellerPaymentService
                 ->where('transactionable_id', $payment->id)
                 ->first();
             if ($cashTx && (float) $payment->cash_amount > 0) {
-                // Créer une transaction corrective (sortie) dans le même registre
-                $cashTx->cashRegister->addTransaction(
+                // Caisse d'origine encore ouverte : l'argent y est, on corrige là.
+                // Sinon (clôturée) : l'argent sort maintenant, de la caisse ouverte
+                // de la personne qui annule — une caisse clôturée ne bouge plus.
+                $register = $cashTx->cashRegister?->status === 'open'
+                    ? $cashTx->cashRegister
+                    : CashRegister::getOpenRegisterForUser($cancelledBy);
+                if (!$register) {
+                    throw new CashRegisterClosedException(
+                        'Ouvrez votre caisse : le montant encaissé doit en sortir pour annuler ce paiement.'
+                    );
+                }
+
+                $register->addTransaction(
                     CashTransaction::TYPE_EXPENSE,
                     CashTransaction::CATEGORY_ADJUSTMENT,
                     (float) $payment->cash_amount,

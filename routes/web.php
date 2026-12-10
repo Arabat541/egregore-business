@@ -300,9 +300,7 @@ Route::prefix('admin')
         Route::post('/supplier-orders', [\App\Http\Controllers\Admin\SupplierController::class, 'storeOrder'])->name('suppliers.orders.store');
         Route::get('/supplier-orders/{order}', [\App\Http\Controllers\Admin\SupplierController::class, 'showOrder'])->name('suppliers.orders.show');
         Route::post('/supplier-orders/{order}/mark-sent', [\App\Http\Controllers\Admin\SupplierController::class, 'markOrderSent'])->name('suppliers.orders.mark-sent');
-        Route::post('/supplier-orders/{order}/receive', [\App\Http\Controllers\Admin\SupplierController::class, 'receiveOrder'])->name('suppliers.orders.receive');
-        Route::post('/supplier-orders/{order}/mark-received', [\App\Http\Controllers\Admin\SupplierController::class, 'markOrderReceived'])->name('suppliers.orders.mark-received');
-        Route::delete('/supplier-orders/{order}', [\App\Http\Controllers\Admin\SupplierController::class, 'destroyOrder'])->name('suppliers.orders.destroy');
+        Route::post('/supplier-orders/{order}/receive', [\App\Http\Controllers\Admin\SupplierController::class, 'receiveOrder'])->name('suppliers.orders.receive');        Route::delete('/supplier-orders/{order}', [\App\Http\Controllers\Admin\SupplierController::class, 'destroyOrder'])->name('suppliers.orders.destroy');
         Route::get('/supplier-orders/{order}/pdf', [\App\Http\Controllers\Admin\SupplierController::class, 'orderPdf'])->name('suppliers.orders.pdf');
         Route::post('/supplier-orders/quick-product', [\App\Http\Controllers\Admin\SupplierController::class, 'quickStoreProduct'])->name('suppliers.orders.quick-product');
 
