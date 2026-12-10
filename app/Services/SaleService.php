@@ -141,6 +141,17 @@ final class SaleService
             $products, $subtotal, $discountAmount, $total,
             $amountPaid, $amountDue, $actualPaid, $paymentStatus
         ): Sale {
+            // Verrou + revérification du crédit : deux ventes à crédit simultanées
+            // ont chacune passé validateSaleRequest() ; la seconde attend ici la
+            // première et voit sa dette, donc le plafond ne peut pas être dépassé.
+            $reseller = null;
+            if ($validated['client_type'] === 'reseller' && !empty($validated['reseller_id'])) {
+                $reseller = Reseller::whereKey($validated['reseller_id'])->lockForUpdate()->first();
+                if ($reseller && $amountDue > 0 && !$reseller->canPurchaseOnCredit($amountDue)) {
+                    throw InsufficientCreditException::forReseller($amountDue, (float) $reseller->available_credit);
+                }
+            }
+
             $sale = Sale::create([
                 'shop_id'         => $user->shop_id,
                 'user_id'         => $user->id,
@@ -181,14 +192,11 @@ final class SaleService
                 );
             }
 
-            if ($validated['client_type'] === 'reseller' && !empty($validated['reseller_id'])) {
-                $reseller = Reseller::find($validated['reseller_id']);
-                if ($reseller) {
-                    if ($amountDue > 0) {
-                        $reseller->addDebt($amountDue);
-                    }
-                    $reseller->addPurchase($total);
+            if ($reseller) {
+                if ($amountDue > 0) {
+                    $reseller->addDebt($amountDue);
                 }
+                $reseller->addPurchase($total);
             }
 
             if ($actualPaid > 0) {

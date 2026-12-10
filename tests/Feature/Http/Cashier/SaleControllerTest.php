@@ -190,6 +190,39 @@ final class SaleControllerTest extends TestCase
         $this->assertSame(5_000.0, (float) $sale->fresh()->total_amount);
     }
 
+    public function test_simultaneous_credit_sales_cannot_exceed_credit_limit(): void
+    {
+        $reseller = Reseller::create([
+            'company_name' => 'ACME', 'contact_name' => 'Jean', 'phone' => '0700000000',
+            'credit_limit' => 15_000, 'current_debt' => 0, 'credit_allowed' => true,
+        ]);
+        $product = Product::factory()->create([
+            'shop_id' => $this->shop->id, 'quantity_in_stock' => 20, 'purchase_price' => 500,
+            'reseller_price' => 10_000, 'semi_wholesale_price' => 10_000, 'wholesale_price' => 10_000,
+        ]);
+
+        // Une autre caisse vend 10 000 à crédit au même revendeur juste après notre
+        // contrôle de crédit et juste avant notre écriture.
+        $injected = false;
+        \Illuminate\Support\Facades\Event::listen(
+            \Illuminate\Database\Events\TransactionBeginning::class,
+            function () use (&$injected, $reseller): void {
+                if (!$injected) {
+                    $injected = true;
+                    Reseller::whereKey($reseller->id)->increment('current_debt', 10_000);
+                }
+            }
+        );
+
+        $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 10_000, 'quantity' => 1],
+            ['client_type' => 'reseller', 'reseller_id' => $reseller->id, 'paid_amount' => 0]
+        ))->assertSessionHas('error'); // 10 000 + 10 000 > plafond 15 000
+
+        $this->assertSame(0, Sale::count());
+        $this->assertSame(20, (int) $product->fresh()->quantity_in_stock);
+    }
+
     public function test_store_rejects_insufficient_stock(): void
     {
         $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 1, 'normal_price' => 5_000]);

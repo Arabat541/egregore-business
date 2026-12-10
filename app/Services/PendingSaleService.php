@@ -19,6 +19,7 @@ use App\Models\PaymentMethod;
 use App\Models\PendingSale;
 use App\Models\PendingSaleItem;
 use App\Models\Product;
+use App\Models\Reseller;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\StockMovement;
@@ -180,7 +181,11 @@ final class PendingSaleService
             $pendingSale->refresh();
             $this->assertCanValidate($pendingSale);
 
-            $reseller = $pendingSale->reseller;
+            // Verrou sur le revendeur : le contrôle de crédit plus bas voit la dette
+            // des ventes validées au même moment.
+            $reseller = $pendingSale->reseller_id
+                ? Reseller::whereKey($pendingSale->reseller_id)->lockForUpdate()->first()
+                : null;
 
             foreach ($pendingSale->items as $item) {
                 if (!$item->product->hasStock($item->quantity)) {
