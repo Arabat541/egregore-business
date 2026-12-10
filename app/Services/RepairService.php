@@ -34,11 +34,15 @@ final class RepairService
         $paymentMethod = PaymentMethod::findOrFail($validated['payment_method_id']);
 
         return DB::transaction(function () use ($validated, $user, $cashRegister, $paymentMethod): Repair {
+            // Prix d'une pièce du stock = son prix normal, fixé par le serveur : un
+            // prix bas saisi à la main gonflait la main d'œuvre (coût final − pièces),
+            // donc la commission du technicien.
+            $partProducts = Product::whereIn('id', array_column($validated['parts'] ?? [], 'product_id'))->get()->keyBy('id');
             $partsCost = 0.0;
-            if (!empty($validated['parts'])) {
-                foreach ($validated['parts'] as $partData) {
-                    $partsCost += (float) $partData['unit_price'] * (int) $partData['quantity'];
-                }
+            foreach ($validated['parts'] ?? [] as $i => $partData) {
+                $product = $partProducts->get($partData['product_id']) ?? Product::findOrFail($partData['product_id']);
+                $validated['parts'][$i]['unit_price'] = (float) $product->normal_price;
+                $partsCost += (float) $product->normal_price * (int) $partData['quantity'];
             }
 
             $laborCost = (float) ($validated['labor_cost'] ?? 0);
@@ -338,6 +342,12 @@ final class RepairService
 
     public function addPart(Repair $repair, array $validated, int $userId): RepairPart
     {
+        // Pièce du stock : prix normal du produit (même règle qu'à la création).
+        // Le prix saisi ne vaut que pour une pièce hors stock (description libre).
+        if (!empty($validated['product_id'])) {
+            $validated['unit_price'] = (float) Product::findOrFail($validated['product_id'])->normal_price;
+        }
+
         return DB::transaction(function () use ($repair, $validated, $userId): RepairPart {
             $partData = [
                 'repair_id'  => $repair->id,

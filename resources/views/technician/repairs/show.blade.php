@@ -349,8 +349,11 @@
 <script>
 document.getElementById('productSelect').addEventListener('change', function() {
     const option = this.options[this.selectedIndex];
+    const price  = document.getElementById('partPrice');
+    // Pièce du stock : prix fixé (le serveur impose le prix normal du produit).
+    price.readOnly = !!option.value;
     if (option.value) {
-        document.getElementById('partPrice').value = option.dataset.price;
+        price.value = option.dataset.price;
         document.getElementById('partDescription').value = '';
     }
 });

@@ -157,6 +157,45 @@ final class RepairServiceTest extends TestCase
         ]);
     }
 
+    public function test_create_prices_stock_parts_at_their_normal_price(): void
+    {
+        // Réparation à 30 000 avec une pièce à 15 000 saisie à 0 : la main d'œuvre
+        // (base de la commission du technicien) ne doit pas passer à 30 000.
+        $part = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5, 'normal_price' => 15_000]);
+
+        $repair = $this->service->create(
+            $this->validatedBase([
+                'final_cost' => 30_000, 'labor_cost' => 30_000,
+                'parts'      => [['product_id' => $part->id, 'quantity' => 1, 'unit_price' => 0]],
+            ]),
+            $this->user,
+            $this->cashRegister,
+        );
+
+        $this->assertSame(15_000.0, (float) $repair->parts_cost);
+        $this->assertSame(15_000.0, (float) $repair->labor_cost);
+        $this->assertSame(15_000.0, (float) $repair->parts()->firstOrFail()->unit_cost);
+    }
+
+    public function test_add_part_from_stock_uses_its_normal_price(): void
+    {
+        $part   = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5, 'normal_price' => 15_000]);
+        $repair = $this->makeRepair(['parts_cost' => 0]);
+
+        $this->service->addPart($repair, ['product_id' => $part->id, 'quantity' => 1, 'unit_price' => 1], $this->user->id);
+
+        $this->assertSame(15_000.0, (float) $repair->fresh()->parts_cost);
+    }
+
+    public function test_add_part_out_of_stock_keeps_the_typed_price(): void
+    {
+        $repair = $this->makeRepair(['parts_cost' => 0]);
+
+        $this->service->addPart($repair, ['description' => 'Nappe commandée', 'quantity' => 1, 'unit_price' => 4_000], $this->user->id);
+
+        $this->assertSame(4_000.0, (float) $repair->fresh()->parts_cost);
+    }
+
     public function test_create_throws_when_part_stock_insufficient(): void
     {
         $part = Product::factory()->create([
