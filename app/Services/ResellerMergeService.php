@@ -34,6 +34,11 @@ final class ResellerMergeService
         }
 
         return DB::transaction(function () use ($primaryId, $duplicateIds): Reseller {
+            // Verrou sur tous les revendeurs fusionnés (ordre d'id : pas d'interblocage).
+            // Une vente à crédit sur un doublon attend la fin de la fusion : sa dette
+            // ne peut pas atterrir sur un doublon déjà additionné puis supprimé.
+            Reseller::whereIn('id', [$primaryId, ...$duplicateIds])->orderBy('id')->lockForUpdate()->get();
+
             $primary = Reseller::findOrFail($primaryId);
 
             // Agréger les montants cumulatifs des doublons
