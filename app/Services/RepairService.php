@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Exceptions\InsufficientStockException;
+use App\Exceptions\Repair\InvalidDeliveryPaymentException;
 use App\Models\ActivityLog;
 use App\Models\CashRegister;
 use App\Models\CashTransaction;
@@ -184,6 +185,25 @@ final class RepairService
     public function deliver(Repair $repair, float $paidAmount, ?PaymentMethod $paymentMethod, ?CashRegister $cashRegister): void
     {
         DB::transaction(function () use ($repair, $paidAmount, $paymentMethod, $cashRegister): void {
+            // Verrou + relecture : le reste à payer est calculé sur l'état réel, et un
+            // double clic ne livre / n'encaisse pas deux fois.
+            Repair::withoutGlobalScopes()->whereKey($repair->id)->lockForUpdate()->first();
+            $repair->refresh();
+            if (!$repair->canBeDelivered()) {
+                throw new InvalidDeliveryPaymentException('Cette réparation ne peut pas être livrée.');
+            }
+
+            // Réparée : le client solde tout. Non réparable : il peut ne rien payer
+            // (ou une partie, ex. le diagnostic), mais jamais plus que le reste.
+            $remaining = round($repair->remaining_amount, 2);
+            if ($paidAmount < 0 || round($paidAmount, 2) > $remaining) {
+                throw InvalidDeliveryPaymentException::exceedsRemaining($remaining);
+            }
+            if ($repair->status !== Repair::STATUS_UNREPAIRABLE && round($paidAmount, 2) !== $remaining) {
+                throw InvalidDeliveryPaymentException::mustPayRemaining($remaining);
+            }
+            $fullySettled = round($paidAmount, 2) === $remaining;
+
             if ($paidAmount > 0 && $cashRegister) {
                 $cashRegister->addTransaction(
                     CashTransaction::TYPE_INCOME,
@@ -195,7 +215,8 @@ final class RepairService
                 );
             }
 
-            $partsSales = Sale::where('repair_id', $repair->id)
+            // Les pièces ne passent en « payé » que si la réparation est réellement soldée.
+            $partsSales = !$fullySettled ? collect() : Sale::where('repair_id', $repair->id)
                 ->where('is_repair_parts', true)
                 ->where('payment_status', 'credit')
                 ->get();

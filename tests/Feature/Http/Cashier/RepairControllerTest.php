@@ -128,6 +128,79 @@ final class RepairControllerTest extends TestCase
         $this->assertSame(10_000.0, (float) $fresh->amount_paid);
     }
 
+    private function readyRepair(string $status = Repair::STATUS_READY_FOR_PICKUP): Repair
+    {
+        return Repair::create([
+            'shop_id' => $this->shop->id, 'customer_id' => $this->customer->id, 'created_by' => $this->cashier->id,
+            'technician_id' => $this->technician->id, 'device_type' => 'phone', 'device_brand' => 'Samsung',
+            'device_model' => 'A10', 'reported_issue' => 'Test', 'diagnosis' => 'Test',
+            'status' => $status, 'final_cost' => 10_000, 'amount_paid' => 6_000,
+        ]);
+    }
+
+    private function partsSale(Repair $repair): \App\Models\Sale
+    {
+        return \App\Models\Sale::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id, 'repair_id' => $repair->id,
+            'is_repair_parts' => true, 'client_type' => 'customer', 'subtotal' => 3_000, 'discount_amount' => 0,
+            'tax_amount' => 0, 'total_amount' => 3_000, 'amount_paid' => 0, 'amount_due' => 3_000,
+            'payment_status' => 'credit',
+        ]);
+    }
+
+    private function deliver(Repair $repair, float $amount)
+    {
+        return $this->actingAs($this->cashier)->post(route('cashier.repairs.deliver', $repair), [
+            'paid_amount' => $amount, 'payment_method_id' => $this->paymentMethod->id,
+        ]);
+    }
+
+    public function test_repaired_device_cannot_leave_without_paying_the_balance(): void
+    {
+        $repair = $this->readyRepair();
+        $parts  = $this->partsSale($repair);
+
+        $this->deliver($repair, 0)->assertSessionHas('error');
+
+        $this->assertSame(Repair::STATUS_READY_FOR_PICKUP, $repair->fresh()->status);
+        $this->assertSame('credit', $parts->fresh()->payment_status);
+    }
+
+    public function test_delivery_cannot_collect_more_than_the_balance(): void
+    {
+        $repair = $this->readyRepair();
+
+        $this->deliver($repair, 1_000_000)->assertSessionHas('error');
+
+        $this->assertSame(Repair::STATUS_READY_FOR_PICKUP, $repair->fresh()->status);
+        $this->assertSame(0, CashTransaction::where('category', CashTransaction::CATEGORY_REPAIR)->count());
+    }
+
+    public function test_paying_the_exact_balance_settles_the_parts(): void
+    {
+        $repair = $this->readyRepair();
+        $parts  = $this->partsSale($repair);
+
+        $this->deliver($repair, 4_000)->assertRedirect(route('cashier.repairs.ticket', $repair));
+
+        $this->assertSame(Repair::STATUS_DELIVERED, $repair->fresh()->status);
+        $this->assertSame('paid', $parts->fresh()->payment_status);
+    }
+
+    public function test_unrepairable_device_partially_paid_keeps_parts_unpaid(): void
+    {
+        $repair = $this->readyRepair(Repair::STATUS_UNREPAIRABLE);
+        $parts  = $this->partsSale($repair);
+
+        $this->deliver($repair, 1_000)->assertRedirect(route('cashier.repairs.ticket', $repair));
+
+        $fresh = $repair->fresh();
+        $this->assertSame(Repair::STATUS_DELIVERED, $fresh->status);
+        $this->assertSame(7_000.0, (float) $fresh->amount_paid);
+        $this->assertSame(3_000.0, $fresh->remaining_amount);          // le reste dû reste visible
+        $this->assertSame('credit', $parts->fresh()->payment_status);  // pièces non encaissées
+    }
+
     public function test_cancel_refunds_paid_deposit(): void
     {
         $repair = Repair::create([

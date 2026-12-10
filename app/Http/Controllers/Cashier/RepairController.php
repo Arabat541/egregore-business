@@ -293,6 +293,8 @@ class RepairController extends Controller
             return redirect()->route('cashier.repairs.ticket', ['repair' => $repair])
                 ->with('success', $successMsg);
 
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
             return back()->with('error', $this->handleException($e, 'repair.deliver'));
         }

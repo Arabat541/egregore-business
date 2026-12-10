@@ -289,7 +289,7 @@
                                 <h4 class="text-success">{{ number_format($repair->amount_paid ?? 0, 0, ',', ' ') }} F</h4>
                             </div>
                         </div>
-                        @php $remainingAmount = ($repair->final_cost ?? $repair->estimated_cost ?? 0) - ($repair->amount_paid ?? 0); @endphp
+                        @php $remainingAmount = $repair->remaining_amount; @endphp
                         @if($remainingAmount > 0)
                             <div class="alert alert-warning">
                                 <strong>Reste à payer (main d'œuvre):</strong> 
@@ -306,7 +306,7 @@
                             <div class="mb-3">
                                 <label class="form-label">Montant reçu</label>
                                 <input type="number" name="paid_amount" class="form-control" 
-                                       value="{{ $remainingAmount }}" min="0" required>
+                                       value="{{ $remainingAmount }}" min="0" max="{{ $remainingAmount }}" required>
                             </div>
                         @else
                             <div class="alert alert-success">

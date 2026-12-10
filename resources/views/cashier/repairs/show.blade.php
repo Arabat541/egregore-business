@@ -282,7 +282,7 @@
                     <div class="mb-3">
                         <label class="form-label">Montant à payer</label>
                         <input type="number" class="form-control" name="paid_amount" 
-                               value="{{ ($repair->final_cost ?: $repair->estimated_cost) - $repair->deposit_amount }}" min="0" required>
+                               value="{{ $repair->remaining_amount }}" min="0" max="{{ $repair->remaining_amount }}" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Mode de paiement</label>
