@@ -77,11 +77,16 @@
     <div class="col-md-4">
         <div class="mb-3">
             <label class="form-label">Limite de crédit (FCFA) <span class="text-danger">*</span></label>
-            <input type="number" class="form-control @error('credit_limit') is-invalid @enderror" 
+            @role('admin')
+            <input type="number" class="form-control @error('credit_limit') is-invalid @enderror"
                    name="credit_limit" value="{{ old('credit_limit', $reseller->credit_limit ?? 0) }}" min="0" required>
             @error('credit_limit')
                 <div class="invalid-feedback">{{ $message }}</div>
             @enderror
+            @else
+            <input type="text" class="form-control" value="{{ number_format($reseller->credit_limit ?? 0, 0, ',', ' ') }}" disabled>
+            <small class="text-muted">Fixée par l'administrateur.</small>
+            @endrole
         </div>
     </div>
     <div class="col-md-4">
@@ -126,9 +131,14 @@
 
 <div class="mb-3">
     <div class="form-check form-switch">
-        <input class="form-check-input" type="checkbox" name="credit_allowed" value="1" 
+        @role('admin')
+        <input class="form-check-input" type="checkbox" name="credit_allowed" value="1"
                {{ old('credit_allowed', $reseller->credit_allowed ?? true) ? 'checked' : '' }}>
         <label class="form-check-label">Crédit autorisé</label>
+        @else
+        <input class="form-check-input" type="checkbox" disabled {{ ($reseller->credit_allowed ?? false) ? 'checked' : '' }}>
+        <label class="form-check-label">Crédit autorisé <small class="text-muted">(décidé par l'administrateur)</small></label>
+        @endrole
     </div>
 </div>
 

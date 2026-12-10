@@ -65,12 +65,14 @@ class ResellerController extends Controller
             'email'        => 'nullable|email',
             'address'      => 'nullable|string',
             'tax_number'   => 'nullable|string',
-            'credit_limit' => 'required|numeric|min:0',
+            'credit_limit' => $isAdmin ? 'required|numeric|min:0' : 'exclude',
             'notes'        => 'nullable|string',
         ]);
 
-        $validated['is_active']      = $request->has('is_active');
-        $validated['credit_allowed'] = $request->has('credit_allowed');
+        $validated['is_active'] = $request->has('is_active');
+        // Le crédit engage l'argent de la boutique : seul l'admin l'accorde.
+        // Créé par une caissière, le réparateur commence sans crédit.
+        $validated += $this->creditTerms($request, $isAdmin, ['credit_limit' => 0, 'credit_allowed' => false]);
 
         $reseller = Reseller::create($validated);
 
@@ -111,12 +113,15 @@ class ResellerController extends Controller
             'email'        => 'nullable|email',
             'address'      => 'nullable|string',
             'tax_number'   => 'nullable|string',
-            'credit_limit' => 'required|numeric|min:0',
+            'credit_limit' => $isAdmin ? 'required|numeric|min:0' : 'exclude',
             'notes'        => 'nullable|string',
         ]);
 
-        $validated['is_active']      = $request->has('is_active');
-        $validated['credit_allowed'] = $request->has('credit_allowed');
+        $validated['is_active'] = $request->has('is_active');
+        $validated += $this->creditTerms($request, $isAdmin, [
+            'credit_limit'   => $reseller->credit_limit,
+            'credit_allowed' => $reseller->credit_allowed,
+        ]);
 
         $oldValues = $reseller->toArray();
         $reseller->update($validated);
@@ -140,6 +145,22 @@ class ResellerController extends Controller
 
         $route = $isAdmin ? 'admin.resellers.index' : 'cashier.resellers.index';
         return redirect()->route($route)->with('success', 'Réparateur supprimé avec succès.');
+    }
+
+    /**
+     * Plafond et autorisation de crédit : ceux du formulaire pour l'admin,
+     * $unchanged pour une caissière (qui ne peut pas les modifier).
+     */
+    private function creditTerms(Request $request, bool $isAdmin, array $unchanged): array
+    {
+        if (! $isAdmin) {
+            return $unchanged;
+        }
+
+        return [
+            'credit_limit'   => $request->input('credit_limit'),
+            'credit_allowed' => $request->has('credit_allowed'),
+        ];
     }
 
     public function updateCreditLimit(Request $request, Reseller $reseller)
