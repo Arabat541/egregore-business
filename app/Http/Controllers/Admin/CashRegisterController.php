@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Csv;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\CashRegister;
@@ -333,7 +334,7 @@ class CashRegisterController extends Controller
             $file = fopen('php://output', 'w');
             fprintf($file, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
-            fputcsv($file, [
+            Csv::put($file, [
                 'Date',
                 'Caissière',
                 'Ouverture',
@@ -347,7 +348,7 @@ class CashRegisterController extends Controller
             ], ';');
 
             foreach ($cashRegisters as $cr) {
-                fputcsv($file, [
+                Csv::put($file, [
                     $cr->date->format('d/m/Y'),
                     $cr->user?->name ?? 'N/A',
                     $cr->opened_at?->format('H:i') ?? '-',

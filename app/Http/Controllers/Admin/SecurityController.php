@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Csv;
 use App\Http\Controllers\Controller;
 use App\Models\LoginAttempt;
 use App\Models\SecurityAlert;
@@ -242,7 +243,7 @@ class SecurityController extends Controller
             $file = fopen('php://output', 'w');
             fprintf($file, chr(0xEF) . chr(0xBB) . chr(0xBF)); // BOM UTF-8
 
-            fputcsv($file, [
+            Csv::put($file, [
                 'ID',
                 'Date',
                 'Type',
@@ -257,7 +258,7 @@ class SecurityController extends Controller
             ], ';');
 
             foreach ($alerts as $alert) {
-                fputcsv($file, [
+                Csv::put($file, [
                     $alert->id,
                     $alert->created_at->format('d/m/Y H:i:s'),
                     $alert->type,
@@ -305,7 +306,7 @@ class SecurityController extends Controller
             $file = fopen('php://output', 'w');
             fprintf($file, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
-            fputcsv($file, [
+            Csv::put($file, [
                 'Date',
                 'Email',
                 'Utilisateur',
@@ -316,7 +317,7 @@ class SecurityController extends Controller
             ], ';');
 
             foreach ($attempts as $attempt) {
-                fputcsv($file, [
+                Csv::put($file, [
                     $attempt->created_at->format('d/m/Y H:i:s'),
                     $attempt->email,
                     $attempt->user?->name ?? 'Non trouvé',

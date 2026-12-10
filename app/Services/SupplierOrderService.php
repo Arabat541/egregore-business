@@ -106,16 +106,22 @@ final class SupplierOrderService
 
                 $totalAmount += $receivedQty * $unitPrice;
 
-                if ($item->product && $receivedQty > 0) {
-                    $stockBefore  = $item->product->quantity_in_stock;
-                    $currentStock = $item->product->quantity_in_stock;
-                    $currentPrice = (float) ($item->product->purchase_price ?? 0);
+                // Produit relu sous verrou : une vente faite pendant la réception ne
+                // fausse ni le coût moyen ni le « avant / après » du mouvement.
+                $product = $receivedQty > 0
+                    ? Product::withoutGlobalScope('shop')->whereKey($item->product_id)->lockForUpdate()->first()
+                    : null;
+
+                if ($product) {
+                    $stockBefore  = (int) $product->quantity_in_stock;
+                    $currentStock = $stockBefore;
+                    $currentPrice = (float) ($product->purchase_price ?? 0);
                     $newCmp       = ($currentStock + $receivedQty) > 0
                         ? (($currentStock * $currentPrice) + ($receivedQty * $unitPrice)) / ($currentStock + $receivedQty)
                         : $unitPrice;
 
-                    $item->product->increment('quantity_in_stock', $receivedQty);
-                    $item->product->update(['purchase_price' => round($newCmp, 2)]);
+                    $product->increment('quantity_in_stock', $receivedQty);
+                    $product->update(['purchase_price' => round($newCmp, 2)]);
 
                     StockMovement::create([
                         'shop_id'        => $order->shop_id,

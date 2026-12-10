@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Csv;
 use App\Http\Controllers\Controller;
 use App\Models\StockMovement;
 use App\Models\Product;
@@ -248,7 +249,7 @@ class StockMovementController extends Controller
             fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
             
             // En-têtes
-            fputcsv($file, [
+            Csv::put($file, [
                 'Date/Heure',
                 'Boutique',
                 'Produit',
@@ -277,7 +278,7 @@ class StockMovementController extends Controller
             ];
             
             foreach ($movements as $movement) {
-                fputcsv($file, [
+                Csv::put($file, [
                     $movement->created_at->format('d/m/Y H:i:s'),
                     $movement->shop->name ?? '-',
                     $movement->product->name ?? '-',

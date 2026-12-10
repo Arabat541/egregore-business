@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Csv;
 use App\Http\Controllers\Controller;
 use App\Models\Category;
 use App\Models\Customer;
@@ -765,7 +766,7 @@ class ReportController extends Controller
             $file = fopen('php://output', 'w');
             fprintf($file, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
-            fputcsv($file, ['N° Facture', 'Date', 'Boutique', 'Client', 'Type', 'Produits', 'Montant', 'Payé', 'Mode', 'Caissier']);
+            Csv::put($file, ['N° Facture', 'Date', 'Boutique', 'Client', 'Type', 'Produits', 'Montant', 'Payé', 'Mode', 'Caissier']);
 
             $query->with(['shop', 'customer', 'reseller', 'user', 'items.product'])
                 ->lazyById()
@@ -775,7 +776,7 @@ class ReportController extends Controller
                         : ($sale->reseller ? $sale->reseller->company_name : 'Revendeur');
                     $products = $sale->items->map(fn($i) => ($i->product->name ?? '?') . ' x' . $i->quantity)->join(', ');
 
-                    fputcsv($file, [
+                    Csv::put($file, [
                         $sale->invoice_number,
                         $sale->created_at->format('d/m/Y H:i'),
                         $sale->shop->name ?? '',
@@ -807,13 +808,13 @@ class ReportController extends Controller
             $file = fopen('php://output', 'w');
             fprintf($file, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
-            fputcsv($file, ['N° Ticket', 'Date', 'Client', 'Appareil', 'Problème', 'Statut', 'Technicien', 'Coût', 'Payé']);
+            Csv::put($file, ['N° Ticket', 'Date', 'Client', 'Appareil', 'Problème', 'Statut', 'Technicien', 'Coût', 'Payé']);
 
             Repair::with(['customer', 'technician', 'creator'])
                 ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
                 ->lazyById()
                 ->each(function ($repair) use ($file) {
-                    fputcsv($file, [
+                    Csv::put($file, [
                         $repair->repair_number,
                         $repair->created_at->format('d/m/Y H:i'),
                         $repair->customer->full_name ?? '',
@@ -844,10 +845,10 @@ class ReportController extends Controller
             $file = fopen('php://output', 'w');
             fprintf($file, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
-            fputcsv($file, ['SKU', 'Produit', 'Catégorie', 'Stock', 'Prix Achat', 'Prix Normal', 'Valeur Stock']);
+            Csv::put($file, ['SKU', 'Produit', 'Catégorie', 'Stock', 'Prix Achat', 'Prix Normal', 'Valeur Stock']);
 
             Product::with('category')->lazyById()->each(function ($product) use ($file) {
-                fputcsv($file, [
+                Csv::put($file, [
                     $product->sku,
                     $product->name,
                     $product->category->name ?? '',
@@ -876,7 +877,7 @@ class ReportController extends Controller
             $file = fopen('php://output', 'w');
             fprintf($file, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
-            fputcsv($file, [
+            Csv::put($file, [
                 'N° Ticket', 'Date Création', 'Date Résolution', 'Type', 'Statut', 'Priorité',
                 'Client', 'Téléphone Client', 'Produit', 'N° Vente Liée', 'Date Vente',
                 'Vendeur Vente', 'Créé Par', 'Assigné À', 'Problème Signalé', 'Résolution',
@@ -892,7 +893,7 @@ class ReportController extends Controller
                         ? $ticket->created_at->diffInHours($ticket->resolved_at)
                         : '';
 
-                    fputcsv($file, [
+                    Csv::put($file, [
                         $ticket->ticket_number,
                         $ticket->created_at->format('d/m/Y H:i'),
                         $ticket->resolved_at ? $ticket->resolved_at->format('d/m/Y H:i') : '',

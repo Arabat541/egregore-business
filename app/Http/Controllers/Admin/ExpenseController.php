@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Support\Csv;
 use App\Exceptions\HasHttpStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Expense;
@@ -381,7 +382,7 @@ class ExpenseController extends Controller
             fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF)); // BOM UTF-8
             
             // En-têtes
-            fputcsv($file, [
+            Csv::put($file, [
                 'Référence',
                 'Date',
                 'Boutique',
@@ -395,7 +396,7 @@ class ExpenseController extends Controller
             ], ';');
 
             foreach ($expenses as $expense) {
-                fputcsv($file, [
+                Csv::put($file, [
                     $expense->reference,
                     $expense->expense_date->format('d/m/Y'),
                     $expense->shop->name ?? '-',
