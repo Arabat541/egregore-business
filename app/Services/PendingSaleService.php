@@ -174,6 +174,11 @@ final class PendingSaleService
         $this->assertCanValidate($pendingSale);
 
         return DB::transaction(function () use ($pendingSale, $paymentMethod, $amountGiven, $notes, $cashRegister, $user, $globalDiscount): Sale {
+            // Verrou + relecture : un double envoi ne crée pas deux ventes.
+            PendingSale::withoutGlobalScopes()->whereKey($pendingSale->id)->lockForUpdate()->first();
+            $pendingSale->refresh();
+            $this->assertCanValidate($pendingSale);
+
             $reseller = $pendingSale->reseller;
 
             foreach ($pendingSale->items as $item) {
@@ -276,6 +281,16 @@ final class PendingSaleService
     {
         $this->assertCanCancel($pendingSale);
 
-        $pendingSale->update(['status' => 'cancelled']);
+        // Mise à jour conditionnelle : ne peut pas écraser une validation faite entre-temps.
+        $updated = PendingSale::withoutGlobalScopes()
+            ->whereKey($pendingSale->id)
+            ->where('status', 'pending')
+            ->update(['status' => 'cancelled']);
+
+        if ($updated === 0) {
+            throw new PendingSaleNotEditableException();
+        }
+
+        $pendingSale->status = 'cancelled';
     }
 }

@@ -206,6 +206,13 @@ final class SaleService
         }
 
         DB::transaction(function () use ($sale, $reason, $user): void {
+            // Verrou + relecture : deux clics simultanés ne remettent pas le stock deux fois.
+            Sale::withoutGlobalScopes()->whereKey($sale->id)->lockForUpdate()->first();
+            $sale->refresh();
+            if ($sale->payment_status === 'cancelled') {
+                throw new SaleAlreadyCancelledException();
+            }
+
             $originalStatus = $sale->payment_status;
             $amountPaid     = (float) $sale->amount_paid;
             $amountDue      = (float) $sale->amount_due;

@@ -63,6 +63,11 @@ final class StockTransferService
         }
 
         DB::transaction(function () use ($transfer, $userId): void {
+            $this->lockAndRefresh($transfer);
+            if ($transfer->status !== StockTransfer::STATUS_PENDING) {
+                throw new TransferCannotBeShippedException();
+            }
+
             foreach ($transfer->items as $item) {
                 $source = Product::where('id', $item->product_id)
                     ->where('shop_id', $transfer->from_shop_id)
@@ -117,6 +122,11 @@ final class StockTransferService
         }
 
         return DB::transaction(function () use ($transfer, $items, $receptionNotes, $userId): bool {
+            $this->lockAndRefresh($transfer);
+            if ($transfer->status !== StockTransfer::STATUS_IN_TRANSIT) {
+                throw new TransferNotInTransitException();
+            }
+
             $hasDiscrepancy = false;
 
             $transfer->load(['items' => function ($q): void {
@@ -230,5 +240,12 @@ final class StockTransferService
 
             return $hasDiscrepancy;
         });
+    }
+
+    /** Verrou + relecture : un double clic n'expédie / ne réceptionne pas deux fois. */
+    private function lockAndRefresh(StockTransfer $transfer): void
+    {
+        StockTransfer::withoutGlobalScopes()->whereKey($transfer->id)->lockForUpdate()->first();
+        $transfer->refresh();
     }
 }

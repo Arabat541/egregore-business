@@ -241,13 +241,13 @@ final class SavService
             throw new StockReturnAlreadyProcessedException();
         }
 
-        // Force-load the linked sale without the BelongsToShop global scope so
-        // amount_paid is always correct (credit sales have amount_paid = 0).
-        if ($ticket->sale_id) {
-            $ticket->setRelation('sale', Sale::withoutGlobalScope('shop')->find($ticket->sale_id));
-        }
-
         return DB::transaction(function () use ($ticket, $validated, $userId): array {
+            // Verrou + relecture : un double envoi ne remet pas le stock ni ne rembourse deux fois.
+            $this->lockAndRefresh($ticket);
+            if ($ticket->stock_returned) {
+                throw new StockReturnAlreadyProcessedException();
+            }
+
             $totalReturned    = 0;
             $totalRefund      = 0.0;
             $returnDetails    = [];
@@ -378,11 +378,12 @@ final class SavService
             throw new NoStockReturnToCancelException();
         }
 
-        if ($ticket->sale_id) {
-            $ticket->setRelation('sale', Sale::withoutGlobalScope('shop')->find($ticket->sale_id));
-        }
-
         DB::transaction(function () use ($ticket, $userId): void {
+            $this->lockAndRefresh($ticket);
+            if (!$ticket->stock_returned) {
+                throw new NoStockReturnToCancelException();
+            }
+
             $movements = StockMovement::where('moveable_type', SavTicket::class)
                 ->where('moveable_id', $ticket->id)
                 ->where('type', StockMovement::TYPE_RETURN)
@@ -559,5 +560,20 @@ final class SavService
         }
 
         return 0.0;
+    }
+
+    /**
+     * Verrouille le ticket et relit son état dans la transaction (anti double envoi).
+     * La vente liée est rechargée sans le scope boutique pour que amount_paid soit
+     * toujours juste (une vente à crédit a amount_paid = 0).
+     */
+    private function lockAndRefresh(SavTicket $ticket): void
+    {
+        SavTicket::withoutGlobalScopes()->whereKey($ticket->id)->lockForUpdate()->first();
+        $ticket->refresh();
+
+        if ($ticket->sale_id) {
+            $ticket->setRelation('sale', Sale::withoutGlobalScope('shop')->find($ticket->sale_id));
+        }
     }
 }

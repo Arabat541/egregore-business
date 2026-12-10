@@ -363,4 +363,54 @@ final class PendingSaleServiceTest extends TestCase
             $this->user,
         );
     }
+
+    // ── double envoi (deux requêtes qui ont lu la même vente en attente) ────
+
+    private function makePending(Product $product, int $qty, float $price): PendingSale
+    {
+        $pending = PendingSale::create([
+            'shop_id' => $this->shop->id, 'reseller_id' => $this->reseller->id, 'user_id' => $this->user->id,
+            'total_amount' => $qty * $price, 'sale_date' => today(), 'status' => 'pending',
+        ]);
+        PendingSaleItem::create([
+            'pending_sale_id' => $pending->id, 'product_id' => $product->id, 'quantity' => $qty,
+            'unit_price' => $price, 'discount' => 0, 'total_price' => $qty * $price,
+        ]);
+
+        return $pending;
+    }
+
+    public function test_simultaneous_validations_create_only_one_sale(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10]);
+        $pending = $this->makePending($product, 2, 5_000);
+        $first   = PendingSale::with('items.product')->findOrFail($pending->id);
+        $second  = PendingSale::with('items.product')->findOrFail($pending->id);
+
+        $this->service->validate($first, $this->paymentMethod, 10_000.0, null, $this->cashRegister, $this->user);
+        try {
+            $this->service->validate($second, $this->paymentMethod, 10_000.0, null, $this->cashRegister, $this->user);
+            $this->fail('La seconde validation aurait dû être refusée.');
+        } catch (\App\Exceptions\Sale\PendingSaleNotEditableException) {
+        }
+
+        $this->assertSame(1, \App\Models\Sale::count());
+        $this->assertSame(8, (int) $product->fresh()->quantity_in_stock);
+    }
+
+    public function test_cancel_cannot_overwrite_a_validation_done_meanwhile(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10]);
+        $pending = $this->makePending($product, 1, 5_000);
+        $stale   = PendingSale::findOrFail($pending->id);
+
+        $this->service->validate($pending, $this->paymentMethod, 5_000.0, null, $this->cashRegister, $this->user);
+        try {
+            $this->service->cancel($stale);
+            $this->fail("L'annulation aurait dû être refusée.");
+        } catch (\App\Exceptions\Sale\PendingSaleNotEditableException) {
+        }
+
+        $this->assertSame('validated', $pending->fresh()->status);
+    }
 }

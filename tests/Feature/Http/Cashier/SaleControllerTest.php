@@ -293,4 +293,27 @@ final class SaleControllerTest extends TestCase
         $this->assertSame(10, (int) $product->fresh()->quantity_in_stock);
         $this->assertSame(5_000.0, (float) \App\Models\CashTransaction::where('type', \App\Models\CashTransaction::TYPE_EXPENSE)->sum('amount'));
     }
+
+    public function test_simultaneous_cancellations_only_apply_once(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'normal_price' => 5_000]);
+        $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 1],
+            ['paid_amount' => 5_000]
+        ));
+        // Deux requêtes parties en même temps : chacune a lu la vente encore « payée ».
+        $first  = Sale::firstOrFail();
+        $second = Sale::firstOrFail();
+        $service = app(\App\Services\SaleService::class);
+
+        $service->cancel($first, 'Erreur', $this->cashier);
+        try {
+            $service->cancel($second, 'Erreur', $this->cashier);
+            $this->fail('La seconde annulation aurait dû être refusée.');
+        } catch (\App\Exceptions\Sale\SaleAlreadyCancelledException) {
+        }
+
+        $this->assertSame(10, (int) $product->fresh()->quantity_in_stock);
+        $this->assertSame(5_000.0, (float) \App\Models\CashTransaction::where('type', \App\Models\CashTransaction::TYPE_EXPENSE)->sum('amount'));
+    }
 }

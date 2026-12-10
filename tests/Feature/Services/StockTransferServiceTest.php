@@ -265,4 +265,45 @@ final class StockTransferServiceTest extends TestCase
         $this->expectException(TransferNotInTransitException::class);
         $this->service->confirmReception($transfer, [], null, $this->user->id);
     }
+
+    // ── double envoi (deux requêtes qui ont lu le même état) ────────────────
+
+    public function test_simultaneous_ships_only_deduct_stock_once(): void
+    {
+        $product  = Product::factory()->create(['shop_id' => $this->shopA->id, 'quantity_in_stock' => 10]);
+        $transfer = $this->service->create($this->shopA->id, $this->shopB->id, $this->user->id,
+            [['product_id' => $product->id, 'quantity' => 4]], null);
+        $first  = StockTransfer::findOrFail($transfer->id);
+        $second = StockTransfer::findOrFail($transfer->id);
+
+        $this->service->ship($first, $this->user->id);
+        try {
+            $this->service->ship($second, $this->user->id);
+            $this->fail('La seconde expédition aurait dû être refusée.');
+        } catch (TransferCannotBeShippedException) {
+        }
+
+        $this->assertSame(6, (int) $product->fresh()->quantity_in_stock);
+    }
+
+    public function test_simultaneous_receptions_only_add_stock_once(): void
+    {
+        $product  = Product::factory()->create(['shop_id' => $this->shopA->id, 'name' => 'Pixel 9', 'quantity_in_stock' => 10]);
+        $transfer = $this->service->create($this->shopA->id, $this->shopB->id, $this->user->id,
+            [['product_id' => $product->id, 'quantity' => 4]], null);
+        $this->service->ship($transfer, $this->user->id);
+        $first  = StockTransfer::findOrFail($transfer->id);
+        $second = StockTransfer::findOrFail($transfer->id);
+        $items  = [['item_id' => $first->items->first()->id, 'quantity_received' => 4]];
+
+        $this->service->confirmReception($first, $items, null, $this->user->id);
+        try {
+            $this->service->confirmReception($second, $items, null, $this->user->id);
+            $this->fail('La seconde réception aurait dû être refusée.');
+        } catch (TransferNotInTransitException) {
+        }
+
+        $dest = Product::withoutGlobalScope('shop')->where('shop_id', $this->shopB->id)->where('name', 'Pixel 9')->firstOrFail();
+        $this->assertSame(4, (int) $dest->quantity_in_stock);
+    }
 }

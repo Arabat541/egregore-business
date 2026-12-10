@@ -279,6 +279,54 @@ final class SavServiceTest extends TestCase
         $this->service->cancelStockReturn($ticket, $this->user->id);
     }
 
+    // ── double envoi (deux requêtes qui ont lu le même ticket) ──────────────
+
+    public function test_simultaneous_stock_returns_only_apply_once(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5]);
+        $ticket  = SavTicket::create([
+            'shop_id' => $this->shop->id, 'ticket_number' => 'SAV-TEST-DBL', 'type' => 'return',
+            'issue_description' => 'Double clic', 'priority' => 'medium', 'status' => 'open',
+            'created_by' => $this->user->id,
+        ]);
+        $first  = SavTicket::findOrFail($ticket->id);
+        $second = SavTicket::findOrFail($ticket->id);
+        $data   = ['products' => [['product_id' => $product->id, 'quantity' => 2, 'condition' => 'good']]];
+
+        $this->service->processStockReturn($first, $data, $this->user->id);
+        try {
+            $this->service->processStockReturn($second, $data, $this->user->id);
+            $this->fail('Le second retour aurait dû être refusé.');
+        } catch (StockReturnAlreadyProcessedException) {
+        }
+
+        $this->assertSame(7, (int) $product->fresh()->quantity_in_stock);
+    }
+
+    public function test_simultaneous_return_cancellations_only_apply_once(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5]);
+        $ticket  = SavTicket::create([
+            'shop_id' => $this->shop->id, 'ticket_number' => 'SAV-TEST-DBL2', 'type' => 'return',
+            'issue_description' => 'Double clic', 'priority' => 'medium', 'status' => 'open',
+            'created_by' => $this->user->id,
+        ]);
+        $this->service->processStockReturn($ticket, [
+            'products' => [['product_id' => $product->id, 'quantity' => 2, 'condition' => 'good']],
+        ], $this->user->id);
+        $first  = SavTicket::findOrFail($ticket->id);
+        $second = SavTicket::findOrFail($ticket->id);
+
+        $this->service->cancelStockReturn($first, $this->user->id);
+        try {
+            $this->service->cancelStockReturn($second, $this->user->id);
+            $this->fail('La seconde annulation aurait dû être refusée.');
+        } catch (NoStockReturnToCancelException) {
+        }
+
+        $this->assertSame(5, (int) $product->fresh()->quantity_in_stock);
+    }
+
     // ── processReplacePart() ─────────────────────────────────────────────────
 
     public function test_replace_part_takes_replacement_out_of_stock_as_an_exit(): void
