@@ -117,6 +117,23 @@ final class CheckoutControllerTest extends TestCase
         $this->assertSame(0, OnlineOrder::count());
     }
 
+    /** Le suivi exige au moins 8 chiffres : la commande doit donc les exiger aussi. */
+    public function test_store_rejects_a_phone_too_short_to_track_the_order(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5, 'is_active' => true]);
+        $this->putInSession($product, 1);
+
+        $response = $this->post(route('storefront.checkout.store'), [
+            'customer_name'   => 'Client',
+            'customer_phone'  => '07 12',
+            'payment_method'  => 'cash_on_delivery',
+            'delivery_method' => 'pickup',
+        ]);
+
+        $response->assertSessionHasErrors('customer_phone');
+        $this->assertSame(0, OnlineOrder::count());
+    }
+
     public function test_store_creates_order_deducts_stock_and_clears_cart(): void
     {
         $product = Product::factory()->create([

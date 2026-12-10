@@ -41,6 +41,28 @@ final class CashRegisterCloseLockTest extends TestCase
         $this->assertSame(10_000.0, (float) $register->fresh()->closing_balance);
     }
 
+    /**
+     * Entrée / sortie manuelle : appelées hors transaction. Le verrou de relecture ne
+     * tient que dans une transaction (MySQL le relâche sinon tout de suite) :
+     * addTransaction doit ouvrir la sienne autour de la relecture et de l'écriture.
+     */
+    public function test_manual_cash_in_writes_inside_a_transaction(): void
+    {
+        $register = $this->openRegister();
+        $baseline = \Illuminate\Support\Facades\DB::transactionLevel();
+        $levelAtInsert = null;
+        \Illuminate\Support\Facades\DB::listen(function ($q) use (&$levelAtInsert): void {
+            if (str_starts_with(strtolower($q->sql), 'insert into "cash_transactions"')) {
+                $levelAtInsert = \Illuminate\Support\Facades\DB::transactionLevel();
+            }
+        });
+
+        app(\App\Services\CashRegisterService::class)->cashIn($register, 2_000, 'Appoint', $register->user_id);
+
+        $this->assertNotNull($levelAtInsert);
+        $this->assertGreaterThan($baseline, $levelAtInsert);
+    }
+
     public function test_transaction_on_a_register_closed_meanwhile_is_refused(): void
     {
         $register = $this->openRegister();

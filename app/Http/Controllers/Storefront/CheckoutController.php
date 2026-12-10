@@ -41,13 +41,15 @@ class CheckoutController extends Controller
     {
         $validated = $request->validate([
             'customer_name' => 'required|string|max:255',
-            'customer_phone' => 'required|string|max:50',
+            'customer_phone' => ['required', 'string', 'max:50', 'regex:/^(?:\D*\d){8,}\D*$/'], // le suivi exige 8 chiffres
             'customer_email' => 'nullable|email|max:255',
             'customer_address' => 'nullable|string|max:500',
             'customer_city' => 'nullable|string|max:255',
             'payment_method' => 'required|in:cash_on_delivery,mobile_money,bank_transfer',
             'delivery_method' => 'required|in:pickup,delivery',
             'notes' => 'nullable|string|max:1000',
+        ], [
+            'customer_phone.regex' => 'Indiquez un numéro de téléphone complet (au moins 8 chiffres) : il servira à suivre votre commande.',
         ]);
 
         $cart = session()->get('cart', []);

@@ -403,7 +403,7 @@ class ExpenseController extends Controller
                     $expense->category->name ?? '-',
                     $expense->description,
                     $expense->beneficiary ?? '-',
-                    number_format((float) $expense->amount, 0, ',', ' '),
+                    round((float) $expense->amount), // nombre brut, additionnable dans Excel
                     $expense->payment_method_label,
                     $expense->user->name ?? '-',
                     $expense->status_label,

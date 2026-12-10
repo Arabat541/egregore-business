@@ -353,10 +353,11 @@ class CashRegisterController extends Controller
                     $cr->user?->name ?? 'N/A',
                     $cr->opened_at?->format('H:i') ?? '-',
                     $cr->closed_at?->format('H:i') ?? '-',
-                    number_format((float) $cr->opening_balance, 0, ',', ' '),
-                    number_format((float) ($cr->expected_balance ?? 0), 0, ',', ' '),
-                    number_format((float) ($cr->closing_balance ?? 0), 0, ',', ' '),
-                    number_format((float) ($cr->difference ?? 0), 0, ',', ' '),
+                    // Nombres bruts : « -1 500 » serait du texte dans Excel (ni somme ni tri).
+                    round((float) $cr->opening_balance),
+                    round((float) ($cr->expected_balance ?? 0)),
+                    round((float) ($cr->closing_balance ?? 0)),
+                    round((float) ($cr->difference ?? 0)),
                     $cr->status === 'open' ? 'Ouverte' : 'Fermée',
                     $cr->transactions->count(),
                 ], ';');

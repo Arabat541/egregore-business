@@ -274,21 +274,24 @@ class CashRegister extends Model
     public function addTransaction(string $type, string $category, float $amount, string $paymentMethod, $transactionable = null, ?string $description = null, ?int $userId = null): CashTransaction
     {
         // Relue sous verrou : une caisse clôturée entre-temps ne reçoit plus rien,
-        // sinon l'écriture manquerait à son solde attendu.
-        $status = self::withoutGlobalScopes()->whereKey($this->id)->lockForUpdate()->value('status');
-        if ($status !== 'open') {
-            throw new CashRegisterClosedException('Cette caisse vient d\'être clôturée. Ouvrez une caisse pour enregistrer l\'opération.');
-        }
+        // sinon l'écriture manquerait à son solde attendu. Transaction propre : hors
+        // transaction (entrée / sortie manuelle), MySQL relâcherait le verrou aussitôt.
+        return DB::transaction(function () use ($type, $category, $amount, $paymentMethod, $transactionable, $description, $userId): CashTransaction {
+            $status = self::withoutGlobalScopes()->whereKey($this->id)->lockForUpdate()->value('status');
+            if ($status !== 'open') {
+                throw new CashRegisterClosedException('Cette caisse vient d\'être clôturée. Ouvrez une caisse pour enregistrer l\'opération.');
+            }
 
-        return $this->transactions()->create([
-            'user_id' => $userId ?? $this->user_id,
-            'type' => $type,
-            'category' => $category,
-            'amount' => $amount,
-            'payment_method' => $paymentMethod,
-            'transactionable_type' => $transactionable ? get_class($transactionable) : null,
-            'transactionable_id' => $transactionable?->id,
-            'description' => $description,
-        ]);
+            return $this->transactions()->create([
+                'user_id' => $userId ?? $this->user_id,
+                'type' => $type,
+                'category' => $category,
+                'amount' => $amount,
+                'payment_method' => $paymentMethod,
+                'transactionable_type' => $transactionable ? get_class($transactionable) : null,
+                'transactionable_id' => $transactionable?->id,
+                'description' => $description,
+            ]);
+        });
     }
 }
