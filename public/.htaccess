@@ -19,6 +19,8 @@ SetEnvIf X-Forwarded-Proto "https" HTTPS=on
     RewriteCond %{HTTP_HOST} !^localhost
     RewriteCond %{HTTP_HOST} !^192\.168\.
     RewriteCond %{HTTP_HOST} !^127\.0\.0\.
+    # Sites locaux Laragon (*.test) : servis en HTTP, sans certificat
+    RewriteCond %{HTTP_HOST} !\.test$ [NC]
     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
 
     # Handle Authorization Header
