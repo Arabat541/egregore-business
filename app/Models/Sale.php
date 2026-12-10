@@ -17,6 +17,24 @@ class Sale extends Model
 {
     use HasFactory, SoftDeletes, BelongsToShop;
 
+    // Le jeton du QR code ne doit pas finir dans les journaux d'activité (toArray()).
+    protected $hidden = ['public_token'];
+
+    /**
+     * Jeton secret du lien public du reçu (QR code), créé au premier besoin.
+     */
+    public function publicToken(): string
+    {
+        if (! $this->public_token) {
+            // Pas d'updated_at : imprimer un reçu ne modifie pas la vente.
+            $this->timestamps = false;
+            $this->forceFill(['public_token' => \Illuminate\Support\Str::random(40)])->saveQuietly();
+            $this->timestamps = true;
+        }
+
+        return $this->public_token;
+    }
+
     protected $fillable = [
         'shop_id',
         'invoice_number',

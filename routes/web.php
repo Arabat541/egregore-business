@@ -71,21 +71,28 @@ Route::prefix('mon-espace')->name('reseller-portal.')->group(function () {
 });
 
 // ==================== ROUTES PUBLIQUES (Accessibles par QR Code) ====================
-Route::prefix('track')->name('track.')->group(function () {
-    // Suivi de réparation (accessible par QR code)
-    Route::get('/repair/{ticket}', [App\Http\Controllers\PublicTrackingController::class, 'repair'])
-        ->name('repair');
-    
-    // Reçu de vente (accessible par QR code)
-    Route::get('/sale/{invoice}', [App\Http\Controllers\PublicTrackingController::class, 'sale'])
-        ->name('sale');
-});
+// Limitées en débit : les numéros se suivent, on freine leur énumération.
+Route::middleware('throttle:30,1')->group(function () {
+    Route::prefix('track')->name('track.')->group(function () {
+        // Suivi de réparation (accessible par QR code)
+        Route::get('/repair/{ticket}', [App\Http\Controllers\PublicTrackingController::class, 'repair'])
+            ->name('repair');
 
-// Alias pour compatibilité
-Route::get('/repair/track/{ticket}', [App\Http\Controllers\PublicTrackingController::class, 'repair'])
-    ->name('repair.track');
-Route::get('/sale/receipt/{invoice}', [App\Http\Controllers\PublicTrackingController::class, 'sale'])
-    ->name('sale.receipt');
+        // Reçu de vente complet (QR code avec jeton secret)
+        Route::get('/recu/{token}', [App\Http\Controllers\PublicTrackingController::class, 'receipt'])
+            ->name('receipt');
+
+        // Reçu par numéro (anciens QR codes) : identité masquée
+        Route::get('/sale/{invoice}', [App\Http\Controllers\PublicTrackingController::class, 'sale'])
+            ->name('sale');
+    });
+
+    // Alias pour compatibilité
+    Route::get('/repair/track/{ticket}', [App\Http\Controllers\PublicTrackingController::class, 'repair'])
+        ->name('repair.track');
+    Route::get('/sale/receipt/{invoice}', [App\Http\Controllers\PublicTrackingController::class, 'sale'])
+        ->name('sale.receipt');
+});
 
 // ==================== BOUTIQUE EN LIGNE (Storefront) ====================
 Route::name('storefront.')->group(function () {

@@ -93,25 +93,57 @@ class PublicTrackingController extends Controller
     }
 
     /**
-     * Afficher le reçu d'une vente (vue publique via QR code)
+     * Reçu complet, via le jeton secret du QR code (reçus imprimés depuis le 10/12/2026).
+     */
+    public function receipt(string $token)
+    {
+        $sale = $this->publicSaleQuery()->where('public_token', $token)->firstOrFail();
+
+        return $this->renderSale($sale, identified: true);
+    }
+
+    /**
+     * Reçu par numéro de facture (anciens QR codes). Le numéro se devine :
+     * l'identité du client est masquée.
      */
     public function sale(string $invoice)
     {
-        // Ne pas charger 'user' pour ne pas exposer le nom de l'employé.
-        $sale = Sale::with(['customer:id,first_name,last_name,phone', 'reseller:id,company_name,phone', 'items.product:id,name'])
-            ->where('invoice_number', $invoice)
-            ->firstOrFail();
+        $sale = $this->publicSaleQuery()->where('invoice_number', $invoice)->firstOrFail();
 
+        return $this->renderSale($sale, identified: false);
+    }
+
+    private function publicSaleQuery()
+    {
+        // Ne pas charger 'user' pour ne pas exposer le nom de l'employé.
+        return Sale::with(['customer:id,first_name,last_name,phone', 'reseller:id,company_name,phone', 'items.product:id,name']);
+    }
+
+    /**
+     * "Kouamé Konan" → "Kouamé K." ; "Phone City" → "Phone C."
+     */
+    private function maskName(string $name): string
+    {
+        $parts = preg_split('/\s+/', trim($name)) ?: [];
+        if (count($parts) < 2) {
+            return $name;
+        }
+
+        return $parts[0] . ' ' . mb_substr($parts[1], 0, 1) . '.';
+    }
+
+    private function renderSale(Sale $sale, bool $identified)
+    {
         // Données publiques limitées (pas les prix d'achat)
         $publicSale = [
             'invoice_number'  => $sale->invoice_number,
             'created_at'      => $sale->created_at,
             'total_amount'    => $sale->total_amount,
             'payment_status'  => $sale->payment_status,
-            'customer_name'   => $sale->client_name,
-            'customer_phone_masked' => $this->maskPhone(
-                $sale->customer->phone ?? $sale->reseller->phone ?? null
-            ),
+            'customer_name'   => $identified ? $sale->client_name : $this->maskName($sale->client_name),
+            'customer_phone_masked' => $identified
+                ? $this->maskPhone($sale->customer->phone ?? $sale->reseller->phone ?? null)
+                : '',
             'items' => $sale->items->map(fn($i) => [
                 'name'       => $i->product->name ?? 'Article',
                 'quantity'   => $i->quantity,

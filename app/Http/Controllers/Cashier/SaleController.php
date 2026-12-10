@@ -199,7 +199,7 @@ class SaleController extends Controller
         ];
         
         // Générer l'URL de suivi public
-        $trackingUrl = route('track.sale', $sale->invoice_number);
+        $trackingUrl = route('track.receipt', $sale->publicToken());
         
         // Générer le QR code en base64
         $qrCode = base64_encode(

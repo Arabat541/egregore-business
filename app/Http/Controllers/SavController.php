@@ -225,6 +225,10 @@ class SavController extends Controller
         // Extraire le numéro de facture depuis un QR code (URL de suivi ou scan direct)
         if (str_contains($search, '/track/sale/')) {
             $search = last(explode('/', rtrim($search, '/')));
+        } elseif (str_contains($search, '/track/recu/')) {
+            // Nouveau QR code : jeton secret → numéro de facture
+            $token  = last(explode('/', rtrim($search, '/')));
+            $search = Sale::where('public_token', $token)->value('invoice_number') ?? $token;
         }
 
         $sales = Sale::with(['customer', 'reseller', 'items.product'])

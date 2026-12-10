@@ -98,7 +98,7 @@ class ThermalPrinterService
      */
     public function getSaleTicketData(Sale $sale, array $options = []): array
     {
-        $trackingUrl = route('track.sale', ['invoice' => $sale->invoice_number]);
+        $trackingUrl = route('track.receipt', $sale->publicToken());
         
         return [
             'shop' => $this->settings,
