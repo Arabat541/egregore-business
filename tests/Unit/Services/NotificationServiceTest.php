@@ -131,6 +131,33 @@ final class NotificationServiceTest extends TestCase
         $this->assertSame(0, Notification::where('user_id', $otherShop->id)->count());
     }
 
+    /**
+     * Une réparation ne concerne que sa boutique : les techniciens et caissières des
+     * autres boutiques recevaient un lien qu'ils ne peuvent pas ouvrir.
+     */
+    public function test_repair_notifications_only_reach_staff_of_the_repair_shop(): void
+    {
+        $techA    = $this->makeUser('technicien', $this->shopA->id);
+        $techB    = $this->makeUser('technicien', $this->shopB->id);
+        $cashierA = $this->makeUser('caissiere', $this->shopA->id);
+        $cashierB = $this->makeUser('caissiere', $this->shopB->id);
+        $inactive = User::factory()->create(['shop_id' => $this->shopA->id, 'is_active' => false]);
+        $inactive->assignRole('technicien');
+
+        $repair = (new \App\Models\Repair())->forceFill([
+            'id' => 4242, 'shop_id' => $this->shopA->id, 'repair_number' => 'REP-TEST-1',
+            'device_brand' => 'Samsung', 'device_model' => 'A10',
+        ]);
+
+        $this->service->repairCreated($repair);
+        $this->service->repairReady($repair);
+        $this->service->repairUnrepairable($repair);
+
+        $this->assertSame(1, Notification::where('user_id', $techA->id)->count());
+        $this->assertSame(2, Notification::where('user_id', $cashierA->id)->count());
+        $this->assertSame(0, Notification::whereIn('user_id', [$techB->id, $cashierB->id, $inactive->id])->count());
+    }
+
     public function test_sale_completed_only_notifies_when_above_threshold(): void
     {
         $admin = $this->makeUser('admin', $this->shopA->id);

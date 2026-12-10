@@ -91,8 +91,8 @@ class NotificationService
      */
     public function repairCreated(Repair $repair): void
     {
-        $this->notifyRole(
-            'technicien',
+        $this->createForUsers(
+            $this->shopStaff('technicien', $repair->shop_id),
             Notification::TYPE_REPAIR_NEW,
             'Nouvelle réparation',
             "Ticket #{$repair->repair_number} - {$repair->device_brand} {$repair->device_model}",
@@ -123,8 +123,8 @@ class NotificationService
      */
     public function repairReady(Repair $repair): void
     {
-        $this->notifyRole(
-            'caissiere',
+        $this->createForUsers(
+            $this->shopStaff('caissiere', $repair->shop_id),
             Notification::TYPE_REPAIR_READY,
             'Réparation terminée',
             "#{$repair->repair_number} - {$repair->device_brand} {$repair->device_model} est prêt pour livraison",
@@ -138,14 +138,26 @@ class NotificationService
      */
     public function repairUnrepairable(Repair $repair): void
     {
-        $this->notifyRole(
-            'caissiere',
+        $this->createForUsers(
+            $this->shopStaff('caissiere', $repair->shop_id),
             Notification::TYPE_REPAIR_READY,
             'Appareil non réparable',
             "#{$repair->repair_number} - {$repair->device_brand} {$repair->device_model} à retourner au client",
             route('cashier.repairs.show', $repair),
             $repair
         );
+    }
+
+    /**
+     * Personnel actif d'un rôle dans UNE boutique (une réparation ne concerne que la
+     * sienne : les autres boutiques recevraient un lien qu'elles ne peuvent pas ouvrir).
+     */
+    private function shopStaff(string $role, ?int $shopId): Collection
+    {
+        return User::role($role)
+            ->where('is_active', true)
+            ->where('shop_id', $shopId)
+            ->get();
     }
 
     /**
