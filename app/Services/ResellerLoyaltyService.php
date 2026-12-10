@@ -4,13 +4,53 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\Reseller\LoyaltyBonusAlreadyPaidException;
 use App\Models\Reseller;
 use App\Models\ResellerLoyaltyBonus;
 use App\Models\Sale;
+use App\Models\User;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 
 final class ResellerLoyaltyService
 {
+    /**
+     * Verse le bonus annuel d'un revendeur, une seule fois.
+     *
+     * Le revendeur est verrouillé et « déjà versé » revérifié dans la transaction :
+     * avant, deux clics passaient tous les deux le contrôle et, en mode « crédit »,
+     * la dette baissait deux fois.
+     */
+    public function payBonus(Reseller $reseller, int $year, string $paymentMethod, ?string $notes, User $user): ResellerLoyaltyBonus
+    {
+        return DB::transaction(function () use ($reseller, $year, $paymentMethod, $notes, $user): ResellerLoyaltyBonus {
+            Reseller::whereKey($reseller->id)->lockForUpdate()->first();
+            $reseller->refresh();
+
+            $data = $this->getLoyaltyData($reseller, $year);
+            if ($data['is_paid']) {
+                throw new LoyaltyBonusAlreadyPaidException();
+            }
+
+            $bonus = ResellerLoyaltyBonus::updateOrCreate(
+                ['reseller_id' => $reseller->id, 'year' => $year],
+                [
+                    'yearly_purchases' => $data['total_paid'],
+                    'tier'             => $data['tier'],
+                    'bonus_rate'       => $data['rate'],
+                    'bonus_amount'     => $data['bonus'],
+                    'status'           => 'approved',
+                    'notes'            => $notes,
+                ]
+            );
+
+            // Impute le bonus (réduction de dette + imputation sur factures si 'credit')
+            $bonus->markAsPaid($paymentMethod, $user->id);
+
+            return $bonus;
+        });
+    }
+
     // ──────────────────────────────────────────────────────────────
     //  Tier de fidélité
     // ──────────────────────────────────────────────────────────────

@@ -297,92 +297,20 @@ class ResellerController extends Controller
         ]);
 
         $reseller = Reseller::findOrFail($validated['reseller_id']);
-        $year     = $validated['year'];
 
-        $data = $this->loyaltyService->getLoyaltyData($reseller, $year);
-
-        if ($data['is_paid']) {
-            return back()->with('error', 'Le bonus a déjà été versé pour cette année.');
-        }
-
-        $bonus = ResellerLoyaltyBonus::updateOrCreate(
-            ['reseller_id' => $reseller->id, 'year' => $year],
-            [
-                'yearly_purchases' => $data['total_paid'],
-                'tier'             => $data['tier'],
-                'bonus_rate'       => $data['rate'],
-                'bonus_amount'     => $data['bonus'],
-                'status'           => 'approved',
-                'notes'            => $validated['notes'] ?? null,
-            ]
+        $bonus = $this->loyaltyService->payBonus(
+            $reseller,
+            (int) $validated['year'],
+            $validated['payment_method'],
+            $validated['notes'] ?? null,
+            auth()->user()
         );
 
-        // Impute le bonus (réduction de dette + imputation sur factures si 'credit')
-        $bonus->markAsPaid($validated['payment_method'], auth()->id());
-
+        $amount = number_format((float) $bonus->bonus_amount, 0, ',', ' ');
         ActivityLog::log('create', $bonus, null, $bonus->toArray(),
-            "Versement bonus fidélité: {$reseller->company_name} - {$data['bonus']} F ({$year})");
+            "Versement bonus fidélité: {$reseller->company_name} - {$amount} F ({$bonus->year})");
 
-        return back()->with('success', "Bonus de {$data['bonus']} F versé à {$reseller->company_name}.");
-    }
-
-    public function generateLoyaltyBonuses(Request $request)
-    {
-        $year = $request->filled('year') ? (int) $request->year : now()->year - 1;
-
-        $resellers = Reseller::active()->get();
-
-        $created = 0;
-        foreach ($resellers as $reseller) {
-            $exists = ResellerLoyaltyBonus::where('reseller_id', $reseller->id)
-                ->where('year', $year)->exists();
-
-            if ($exists) {
-                continue;
-            }
-
-            // Même barème que l'écran fidélité (ResellerLoyaltyService)
-            $data = $this->loyaltyService->getLoyaltyData($reseller, $year);
-
-            if ($data['rate'] > 0 && $data['bonus'] > 0) {
-                ResellerLoyaltyBonus::create([
-                    'reseller_id'      => $reseller->id,
-                    'year'             => $year,
-                    'yearly_purchases' => $data['total_paid'],
-                    'tier'             => $data['tier'],
-                    'bonus_rate'       => $data['rate'],
-                    'bonus_amount'     => $data['bonus'],
-                    'status'           => 'pending',
-                ]);
-                $created++;
-            }
-        }
-
-        return back()->with('success', "$created bonus de fidélité générés pour l'année $year.");
-    }
-
-    public function approveLoyaltyBonus(ResellerLoyaltyBonus $bonus)
-    {
-        $bonus->approve(auth()->id());
-
-        ActivityLog::log('update', $bonus, ['status' => 'pending'], ['status' => 'approved'],
-            "Approbation bonus fidélité: {$bonus->reseller->company_name} - {$bonus->year}");
-
-        return back()->with('success', 'Bonus approuvé avec succès.');
-    }
-
-    public function payLoyaltyBonus(Request $request, ResellerLoyaltyBonus $bonus)
-    {
-        $validated = $request->validate([
-            'payment_type' => 'required|in:cash,credit,discount',
-        ]);
-
-        $bonus->markAsPaid($validated['payment_type'], auth()->id());
-
-        ActivityLog::log('update', $bonus, ['status' => 'approved'], ['status' => 'paid'],
-            "Paiement bonus fidélité: {$bonus->reseller->company_name} - {$bonus->year} ({$bonus->payment_type_label})");
-
-        return back()->with('success', 'Bonus payé avec succès.');
+        return back()->with('success', "Bonus de {$amount} F versé à {$reseller->company_name}.");
     }
 
     // ──────────────────────────────────────────────────────────────

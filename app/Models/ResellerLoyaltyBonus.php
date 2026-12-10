@@ -99,14 +99,6 @@ class ResellerLoyaltyBonus extends Model
     }
 
     // Méthodes métier
-    public function approve(int $userId): void
-    {
-        $this->update([
-            'status' => 'approved',
-            'approved_at' => now(),
-        ]);
-    }
-
     public function markAsPaid(string $paymentMethod = 'credit', ?int $userId = null): void
     {
         $userId ??= auth()->id();
@@ -140,10 +132,5 @@ class ResellerLoyaltyBonus extends Model
                 'notes'          => "Bonus fidélité {$this->year}",
             ]);
         }
-    }
-
-    public function cancel(): void
-    {
-        $this->update(['status' => 'cancelled']);
     }
 }
