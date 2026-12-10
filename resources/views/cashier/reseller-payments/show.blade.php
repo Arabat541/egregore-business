@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-building"></i> {{ $reseller->company_name }}</h2>
+    <h1 class="h3"><i class="bi bi-building"></i> {{ $reseller->company_name }}</h1>
     <div>
         <a href="{{ route('cashier.reseller-payments.create', $reseller) }}" class="btn btn-success">
             <i class="bi bi-cash-coin"></i> Paiement (espèces + retours)
@@ -91,7 +91,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="6" class="text-muted text-center">Aucune vente à crédit en cours</td>
+                                <td colspan="6"><x-empty-state compact title="Aucune vente à crédit en cours" /></td>
                             </tr>
                             @endforelse
                         </tbody>
@@ -186,7 +186,7 @@
                             @endif
                             @empty
                             <tr>
-                                <td colspan="5" class="text-muted text-center">Aucun paiement</td>
+                                <td colspan="5"><x-empty-state compact title="Aucun paiement" /></td>
                             </tr>
                             @endforelse
                         </tbody>

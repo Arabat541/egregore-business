@@ -9,7 +9,7 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h2><i class="bi bi-arrow-left-right"></i> Transfert {{ $stockTransfer->reference }}</h2>
+        <h1 class="h3"><i class="bi bi-arrow-left-right"></i> Transfert {{ $stockTransfer->reference }}</h1>
         <span class="badge bg-{{ $stockTransfer->status_color }} fs-6">{{ $stockTransfer->status_label }}</span>
         @if($stockTransfer->has_discrepancy)
             <span class="badge bg-danger fs-6 ms-1"><i class="bi bi-exclamation-triangle"></i> Écart signalé</span>
@@ -228,7 +228,8 @@
                     <form action="{{ route('admin.stock-transfers.validate', $stockTransfer) }}" method="POST" class="mb-3">
                         @csrf
                         <button type="submit" class="btn btn-success w-100"
-                                onclick="return confirm('Expédier ce transfert ?\nLe stock de {{ $stockTransfer->fromShop->name }} sera déduit immédiatement.')">
+                                data-confirm="Expédier ce transfert ?
+Le stock de {{ $stockTransfer->fromShop->name }} sera déduit immédiatement.">
                             <i class="bi bi-send"></i> Expédier le transfert
                         </button>
                     </form>

@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-folder"></i> Gestion des catégories</h2>
+    <h1 class="h3"><i class="bi bi-folder"></i> Gestion des catégories</h1>
     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#categoryModal">
         <i class="bi bi-plus-circle"></i> Nouvelle catégorie
     </button>
@@ -83,7 +83,7 @@
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-outline-danger" 
-                                            onclick="return confirm('Supprimer cette catégorie ?')" title="Supprimer" aria-label="Supprimer">
+                                            data-confirm="Supprimer cette catégorie ?" title="Supprimer" aria-label="Supprimer">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>
@@ -92,7 +92,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="6" class="text-center text-muted">Aucune catégorie</td>
+                        <td colspan="6"><x-empty-state compact title="Aucune catégorie" /></td>
                     </tr>
                     @endforelse
                 </tbody>

@@ -280,7 +280,7 @@
                                                 <form action="{{ route('admin.maintenance.backup.delete', $backup['filename']) }}" 
                                                       method="POST" 
                                                       class="d-inline"
-                                                      onsubmit="return confirm('Supprimer cette sauvegarde ?')">
+                                                      data-confirm="Supprimer cette sauvegarde ?">
                                                     @csrf
                                                     @method('DELETE')
                                                     <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer">
@@ -397,7 +397,7 @@ function runSimulation() {
     document.getElementById('cleanupForm').submit();
 }
 
-function runCleanup() {
+async function runCleanup() {
     const type = document.querySelector('select[name="type"]').value;
     const typeLabels = {
         'all': 'toutes les anciennes données',
@@ -405,7 +405,7 @@ function runCleanup() {
         'sessions': 'les sessions expirées'
     };
     
-    if (confirm(`⚠️ ATTENTION !\n\nVous êtes sur le point de supprimer ${typeLabels[type]}.\n\nCette action est IRRÉVERSIBLE.\n\nVoulez-vous continuer ?`)) {
+    if (await window.egConfirm(`⚠️ ATTENTION !\n\nVous êtes sur le point de supprimer ${typeLabels[type]}.\n\nCette action est IRRÉVERSIBLE.\n\nVoulez-vous continuer ?`)) {
         document.getElementById('dryRunInput').value = '0';
         document.getElementById('cleanupForm').submit();
     }

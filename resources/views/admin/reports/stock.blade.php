@@ -290,7 +290,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="5" class="text-center text-muted py-4">Aucune vente sur 30 jours</td>
+                                        <td colspan="5"><x-empty-state compact title="Aucune vente sur 30 jours" /></td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -336,7 +336,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="5" class="text-center text-muted py-4">Aucun produit en stock</td>
+                                        <td colspan="5"><x-empty-state compact title="Aucun produit en stock" /></td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -501,7 +501,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="6" class="text-center text-muted py-4">Aucun mouvement récent</td>
+                                        <td colspan="6"><x-empty-state compact title="Aucun mouvement récent" /></td>
                                     </tr>
                                 @endforelse
                             </tbody>

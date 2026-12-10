@@ -339,9 +339,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="4" class="text-center text-muted py-4">
-                                        Aucune session active
-                                    </td>
+                                    <td colspan="4"><x-empty-state compact title="Aucune session active" /></td>
                                 </tr>
                                 @endforelse
                             </tbody>

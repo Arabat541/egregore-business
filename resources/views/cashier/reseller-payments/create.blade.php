@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-cash-coin"></i> Paiement créance</h2>
+    <h1 class="h3"><i class="bi bi-cash-coin"></i> Paiement créance</h1>
     <a href="{{ route('cashier.reseller-payments.show', $reseller) }}" class="btn btn-outline-secondary">
         <i class="bi bi-arrow-left"></i> Retour
     </a>

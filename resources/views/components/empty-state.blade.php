@@ -8,6 +8,8 @@
           :action-url="route('cashier.repairs.create')"
           action-label="Nouvelle réparation"
       />
+    Variante compacte (petits tableaux, cellule de tableau) :
+      <x-empty-state compact title="Aucune vente" />
 --}}
 @props([
     'icon'        => 'bi-inbox',
@@ -17,7 +19,14 @@
     'actionLabel' => null,
     'secondaryUrl'   => null,
     'secondaryLabel' => null,
+    'compact'     => false,
 ])
+
+@if($compact)
+<div class="text-center text-muted py-3 small">
+    <i class="bi {{ $icon }} me-1" aria-hidden="true"></i>{{ $title }}
+</div>
+@else
 
 <div class="text-center py-5 px-3">
     <div class="mb-3" style="opacity:.35;">
@@ -36,3 +45,4 @@
     </div>
     @endif
 </div>
+@endif

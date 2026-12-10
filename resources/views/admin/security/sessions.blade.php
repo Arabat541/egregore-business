@@ -117,7 +117,7 @@
                             </td>
                             <td class="text-end">
                                 <form action="{{ route('admin.security.terminate-session', $session) }}" method="POST" class="d-inline"
-                                      onsubmit="return confirm('Terminer cette session ?');">
+                                      data-confirm="Terminer cette session ?">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-outline-danger btn-sm" title="Terminer la session">
@@ -126,7 +126,7 @@
                                 </form>
                                 @if($session->user)
                                 <form action="{{ route('admin.security.terminate-user-sessions', $session->user) }}" method="POST" class="d-inline"
-                                      onsubmit="return confirm('Terminer TOUTES les sessions de {{ $session->user->name }} ?');">
+                                      data-confirm="Terminer TOUTES les sessions de {{ $session->user->name }} ?">
                                     @csrf
                                     <button type="submit" class="btn btn-danger btn-sm" title="Terminer toutes les sessions">
                                         <i class="bi bi-x-octagon me-1"></i>Toutes

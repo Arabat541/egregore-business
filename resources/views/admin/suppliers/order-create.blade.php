@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-2">
-    <h2 class="mb-0"><i class="bi bi-file-earmark-plus"></i> Nouvelle Facture Fournisseur</h2>
+    <h1 class="h3 mb-0"><i class="bi bi-file-earmark-plus"></i> Nouvelle Facture Fournisseur</h1>
     <span class="badge bg-secondary fs-6" id="cartCount">0 article</span>
 </div>
 
@@ -104,7 +104,7 @@
     {{-- 3. Tableau articles (style Sage) ─────────────────────── --}}
     <div class="card mb-2 border-0 shadow-sm">
         <div class="table-responsive">
-            <table class="table table-hover mb-0" style="font-size:1rem;" id="itemsTable">
+            <table class="table table-hover mb-0 fs-6" id="itemsTable">
                 <thead style="background:#2c3e50; color:#fff;">
                     <tr>
                         <th style="width:12%; padding:.75rem 1rem;">Référence</th>

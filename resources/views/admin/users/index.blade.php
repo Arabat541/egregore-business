@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-people"></i> Gestion des utilisateurs</h2>
+    <h1 class="h3"><i class="bi bi-people"></i> Gestion des utilisateurs</h1>
     <a href="{{ route('admin.users.create') }}" class="btn btn-primary">
         <i class="bi bi-plus-circle"></i> Nouvel utilisateur
     </a>
@@ -73,7 +73,7 @@
                                     @csrf
                                     @method('PATCH')
                                     <button type="submit" class="btn btn-sm btn-outline-{{ $user->is_active ? 'warning' : 'success' }}" 
-                                            onclick="return confirm('{{ $user->is_active ? 'Désactiver' : 'Activer' }} cet utilisateur ?')">
+                                            data-confirm="{{ $user->is_active ? 'Désactiver' : 'Activer' }} cet utilisateur ?">
                                         <i class="bi bi-{{ $user->is_active ? 'pause-circle' : 'play-circle' }}"></i>
                                     </button>
                                 </form>
@@ -81,7 +81,7 @@
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-outline-danger" 
-                                            onclick="return confirm('Supprimer cet utilisateur ?')" title="Supprimer" aria-label="Supprimer">
+                                            data-confirm="Supprimer cet utilisateur ?" title="Supprimer" aria-label="Supprimer">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>
@@ -90,7 +90,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="6" class="text-center text-muted">Aucun utilisateur</td>
+                        <td colspan="6"><x-empty-state compact title="Aucun utilisateur" /></td>
                     </tr>
                     @endforelse
                 </tbody>

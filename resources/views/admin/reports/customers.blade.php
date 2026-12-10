@@ -267,7 +267,7 @@
                                     @endif
                                 @empty
                                     <tr>
-                                        <td colspan="4" class="text-center text-muted py-4">Aucune vente sur cette période</td>
+                                        <td colspan="4"><x-empty-state compact title="Aucune vente sur cette période" /></td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -310,7 +310,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="3" class="text-center text-muted py-4">Aucune réparation sur cette période</td>
+                                        <td colspan="3"><x-empty-state compact title="Aucune réparation sur cette période" /></td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -459,7 +459,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="9" class="text-center text-muted py-4">Aucun revendeur actif sur cette période</td>
+                                        <td colspan="9"><x-empty-state compact title="Aucun revendeur actif sur cette période" /></td>
                                     </tr>
                                 @endforelse
                             </tbody>

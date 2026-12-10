@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-box-seam"></i> {{ $product->name }}</h2>
+    <h1 class="h3"><i class="bi bi-box-seam"></i> {{ $product->name }}</h1>
     <div>
         <a href="{{ route('admin.products.edit', $product) }}" class="btn btn-primary">
             <i class="bi bi-pencil"></i> Modifier
@@ -175,7 +175,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="8" class="text-center text-muted">Aucun mouvement</td>
+                        <td colspan="8"><x-empty-state compact title="Aucun mouvement" /></td>
                     </tr>
                     @endforelse
                 </tbody>

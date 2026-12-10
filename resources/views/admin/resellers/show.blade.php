@@ -14,7 +14,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-person-badge"></i> {{ $reseller->company_name }}</h2>
+    <h1 class="h3"><i class="bi bi-person-badge"></i> {{ $reseller->company_name }}</h1>
     <div>
         @if(auth()->user()->hasRole('admin'))
         <a href="{{ route('admin.resellers.statement', $reseller) }}" class="btn btn-info">
@@ -133,7 +133,7 @@
                 <i class="bi bi-clipboard"></i> Copier
             </button>
             <form method="POST" action="{{ route($routePrefix . '.resellers.portal-link', $reseller) }}"
-                  onsubmit="return confirm('L\'ancien lien ne fonctionnera plus. Continuer ?');">
+                  data-confirm="L'ancien lien ne fonctionnera plus. Continuer ?">
                 @csrf
                 <button type="submit" class="btn btn-outline-danger rounded-start-0">
                     <i class="bi bi-arrow-repeat"></i> Nouveau lien
@@ -218,7 +218,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="6" class="text-center text-muted">Aucune vente</td>
+                        <td colspan="6"><x-empty-state compact title="Aucune vente" /></td>
                     </tr>
                     @endforelse
                 </tbody>
@@ -274,7 +274,7 @@
                     @endif
                     @empty
                     <tr>
-                        <td colspan="7" class="text-center text-muted">Aucun paiement</td>
+                        <td colspan="7"><x-empty-state compact title="Aucun paiement" /></td>
                     </tr>
                     @endforelse
                 </tbody>

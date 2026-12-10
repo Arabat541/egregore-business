@@ -183,7 +183,7 @@
 
                     @if($expense->status === 'pending')
                         <form action="{{ route('cashier.expenses.destroy', $expense) }}" method="POST" 
-                              onsubmit="return confirm('Supprimer cette dépense ?')">
+                              data-confirm="Supprimer cette dépense ?">
                             @csrf
                             @method('DELETE')
                             <button type="submit" class="btn btn-outline-danger w-100">

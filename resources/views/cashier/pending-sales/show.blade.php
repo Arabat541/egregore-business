@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-check-circle"></i> Valider la vente</h2>
+    <h1 class="h3"><i class="bi bi-check-circle"></i> Valider la vente</h1>
     <a href="{{ route('cashier.pending-sales.create', ['reseller_id' => $pendingSale->reseller_id]) }}" class="btn btn-outline-secondary">
         <i class="bi bi-arrow-left"></i> Retour
     </a>
@@ -70,7 +70,7 @@
                                 <td>
                                     {{ $item->product->name }}
                                     @if($item->product->category)
-                                        <br><span class="badge bg-secondary" style="font-size:.65rem;">{{ $item->product->category->name }}</span>
+                                        <br><span class="badge bg-secondary" style="font-size:.75rem;">{{ $item->product->category->name }}</span>
                                     @endif
                                 </td>
                                 <td class="text-center">{{ $item->quantity }}</td>
@@ -189,7 +189,7 @@
                 <hr>
 
                 <form action="{{ route('cashier.pending-sales.cancel', $pendingSale) }}" method="POST"
-                      onsubmit="return confirm('Êtes-vous sûr de vouloir annuler cette vente en attente ? Les articles ne seront pas vendus.')">
+                      data-confirm="Êtes-vous sûr de vouloir annuler cette vente en attente ? Les articles ne seront pas vendus.">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn btn-outline-danger w-100">

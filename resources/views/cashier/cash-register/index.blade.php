@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-cash-stack"></i> Gestion de la caisse</h2>
+    <h1 class="h3"><i class="bi bi-cash-stack"></i> Gestion de la caisse</h1>
 </div>
 
 @if($cashRegister)
@@ -86,7 +86,7 @@
                         <td class="{{ $t->amount >= 0 ? 'text-success' : 'text-danger' }}">{{ number_format($t->amount, 0, ',', ' ') }}</td>
                     </tr>
                     @empty
-                    <tr><td colspan="4" class="text-center text-muted">Aucune transaction</td></tr>
+                    <tr><td colspan="4"><x-empty-state compact title="Aucune transaction" /></td></tr>
                     @endforelse
                 </tbody>
             </table></div>

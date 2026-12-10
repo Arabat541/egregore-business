@@ -47,7 +47,7 @@
                             <i class="bi {{ $step['icon'] }}"></i>
                         @endif
                     </div>
-                    <small class="mt-1 text-center {{ $textCol }}" style="font-size:.7rem;line-height:1.2;{{ $current ? 'font-weight:700;' : '' }}">
+                    <small class="mt-1 text-center {{ $textCol }}" style="font-size:.75rem;line-height:1.2;{{ $current ? 'font-weight:700;' : '' }}">
                         {{ $step['label'] }}
                     </small>
                 </div>

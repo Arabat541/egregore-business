@@ -17,7 +17,7 @@
     <a href="{{ route('profile.edit') }}" class="btn btn-outline-secondary btn-sm me-3" title="Retour" aria-label="Retour">
         <i class="bi bi-arrow-left"></i>
     </a>
-    <h2 class="mb-0"><i class="bi bi-shield-lock"></i> Configurer Google Authenticator</h2>
+    <h1 class="h3 mb-0"><i class="bi bi-shield-lock"></i> Configurer Google Authenticator</h1>
 </div>
 
 <div class="row justify-content-center">

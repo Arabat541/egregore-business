@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-cart-plus"></i> Vente en attente — Réparateur</h2>
+    <h1 class="h3"><i class="bi bi-cart-plus"></i> Vente en attente — Réparateur</h1>
     <a href="{{ route('cashier.pending-sales.index') }}" class="btn btn-outline-secondary">
         <i class="bi bi-arrow-left"></i> Retour
     </a>
@@ -173,7 +173,7 @@
                                         </td>
                                         <td>
                                             <form action="{{ route('cashier.pending-sales.remove-item', $item) }}" method="POST"
-                                                  onsubmit="return confirm('Retirer cet article ?')">
+                                                  data-confirm="Retirer cet article ?">
                                                 @csrf
                                                 @method('DELETE')
                                                 <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer" aria-label="Supprimer">

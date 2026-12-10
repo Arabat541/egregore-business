@@ -8,10 +8,10 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>
+    <h1 class="h3">
         <i class="bi bi-tools"></i> {{ $repair->repair_number }}
         <span class="badge bg-{{ $repair->status_color }}">{{ $repair->status_label }}</span>
-    </h2>
+    </h1>
     <a href="{{ route('technician.repairs.index') }}" class="btn btn-outline-secondary">
         <i class="bi bi-arrow-left"></i> Retour
     </a>
@@ -160,7 +160,7 @@
                                 <form action="{{ route('technician.repairs.remove-part', [$repair, $part]) }}" method="POST" class="d-inline">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Supprimer cette pièce ?')" title="Supprimer" aria-label="Supprimer">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" data-confirm="Supprimer cette pièce ?" title="Supprimer" aria-label="Supprimer">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>

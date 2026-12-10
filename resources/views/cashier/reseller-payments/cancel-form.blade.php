@@ -188,7 +188,7 @@
 
                         <div class="d-flex gap-2">
                             <button type="submit" class="btn btn-danger"
-                                    onclick="return confirm('Confirmer l\'annulation de ce paiement ? Cette action est irréversible.')">
+                                    data-confirm="Confirmer l'annulation de ce paiement ? Cette action est irréversible.">
                                 <i class="bi bi-x-circle me-1"></i>Confirmer l'annulation
                             </button>
                             <a href="{{ route('cashier.reseller-payments.show', $reseller) }}"

@@ -36,6 +36,23 @@
             box-shadow: 2px 0 10px rgba(0,0,0,0.1);
         }
 
+        .cursor-pointer { cursor: pointer; }
+
+        /* Écrans tactiles (téléphone, tablette) : cibles d'au moins 44 px pour le
+           doigt. À la souris, les petits boutons gardent leur taille compacte. */
+        @@media (pointer: coarse) {
+            .btn-sm, .btn-group-sm > .btn {
+                min-height: 44px;
+                min-width: 44px;
+                display: inline-flex;
+                align-items: center;
+                justify-content: center;
+            }
+            .form-control-sm, .form-select-sm {
+                min-height: 44px;
+            }
+        }
+
         /* Sous 768 px : le menu devient un panneau coulissant (offcanvas). */
         @@media (max-width: 767.98px) {
             .sidebar.offcanvas-md {
@@ -315,8 +332,73 @@
         </div>
     </div>
 
+    {{-- Fenêtre de confirmation unique de l'application (remplace les confirm() natifs).
+         Usage : data-confirm="Message ?" sur un formulaire, un bouton ou un lien. --}}
+    <div class="modal fade" id="confirmModal" tabindex="-1" aria-labelledby="confirmModalTitle" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h2 class="modal-title fs-5" id="confirmModalTitle"><i class="bi bi-question-circle text-warning me-2"></i>Confirmation</h2>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body js-confirm-message" style="white-space: pre-line;"></div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
+                    <button type="button" class="btn btn-primary js-confirm-ok">Confirmer</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Bootstrap JS -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Confirmations : une seule fenêtre Bootstrap pour toute l'application.
+        (function () {
+            const el = document.getElementById('confirmModal');
+            const modal = bootstrap.Modal.getOrCreateInstance(el);
+            let pending = null;
+
+            /** Ouvre la fenêtre ; renvoie une promesse résolue à true (Confirmer) ou false. */
+            window.egConfirm = function (message) {
+                el.querySelector('.js-confirm-message').textContent = message;
+                modal.show();
+                return new Promise(resolve => { pending = resolve; });
+            };
+            el.querySelector('.js-confirm-ok').addEventListener('click', () => {
+                const r = pending; pending = null; modal.hide(); r && r(true);
+            });
+            el.addEventListener('hidden.bs.modal', () => { const r = pending; pending = null; r && r(false); });
+            el.addEventListener('shown.bs.modal', () => el.querySelector('.js-confirm-ok').focus());
+
+            // Formulaires : data-confirm sur le <form> ou sur le bouton qui l'envoie.
+            document.addEventListener('submit', async function (e) {
+                const form = e.target;
+                const msg = form.dataset.confirm || (e.submitter && e.submitter.dataset.confirm);
+                if (!msg) return;
+                if (form.dataset.confirmed === '1') { delete form.dataset.confirmed; return; }
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                if (await window.egConfirm(msg)) {
+                    form.dataset.confirmed = '1';
+                    form.requestSubmit(e.submitter || undefined);
+                }
+            }, true);
+
+            // Liens et boutons hors envoi de formulaire.
+            document.addEventListener('click', async function (e) {
+                const t = e.target.closest('[data-confirm]');
+                if (!t || t.tagName === 'FORM' || t.type === 'submit') return;
+                if (t.dataset.confirmed === '1') { delete t.dataset.confirmed; return; }
+                e.preventDefault();
+                e.stopImmediatePropagation();
+                if (await window.egConfirm(t.dataset.confirm)) {
+                    t.dataset.confirmed = '1';
+                    t.click();
+                }
+            }, true);
+        })();
+    </script>
     <!-- Custom JS -->
     <script>
         // CSRF Token for AJAX
@@ -484,7 +566,7 @@
 
             let html = '';
             Object.entries(groups).forEach(([group, items]) => {
-                html += '<div class="mb-2"><div class="px-2 py-1 text-uppercase text-muted" style="font-size:.7rem;letter-spacing:.08em;">' +
+                html += '<div class="mb-2"><div class="px-2 py-1 text-uppercase text-muted" style="font-size:.75rem;letter-spacing:.08em;">' +
                     escHtml(group) + '</div>';
                 items.forEach(item => {
                     const isProduct = group === 'Produits' && item.price !== undefined;

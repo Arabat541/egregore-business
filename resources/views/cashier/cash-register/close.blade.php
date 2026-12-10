@@ -85,7 +85,7 @@
 
                         <div class="d-grid">
                             <button type="submit" class="btn btn-warning btn-lg fw-bold"
-                                    onclick="return confirm('Confirmer la fermeture de caisse ?')">
+                                    data-confirm="Confirmer la fermeture de caisse ?">
                                 <i class="bi bi-lock me-2"></i>Fermer la caisse
                             </button>
                         </div>

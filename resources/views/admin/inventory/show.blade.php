@@ -9,7 +9,7 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h2><i class="bi bi-clipboard-check"></i> Inventaire {{ $inventory->reference }}</h2>
+        <h1 class="h3"><i class="bi bi-clipboard-check"></i> Inventaire {{ $inventory->reference }}</h1>
         <p class="text-muted mb-0">
             {{ $inventory->shop?->name ?? 'N/A' }} - Créé par {{ $inventory->user?->name ?? 'N/A' }} le {{ $inventory->created_at->format('d/m/Y H:i') }}
         </p>
@@ -120,7 +120,7 @@
                 <div class="d-grid gap-2">
                     @if($stats['counted'] == $stats['total'] || $stats['counted'] > 0)
                         <form action="{{ route('admin.inventory.complete', $inventory) }}" method="POST" 
-                              onsubmit="return confirm('Terminer l\'inventaire ? Les produits non comptés seront laissés de côté : leur stock ne changera pas.')">
+                              data-confirm="Terminer l'inventaire ? Les produits non comptés seront laissés de côté : leur stock ne changera pas.">
                             @csrf
                             <button type="submit" class="btn btn-warning w-100">
                                 <i class="bi bi-check-circle"></i> Terminer l'inventaire
@@ -129,7 +129,7 @@
                     @endif
                     
                     <form action="{{ route('admin.inventory.cancel', $inventory) }}" method="POST" 
-                          onsubmit="return confirm('Annuler cet inventaire ?')">
+                          data-confirm="Annuler cet inventaire ?">
                         @csrf
                         <button type="submit" class="btn btn-outline-danger w-100">
                             <i class="bi bi-x-circle"></i> Annuler
@@ -224,7 +224,7 @@
                             <i class="bi bi-file-text"></i> Voir le rapport
                         </a>
                         <form action="{{ route('admin.inventory.validate', $inventory) }}" method="POST" class="d-inline"
-                              onsubmit="return confirm('Valider et corriger le stock ? Cette action est irréversible.')">
+                              data-confirm="Valider et corriger le stock ? Cette action est irréversible.">
                             @csrf
                             <button type="submit" class="btn btn-success">
                                 <i class="bi bi-check-lg"></i> Valider et corriger le stock

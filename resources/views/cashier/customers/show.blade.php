@@ -9,7 +9,7 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h2 class="mb-0"><i class="bi bi-person-circle"></i> {{ $customer->full_name }}</h2>
+        <h1 class="h3 mb-0"><i class="bi bi-person-circle"></i> {{ $customer->full_name }}</h1>
         <small class="text-muted">Client depuis {{ $customer->created_at->format('d/m/Y') }}</small>
     </div>
     <div class="d-flex gap-2">
@@ -193,7 +193,7 @@
                                 </td>
                             </tr>
                             @empty
-                            <tr><td colspan="7" class="text-center text-muted py-3">Aucune vente</td></tr>
+                            <tr><td colspan="7"><x-empty-state compact title="Aucune vente" /></td></tr>
                             @endforelse
                         </tbody>
                         @if($customer->sales->isNotEmpty())
@@ -249,7 +249,7 @@
                                 </td>
                             </tr>
                             @empty
-                            <tr><td colspan="7" class="text-center text-muted py-3">Aucune réparation</td></tr>
+                            <tr><td colspan="7"><x-empty-state compact title="Aucune réparation" /></td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -289,7 +289,7 @@
                                 </td>
                             </tr>
                             @empty
-                            <tr><td colspan="6" class="text-center text-muted py-3">Aucun ticket SAV</td></tr>
+                            <tr><td colspan="6"><x-empty-state compact title="Aucun ticket SAV" /></td></tr>
                             @endforelse
                         </tbody>
                     </table>
@@ -343,7 +343,7 @@
                                 </td>
                             </tr>
                             @empty
-                            <tr><td colspan="6" class="text-center text-muted py-3">Aucun paiement enregistré</td></tr>
+                            <tr><td colspan="6"><x-empty-state compact title="Aucun paiement enregistré" /></td></tr>
                             @endforelse
                         </tbody>
                         @if($payments->isNotEmpty())

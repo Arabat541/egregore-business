@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-tools"></i> Réparations</h2>
+    <h1 class="h3"><i class="bi bi-tools"></i> Réparations</h1>
     <a href="{{ route('cashier.repairs.create') }}" class="btn btn-primary">
         <i class="bi bi-plus-circle"></i> Nouvelle réparation
     </a>

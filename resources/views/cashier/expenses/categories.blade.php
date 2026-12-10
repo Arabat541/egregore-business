@@ -51,7 +51,7 @@
                                 @if($category->expenses_count == 0)
                                     <li>
                                         <form action="{{ route('cashier.expenses.categories.destroy', $category) }}" method="POST"
-                                              onsubmit="return confirm('Supprimer cette catégorie ?')">
+                                              data-confirm="Supprimer cette catégorie ?">
                                             @csrf
                                             @method('DELETE')
                                             <button type="submit" class="dropdown-item text-danger">

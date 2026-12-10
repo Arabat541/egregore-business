@@ -413,7 +413,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="4" class="text-center text-muted py-4">Aucune vente sur cette période</td>
+                                        <td colspan="4"><x-empty-state compact title="Aucune vente sur cette période" /></td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -465,7 +465,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="4" class="text-center text-muted py-4">Aucune donnée</td>
+                                        <td colspan="4"><x-empty-state compact title="Aucune donnée" /></td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -515,7 +515,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="4" class="text-center text-muted py-4">Aucune donnée</td>
+                                        <td colspan="4"><x-empty-state compact title="Aucune donnée" /></td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -571,7 +571,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="6" class="text-center text-muted py-4">Aucune vente revendeur sur cette période</td>
+                                        <td colspan="6"><x-empty-state compact title="Aucune vente revendeur sur cette période" /></td>
                                     </tr>
                                 @endforelse
                             </tbody>

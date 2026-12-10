@@ -9,7 +9,7 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h2><i class="bi bi-pencil-square text-warning me-2"></i>Modifier la vente</h2>
+        <h1 class="h3"><i class="bi bi-pencil-square text-warning me-2"></i>Modifier la vente</h1>
         <small class="text-muted">
             <code>{{ $sale->invoice_number }}</code> —
             {{ $sale->created_at->format('d/m/Y à H:i') }} —
@@ -353,7 +353,8 @@ document.getElementById('productSelect').addEventListener('change', function() {
 });
 
 // Confirmation avant soumission si le total a changé
-document.getElementById('editForm').addEventListener('submit', function(e) {
+document.getElementById('editForm').addEventListener('submit', async function(e) {
+    if (this.dataset.totalConfirmed === '1') { delete this.dataset.totalConfirmed; return; }
     const oldTotal = {{ (int) $sale->total_amount }};
     const subtotal = Array.from(document.querySelectorAll('.item-qty')).reduce((acc, inp, i) => {
         const row = inp.closest('tr');
@@ -366,8 +367,10 @@ document.getElementById('editForm').addEventListener('submit', function(e) {
     if (newTotal !== oldTotal) {
         const diff = newTotal - oldTotal;
         const sign = diff > 0 ? '+' : '';
-        if (!confirm(`Le total passe de ${oldTotal.toLocaleString('fr-FR')} à ${newTotal.toLocaleString('fr-FR')} FCFA (${sign}${diff.toLocaleString('fr-FR')} FCFA).\n\nConfirmer la modification ?`)) {
-            e.preventDefault();
+        e.preventDefault();
+        if (await window.egConfirm(`Le total passe de ${oldTotal.toLocaleString('fr-FR')} à ${newTotal.toLocaleString('fr-FR')} FCFA (${sign}${diff.toLocaleString('fr-FR')} FCFA).\n\nConfirmer la modification ?`)) {
+            this.dataset.totalConfirmed = '1';
+            this.requestSubmit(e.submitter || undefined);
         }
     }
 });

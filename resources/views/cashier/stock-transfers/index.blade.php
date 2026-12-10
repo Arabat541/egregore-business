@@ -8,12 +8,12 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>
+    <h1 class="h3">
         <i class="bi bi-arrow-left-right text-primary me-2"></i>Transferts de stock
         @if($pendingCount > 0)
             <span class="badge bg-danger fs-6 ms-1">{{ $pendingCount }} à confirmer</span>
         @endif
-    </h2>
+    </h1>
     <a href="{{ route('cashier.stock-transfers.create') }}" class="btn btn-primary">
         <i class="bi bi-plus-circle me-1"></i> Initier un transfert
     </a>

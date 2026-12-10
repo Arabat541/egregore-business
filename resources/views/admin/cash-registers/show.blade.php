@@ -27,7 +27,7 @@
             @if($cashRegister->status === 'closed' && $cashRegister->date->isToday())
                 <form action="{{ route('admin.cash-registers.reopen', $cashRegister) }}" method="POST" class="d-inline">
                     @csrf
-                    <button type="submit" class="btn btn-warning" onclick="return confirm('Réouvrir cette caisse ?');">
+                    <button type="submit" class="btn btn-warning" data-confirm="Réouvrir cette caisse ?">
                         <i class="bi bi-unlock me-1"></i>Réouvrir
                     </button>
                 </form>

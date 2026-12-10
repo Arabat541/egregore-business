@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-receipt"></i> Historique des ventes</h2>
+    <h1 class="h3"><i class="bi bi-receipt"></i> Historique des ventes</h1>
     <div class="d-flex gap-2">
         <a href="{{ route('cashier.sales.export-pdf', request()->only(['search','client_type','payment_status','date_from','date_to'])) }}"
            class="btn btn-outline-danger" target="_blank">

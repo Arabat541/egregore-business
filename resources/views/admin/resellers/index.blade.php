@@ -14,7 +14,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-person-badge"></i> Gestion des réparateurs</h2>
+    <h1 class="h3"><i class="bi bi-person-badge"></i> Gestion des réparateurs</h1>
     <div class="d-flex gap-2">
         @if(auth()->user()->hasRole('admin'))
         <a href="{{ route('admin.resellers.merge') }}" class="btn btn-outline-warning">
@@ -113,7 +113,7 @@
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="btn btn-sm btn-outline-danger" 
-                                        onclick="return confirm('Supprimer ce réparateur ?')" title="Supprimer" aria-label="Supprimer">
+                                        data-confirm="Supprimer ce réparateur ?" title="Supprimer" aria-label="Supprimer">
                                     <i class="bi bi-trash"></i>
                                 </button>
                             </form>
@@ -122,7 +122,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="7" class="text-center text-muted">Aucun réparateur</td>
+                        <td colspan="7"><x-empty-state compact title="Aucun réparateur" /></td>
                     </tr>
                     @endforelse
                 </tbody>

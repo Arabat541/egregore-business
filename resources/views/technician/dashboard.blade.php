@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-speedometer2"></i> Tableau de bord Technicien</h2>
+    <h1 class="h3"><i class="bi bi-speedometer2"></i> Tableau de bord Technicien</h1>
 </div>
 
 <!-- Statistiques -->

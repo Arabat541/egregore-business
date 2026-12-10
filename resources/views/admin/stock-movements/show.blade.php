@@ -9,7 +9,7 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h2><i class="bi bi-arrow-left-right"></i> Détail du mouvement</h2>
+        <h1 class="h3"><i class="bi bi-arrow-left-right"></i> Détail du mouvement</h1>
         <p class="text-muted mb-0">{{ $stockMovement->created_at->format('d/m/Y H:i:s') }}</p>
     </div>
     <a href="{{ route('admin.stock-movements.index') }}" class="btn btn-outline-secondary">

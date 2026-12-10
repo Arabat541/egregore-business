@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-truck me-2"></i>Fournisseurs</h2>
+    <h1 class="h3"><i class="bi bi-truck me-2"></i>Fournisseurs</h1>
     <div>
         <a href="{{ route('admin.suppliers.low-stock') }}" class="btn btn-warning">
             <i class="bi bi-exclamation-triangle me-1"></i>Produits à commander
@@ -117,7 +117,7 @@
                                 </a>
                                 <form action="{{ route('admin.suppliers.destroy', $supplier) }}" 
                                       method="POST" class="d-inline"
-                                      onsubmit="return confirm('Supprimer ce fournisseur ?')">
+                                      data-confirm="Supprimer ce fournisseur ?">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer">

@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-file-earmark-text"></i> Factures Fournisseurs</h2>
+    <h1 class="h3"><i class="bi bi-file-earmark-text"></i> Factures Fournisseurs</h1>
     <a href="{{ route('admin.suppliers.orders.create') }}" class="btn btn-primary">
         <i class="bi bi-plus-lg"></i> Nouvelle facture
     </a>
@@ -171,7 +171,7 @@
                                         @endif
                                     </div>
                                     @if($order->status === 'draft')
-                                        <form id="delete-order-{{ $order->id }}" action="{{ route('admin.suppliers.orders.destroy', $order) }}" method="POST" class="d-none" onsubmit="return confirm('Supprimer cette facture ?')">
+                                        <form id="delete-order-{{ $order->id }}" action="{{ route('admin.suppliers.orders.destroy', $order) }}" method="POST" class="d-none" data-confirm="Supprimer cette facture ?">
                                             @csrf
                                             @method('DELETE')
                                         </form>

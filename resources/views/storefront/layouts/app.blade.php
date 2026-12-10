@@ -644,7 +644,7 @@
 
         /* ===== Utilities ===== */
         .sf-badge-stock {
-            font-size: .7rem;
+            font-size: .75rem;
             font-weight: 600;
         }
         .sf-glass {

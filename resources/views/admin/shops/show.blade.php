@@ -9,7 +9,7 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h2><i class="bi bi-shop me-2"></i>{{ $shop->name }}</h2>
+        <h1 class="h3"><i class="bi bi-shop me-2"></i>{{ $shop->name }}</h1>
         <span class="badge bg-dark">{{ $shop->code }}</span>
         @if($shop->is_active)
             <span class="badge bg-success">Active</span>
@@ -153,7 +153,7 @@
                                     <span class="badge bg-secondary ms-2">{{ $user->roles->first()?->name ?? '-' }}</span>
                                 </div>
                                 <form action="{{ route('admin.shops.remove-user', [$shop, $user]) }}" method="POST"
-                                      onsubmit="return confirm('Retirer cet utilisateur de la boutique ?');">
+                                      data-confirm="Retirer cet utilisateur de la boutique ?">
                                     @csrf
                                     @method('DELETE')
                                     <button type="submit" class="btn btn-sm btn-outline-danger" title="Retirer">
@@ -183,7 +183,7 @@
                 <p class="text-muted mb-0 small">Cette action est irréversible. Tous les utilisateurs doivent être retirés avant.</p>
             </div>
             <form action="{{ route('admin.shops.destroy', $shop) }}" method="POST"
-                  onsubmit="return confirm('Êtes-vous sûr de vouloir supprimer cette boutique ?');">
+                  data-confirm="Êtes-vous sûr de vouloir supprimer cette boutique ?">
                 @csrf
                 @method('DELETE')
                 <button type="submit" class="btn btn-danger" {{ $shop->users->count() > 0 ? 'disabled' : '' }}>

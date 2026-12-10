@@ -646,7 +646,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="9" class="text-center text-muted py-4">Aucune caisse sur cette période</td>
+                                        <td colspan="9"><x-empty-state compact title="Aucune caisse sur cette période" /></td>
                                     </tr>
                                 @endforelse
                             </tbody>

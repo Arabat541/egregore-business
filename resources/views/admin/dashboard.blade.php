@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-speedometer2"></i> Tableau de bord</h2>
+    <h1 class="h3"><i class="bi bi-speedometer2"></i> Tableau de bord</h1>
     <div class="d-flex align-items-center gap-3">
         <form method="GET" action="{{ route('admin.dashboard') }}" class="d-flex align-items-center gap-2">
             <label for="shop_id" class="text-muted fw-semibold text-nowrap mb-0">
@@ -64,7 +64,7 @@
 <div class="row g-4 mb-4">
     <div class="col-md-3">
         <a href="{{ route('admin.reports.sales', array_filter(['shop_id'=>$selectedShopId])) }}" class="text-decoration-none">
-        <div class="card stat-card h-100" style="transition:.15s;cursor:pointer;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+        <div class="card stat-card h-100 cursor-pointer" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''" style="transition:.15s;">
             <div class="card-body">
                 <div class="d-flex justify-content-between">
                     <div>
@@ -82,7 +82,7 @@
     </div>
     <div class="col-md-3">
         <a href="{{ route('admin.reports.sales', array_filter(['shop_id'=>$selectedShopId])) }}" class="text-decoration-none">
-        <div class="card stat-card success h-100" style="transition:.15s;cursor:pointer;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+        <div class="card stat-card success h-100 cursor-pointer" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''" style="transition:.15s;">
             <div class="card-body">
                 <div class="d-flex justify-content-between">
                     <div>
@@ -100,7 +100,7 @@
     </div>
     <div class="col-md-3">
         <a href="{{ route('admin.reports.repairs', array_filter(['shop_id'=>$selectedShopId])) }}" class="text-decoration-none">
-        <div class="card stat-card warning h-100" style="transition:.15s;cursor:pointer;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+        <div class="card stat-card warning h-100 cursor-pointer" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''" style="transition:.15s;">
             <div class="card-body">
                 <div class="d-flex justify-content-between">
                     <div>
@@ -122,7 +122,7 @@
     </div>
     <div class="col-md-3">
         <a href="{{ route('admin.resellers.index') }}" class="text-decoration-none">
-        <div class="card stat-card danger h-100" style="transition:.15s;cursor:pointer;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+        <div class="card stat-card danger h-100 cursor-pointer" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''" style="transition:.15s;">
             <div class="card-body">
                 <div class="d-flex justify-content-between">
                     <div>
@@ -144,7 +144,7 @@
 <div class="row g-4 mb-4">
     <div class="col-md-3">
         <a href="{{ route('admin.products.index', array_filter(['shop_id'=>$selectedShopId])) }}" class="text-decoration-none">
-        <div class="card h-100" style="transition:.15s;cursor:pointer;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+        <div class="card h-100 cursor-pointer" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''" style="transition:.15s;">
             <div class="card-body text-center">
                 <h4 class="mb-0">{{ $stats['total_products'] }}</h4>
                 <small class="text-muted">Produits total</small>
@@ -154,7 +154,7 @@
     </div>
     <div class="col-md-3">
         <a href="{{ route('admin.products.low-stock', array_filter(['shop_id'=>$selectedShopId])) }}" class="text-decoration-none">
-        <div class="card border-warning h-100" style="transition:.15s;cursor:pointer;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+        <div class="card border-warning h-100 cursor-pointer" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''" style="transition:.15s;">
             <div class="card-body text-center">
                 <h4 class="mb-0 text-warning">{{ $stats['low_stock_products'] }}</h4>
                 <small class="text-muted">Stock faible</small>
@@ -164,7 +164,7 @@
     </div>
     <div class="col-md-3">
         <a href="{{ route('admin.products.low-stock', array_filter(['shop_id'=>$selectedShopId, 'filter'=>'out'])) }}" class="text-decoration-none">
-        <div class="card border-danger h-100" style="transition:.15s;cursor:pointer;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+        <div class="card border-danger h-100 cursor-pointer" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''" style="transition:.15s;">
             <div class="card-body text-center">
                 <h4 class="mb-0 text-danger">{{ $stats['out_of_stock_products'] }}</h4>
                 <small class="text-muted">Rupture de stock</small>
@@ -174,7 +174,7 @@
     </div>
     <div class="col-md-3">
         <a href="{{ route('sav.index') }}" class="text-decoration-none">
-        <div class="card h-100" style="border-color:#6f42c1;transition:.15s;cursor:pointer;" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''">
+        <div class="card h-100 cursor-pointer" onmouseover="this.style.transform='translateY(-2px)'" onmouseout="this.style.transform=''" style="border-color:#6f42c1; transition:.15s;">
             <div class="card-body text-center">
                 <h4 class="mb-0" style="color:#6f42c1;">{{ $stats['sav_open_tickets'] }}</h4>
                 <small class="text-muted">Tickets S.A.V ouverts</small>
@@ -484,7 +484,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="{{ $selectedShopId ? 4 : 5 }}" class="text-center text-muted">Aucune vente</td>
+                                <td colspan="{{ $selectedShopId ? 4 : 5 }}"><x-empty-state compact title="Aucune vente" /></td>
                             </tr>
                             @endforelse
                         </tbody>
@@ -529,7 +529,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="{{ $selectedShopId ? 4 : 5 }}" class="text-center text-muted">Aucune réparation</td>
+                                <td colspan="{{ $selectedShopId ? 4 : 5 }}"><x-empty-state compact title="Aucune réparation" /></td>
                             </tr>
                             @endforelse
                         </tbody>
@@ -577,7 +577,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="6" class="text-center text-muted">Aucune réparation terminée</td>
+                                <td colspan="6"><x-empty-state compact title="Aucune réparation terminée" /></td>
                             </tr>
                             @endforelse
                         </tbody>
@@ -626,7 +626,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="{{ $selectedShopId ? 4 : 5 }}" class="text-center text-muted">Aucune dépense</td>
+                                <td colspan="{{ $selectedShopId ? 4 : 5 }}"><x-empty-state compact title="Aucune dépense" /></td>
                             </tr>
                             @endforelse
                         </tbody>

@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-credit-card"></i> Créances réparateurs</h2>
+    <h1 class="h3"><i class="bi bi-credit-card"></i> Créances réparateurs</h1>
 </div>
 
 <div class="row g-4 mb-4">
@@ -167,7 +167,7 @@
                     </div>
                     @empty
                     <tr>
-                        <td colspan="6" class="text-center text-muted">Aucune créance en cours</td>
+                        <td colspan="6"><x-empty-state compact title="Aucune créance en cours" /></td>
                     </tr>
                     @endforelse
                 </tbody>

@@ -375,7 +375,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="4" class="text-center text-muted">Aucun ticket</td>
+                                    <td colspan="4"><x-empty-state compact title="Aucun ticket" /></td>
                                 </tr>
                                 @endforelse
                             </tbody>
@@ -432,7 +432,7 @@
                                 @endif
                                 @empty
                                 <tr>
-                                    <td colspan="4" class="text-center text-muted">Aucune donnée</td>
+                                    <td colspan="4"><x-empty-state compact title="Aucune donnée" /></td>
                                 </tr>
                                 @endforelse
                             </tbody>
@@ -485,7 +485,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="5" class="text-center text-muted">Aucun produit</td>
+                                    <td colspan="5"><x-empty-state compact title="Aucun produit" /></td>
                                 </tr>
                                 @endforelse
                             </tbody>
@@ -540,7 +540,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="3" class="text-center text-muted">Aucun client avec ≥ 2 tickets</td>
+                                    <td colspan="3"><x-empty-state compact title="Aucun client avec ≥ 2 tickets" /></td>
                                 </tr>
                                 @endforelse
                             </tbody>
@@ -650,7 +650,7 @@
                                 </tr>
                                 @empty
                                 <tr>
-                                    <td colspan="6" class="text-center text-muted">Aucun remboursement</td>
+                                    <td colspan="6"><x-empty-state compact title="Aucun remboursement" /></td>
                                 </tr>
                                 @endforelse
                             </tbody>

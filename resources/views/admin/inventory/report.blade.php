@@ -9,7 +9,7 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h2><i class="bi bi-file-text"></i> Rapport d'inventaire</h2>
+        <h1 class="h3"><i class="bi bi-file-text"></i> Rapport d'inventaire</h1>
         <p class="text-muted mb-0">{{ $inventory->reference }} - {{ $inventory->shop->name }}</p>
     </div>
     <div>

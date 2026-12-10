@@ -11,7 +11,7 @@
 
     <!-- En-tête -->
     <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="mb-0"><i class="bi bi-gear"></i> Paramètres</h2>
+        <h1 class="h3 mb-0"><i class="bi bi-gear"></i> Paramètres</h1>
         @if($shops->count() > 0)
         <div class="d-flex align-items-center gap-2">
             <select id="shop_selector" class="form-select form-select-sm" style="min-width: 220px;" onchange="changeShop(this.value)">
@@ -25,7 +25,7 @@
             @if($selectedShopId)
                 <span class="badge bg-info fs-6"><i class="bi bi-shop me-1"></i>{{ $shops->find($selectedShopId)->name ?? '' }}</span>
                 <form action="{{ route('admin.settings.reset-to-global', $selectedShopId) }}" method="POST" class="d-inline"
-                      onsubmit="return confirm('Réinitialiser aux valeurs globales ?');">
+                      data-confirm="Réinitialiser aux valeurs globales ?">
                     @csrf
                     @method('DELETE')
                     <button type="submit" class="btn btn-outline-warning btn-sm" title="Réinitialiser" aria-label="Réinitialiser">
@@ -442,7 +442,7 @@
                                         <span class="badge bg-secondary rounded-pill">Inactif</span>
                                     @endif
                                     <form action="{{ route('admin.payment-methods.destroy', $method) }}" method="POST" class="d-inline"
-                                          onsubmit="return confirm('Supprimer ?');">
+                                          data-confirm="Supprimer ?">
                                         @csrf
                                         @method('DELETE')
                                         <button type="submit" class="btn btn-sm btn-outline-danger border-0" title="Supprimer" aria-label="Supprimer">

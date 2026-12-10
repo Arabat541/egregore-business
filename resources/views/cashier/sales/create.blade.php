@@ -20,7 +20,7 @@
 </style>
 @endpush
 <div class="d-flex justify-content-between align-items-center mb-2">
-    <h2 class="mb-0"><i class="bi bi-cart-plus"></i> Nouvelle vente</h2>
+    <h1 class="h3 mb-0"><i class="bi bi-cart-plus"></i> Nouvelle vente</h1>
     <span class="badge bg-secondary fs-6" id="cartCount">0 article</span>
 </div>
 
@@ -112,7 +112,7 @@
     {{-- 3. Tableau articles (style Sage) ─────────────────────── --}}
     <div class="card mb-2 border-0 shadow-sm">
         <div class="table-responsive">
-            <table class="table table-hover mb-0" id="cartTable" style="font-size:1rem;">
+            <table class="table table-hover mb-0 fs-6" id="cartTable">
                 <thead style="background:#2c3e50; color:#fff;">
                     <tr>
                         <th class="d-none d-md-table-cell" style="width:12%; padding:.75rem 1rem;">Référence</th>

@@ -8,10 +8,10 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>
+    <h1 class="h3">
         <i class="bi bi-{{ isset($product) ? 'pencil' : 'plus-circle' }}"></i> 
         {{ isset($product) ? 'Modifier le produit' : 'Nouveau produit' }}
-    </h2>
+    </h1>
     <a href="{{ route('admin.products.index') }}" class="btn btn-outline-secondary">
         <i class="bi bi-arrow-left"></i> Retour
     </a>
@@ -116,7 +116,7 @@
                 <div class="row align-items-center">
                     <div class="col-md-8">
                         <div class="d-flex gap-2 mb-2">
-                            <label class="btn btn-outline-primary flex-fill" for="imageFile" style="cursor:pointer;">
+                            <label class="btn btn-outline-primary flex-fill cursor-pointer" for="imageFile">
                                 <i class="bi bi-folder2-open me-1"></i> Parcourir fichiers
                             </label>
                             <button type="button" class="btn btn-outline-success flex-fill" id="btnCamera">

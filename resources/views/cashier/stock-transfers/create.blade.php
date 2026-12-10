@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-box-arrow-right text-warning me-2"></i> Initier un transfert de stock</h2>
+    <h1 class="h3"><i class="bi bi-box-arrow-right text-warning me-2"></i> Initier un transfert de stock</h1>
     <a href="{{ route('cashier.stock-transfers.index') }}" class="btn btn-outline-secondary">
         <i class="bi bi-arrow-left"></i> Retour
     </a>

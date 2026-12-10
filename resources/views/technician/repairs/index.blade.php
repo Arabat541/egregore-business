@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-tools"></i> Mes réparations</h2>
+    <h1 class="h3"><i class="bi bi-tools"></i> Mes réparations</h1>
 </div>
 
 <!-- Filtres par statut -->

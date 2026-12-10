@@ -181,7 +181,7 @@
                     <div style="font-weight:600;font-size:0.85rem;">
                         {{ $pay->created_at->format('d/m/Y') }}
                         @if($cancelled)
-                            <span class="badge bg-danger ms-1" style="font-size:.65rem;">ANNULÉ</span>
+                            <span class="badge bg-danger ms-1" style="font-size:.75rem;">ANNULÉ</span>
                         @endif
                     </div>
                     <div style="font-size:0.75rem;color:#6c757d;">
@@ -191,7 +191,7 @@
                             Toutes créances
                         @endif
                         @if($pay->has_product_return)
-                            <span class="badge bg-info ms-1" style="font-size:.6rem;">+ retour</span>
+                            <span class="badge bg-info ms-1" style="font-size:.75rem;">+ retour</span>
                         @endif
                     </div>
                 </div>
@@ -232,7 +232,7 @@
                     @foreach($movements as $m)
                     <tr class="{{ $m['type'] === 'sale' ? 'row-sale' : 'row-payment' }}" @if($m['type'] === 'sale' && !empty($m['products'])) style="cursor:pointer;" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'table-row':'none'" @endif>
                         <td>{{ \Carbon\Carbon::parse($m['date'])->format('d/m') }}</td>
-                        <td style="font-size:.72rem;">{{ $m['reference'] }} @if($m['type'] === 'sale' && !empty($m['products']))<i class="bi bi-chevron-down" style="font-size:.6rem;"></i>@endif</td>
+                        <td style="font-size:.8rem;">{{ $m['reference'] }} @if($m['type'] === 'sale' && !empty($m['products']))<i class="bi bi-chevron-down" style="font-size:.6rem;"></i>@endif</td>
                         <td class="text-end text-danger">{{ $m['debit'] > 0 ? number_format($m['debit'], 0, ',', ' ') : '—' }}</td>
                         <td class="text-end text-success">{{ $m['credit'] > 0 ? number_format($m['credit'], 0, ',', ' ') : '—' }}</td>
                         <td class="text-end fw-bold {{ $m['running_balance'] > 0 ? 'text-danger' : 'text-success' }}">{{ number_format($m['running_balance'], 0, ',', ' ') }}</td>

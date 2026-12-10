@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-people"></i> Gestion des clients</h2>
+    <h1 class="h3"><i class="bi bi-people"></i> Gestion des clients</h1>
     <button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#customerModal">
         <i class="bi bi-plus-circle"></i> Nouveau client
     </button>
@@ -77,7 +77,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="7" class="text-center text-muted">Aucun client trouvé</td>
+                        <td colspan="7"><x-empty-state compact title="Aucun client trouvé" /></td>
                     </tr>
                     @endforelse
                 </tbody>

@@ -196,8 +196,8 @@ function markAsRead(id) {
     });
 }
 
-function deleteNotification(id) {
-    if (!confirm('Supprimer cette notification ?')) return;
+async function deleteNotification(id) {
+    if (!(await window.egConfirm('Supprimer cette notification ?'))) return;
     
     fetch(`/notifications/${id}`, {
         method: 'DELETE',
@@ -235,8 +235,8 @@ document.getElementById('markAllReadBtn')?.addEventListener('click', function() 
     });
 });
 
-document.getElementById('clearReadBtn')?.addEventListener('click', function() {
-    if (!confirm('Supprimer toutes les notifications lues ?')) return;
+document.getElementById('clearReadBtn')?.addEventListener('click', async function() {
+    if (!(await window.egConfirm('Supprimer toutes les notifications lues ?'))) return;
     
     fetch('{{ route("notifications.clear-read") }}', {
         method: 'POST',

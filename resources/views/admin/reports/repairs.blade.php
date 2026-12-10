@@ -320,7 +320,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="5" class="text-center text-muted py-4">Aucune donnée de performance</td>
+                                        <td colspan="5"><x-empty-state compact title="Aucune donnée de performance" /></td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -370,7 +370,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="4" class="text-center text-muted py-4">Aucune donnée</td>
+                                        <td colspan="4"><x-empty-state compact title="Aucune donnée" /></td>
                                     </tr>
                                 @endforelse
                             </tbody>

@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-shop me-2"></i>Gestion des Boutiques</h2>
+    <h1 class="h3"><i class="bi bi-shop me-2"></i>Gestion des Boutiques</h1>
     <div>
         <a href="{{ route('admin.shops.dashboard') }}" class="btn btn-outline-primary me-2">
             <i class="bi bi-graph-up"></i> Dashboard Multi-Boutiques

@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-receipt"></i> Vente {{ $sale->invoice_number }}</h2>
+    <h1 class="h3"><i class="bi bi-receipt"></i> Vente {{ $sale->invoice_number }}</h1>
     <div>
         <a href="{{ route('cashier.sales.receipt', $sale) }}" class="btn btn-primary" target="_blank">
             <i class="bi bi-printer"></i> Imprimer ticket

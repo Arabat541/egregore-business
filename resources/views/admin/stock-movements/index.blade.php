@@ -8,7 +8,7 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2><i class="bi bi-journal-text"></i> Journal des mouvements de stock</h2>
+    <h1 class="h3"><i class="bi bi-journal-text"></i> Journal des mouvements de stock</h1>
     <div>
         <a href="{{ route('admin.stock-movements.adjustment') }}" class="btn btn-primary">
             <i class="bi bi-plus-circle"></i> Ajustement manuel

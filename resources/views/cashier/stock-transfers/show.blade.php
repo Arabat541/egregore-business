@@ -9,7 +9,7 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <div>
-        <h2><i class="bi bi-box-arrow-in-down text-success me-2"></i>Transfert {{ $stockTransfer->reference }}</h2>
+        <h1 class="h3"><i class="bi bi-box-arrow-in-down text-success me-2"></i>Transfert {{ $stockTransfer->reference }}</h1>
         <span class="badge bg-{{ $stockTransfer->status_color }} fs-6">{{ $stockTransfer->status_label }}</span>
         @if($stockTransfer->has_discrepancy)
             <span class="badge bg-danger fs-6 ms-1"><i class="bi bi-exclamation-triangle"></i> Écart signalé</span>

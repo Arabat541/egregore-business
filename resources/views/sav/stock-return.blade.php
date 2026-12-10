@@ -119,7 +119,7 @@
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="btn btn-outline-danger" 
-                                onclick="return confirm('Êtes-vous sûr de vouloir annuler ce retour en stock?')">
+                                data-confirm="Êtes-vous sûr de vouloir annuler ce retour en stock?">
                             <i class="bi bi-x-circle me-1"></i> Annuler le retour
                         </button>
                     </form>

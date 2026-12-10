@@ -8,10 +8,10 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h2>
+    <h1 class="h3">
         <i class="bi bi-tools"></i> {{ $repair->repair_number }}
         <span class="badge bg-{{ $repair->status_color }}">{{ $repair->status_label }}</span>
-    </h2>
+    </h1>
     <div>
         <a href="{{ route('cashier.repairs.ticket', $repair) }}" class="btn btn-primary" target="_blank">
             <i class="bi bi-printer"></i> Ticket
