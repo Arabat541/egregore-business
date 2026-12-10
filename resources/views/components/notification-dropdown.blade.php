@@ -94,6 +94,14 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     }
 
+    // Les titres et messages contiennent du texte saisi par le personnel (description SAV,
+    // nom de client…) : toujours le neutraliser avant de l'insérer dans la page.
+    function esc(value) {
+        const div = document.createElement('div');
+        div.textContent = value ?? '';
+        return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
     // Afficher les notifications
     function renderNotifications(notifications) {
         if (notifications.length === 0) {
@@ -109,22 +117,22 @@ document.addEventListener('DOMContentLoaded', function() {
             const importantClass = notification.is_important ? 'border-start border-danger border-3' : '';
             
             html += `
-                <div class="dropdown-item p-0 ${unreadClass} ${importantClass}" data-id="${notification.id}">
-                    <a href="${notification.link || '#'}" class="d-flex align-items-start p-3 text-decoration-none text-dark notification-link"
-                       data-id="${notification.id}">
+                <div class="dropdown-item p-0 ${unreadClass} ${importantClass}" data-id="${esc(notification.id)}">
+                    <a href="${esc(notification.link || '#')}" class="d-flex align-items-start p-3 text-decoration-none text-dark notification-link"
+                       data-id="${esc(notification.id)}">
                         <div class="flex-shrink-0 me-3">
-                            <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-${notification.color} bg-opacity-10" 
+                            <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-${esc(notification.color)} bg-opacity-10" 
                                   style="width: 40px; height: 40px;">
-                                <i class="bi ${notification.icon} text-${notification.color}"></i>
+                                <i class="bi ${esc(notification.icon)} text-${esc(notification.color)}"></i>
                             </span>
                         </div>
                         <div class="flex-grow-1">
                             <div class="d-flex justify-content-between align-items-start">
-                                <strong class="mb-0 ${notification.is_read ? 'fw-normal' : ''}">${notification.title}</strong>
+                                <strong class="mb-0 ${notification.is_read ? 'fw-normal' : ''}">${esc(notification.title)}</strong>
                                 ${!notification.is_read ? '<span class="badge bg-primary rounded-pill" style="font-size: 0.6rem;">Nouveau</span>' : ''}
                             </div>
-                            <p class="mb-1 small text-muted text-truncate" style="max-width: 250px;">${notification.message}</p>
-                            <small class="text-muted"><i class="bi bi-clock me-1"></i>${notification.time_ago}</small>
+                            <p class="mb-1 small text-muted text-truncate" style="max-width: 250px;">${esc(notification.message)}</p>
+                            <small class="text-muted"><i class="bi bi-clock me-1"></i>${esc(notification.time_ago)}</small>
                         </div>
                     </a>
                 </div>
