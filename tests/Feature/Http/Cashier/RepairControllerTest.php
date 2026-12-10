@@ -77,6 +77,27 @@ final class RepairControllerTest extends TestCase
         $this->assertSame(15_000.0, (float) $tx->amount);
     }
 
+    /**
+     * Les techniciens sont prévenus APRÈS l'enregistrement : pendant la création, la
+     * caisse est verrouillée (encaissement) et une clôture attendrait les notifications.
+     */
+    public function test_store_notifies_technicians_after_the_repair_is_saved(): void
+    {
+        $baseline = \Illuminate\Support\Facades\DB::transactionLevel();
+        $levels = [];
+        \Illuminate\Support\Facades\DB::listen(function ($q) use (&$levels): void {
+            if (str_starts_with(strtolower($q->sql), 'insert into "notifications"')) {
+                $levels[] = \Illuminate\Support\Facades\DB::transactionLevel();
+            }
+        });
+
+        $this->actingAs($this->cashier)->post(route('cashier.repairs.store'), $this->basePayload())
+            ->assertSessionHasNoErrors();
+
+        $this->assertNotEmpty($levels, 'Le technicien aurait dû être notifié.');
+        $this->assertSame([$baseline], array_values(array_unique($levels)));
+    }
+
     public function test_store_refuses_to_cash_more_than_the_repair_cost(): void
     {
         // Faute de frappe : 150 000 au lieu de 15 000 pour une réparation à 15 000.

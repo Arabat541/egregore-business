@@ -33,7 +33,7 @@ final class RepairService
     {
         $paymentMethod = PaymentMethod::findOrFail($validated['payment_method_id']);
 
-        return DB::transaction(function () use ($validated, $user, $cashRegister, $paymentMethod): Repair {
+        $repair = DB::transaction(function () use ($validated, $user, $cashRegister, $paymentMethod): Repair {
             // Prix d'une pièce du stock = son prix normal, fixé par le serveur : un
             // prix bas saisi à la main gonflait la main d'œuvre (coût final − pièces),
             // donc la commission du technicien.
@@ -134,10 +134,14 @@ final class RepairService
 
             ActivityLog::log('create', $repair, null, $repair->toArray(), "Réparation #{$repair->repair_number} - Diagnostic + Paiement");
 
-            $this->notifications->repairCreated($repair);
-
             return $repair;
         });
+
+        // Après validation : la caisse n'est plus verrouillée pendant l'envoi, et une
+        // réparation annulée en cours de route ne laisse pas de notification orpheline.
+        $this->notifications->repairCreated($repair);
+
+        return $repair;
     }
 
     public function recordDeposit(Repair $repair, float $depositAmount, PaymentMethod $paymentMethod, CashRegister $cashRegister): void

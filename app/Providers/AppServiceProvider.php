@@ -12,8 +12,11 @@ use App\Models\Product;
 use App\Models\Shop;
 use App\Observers\ProductObserver;
 use App\Observers\ShopObserver;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
 use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -33,6 +36,14 @@ class AppServiceProvider extends ServiceProvider
     {
         // Pagination Bootstrap 5
         Paginator::useBootstrapFive();
+
+        // Suivi de commande : 5 essais par minute sur UNE commande (deviner son téléphone),
+        // et 30 par adresse IP — les réseaux mobiles mettent beaucoup de clients derrière
+        // la même adresse, une limite par IP seule les bloquerait entre eux.
+        RateLimiter::for('order-tracking', fn (Request $request) => [
+            Limit::perMinute(5)->by('order:' . $request->ip() . '|' . mb_strtoupper(trim((string) $request->input('order_number')))),
+            Limit::perMinute(30)->by('ip:' . $request->ip()),
+        ]);
 
         // API : un jeton n'est valable que si son propriétaire est encore actif
         // et non verrouillé — un compte désactivé perd l'accès immédiatement,

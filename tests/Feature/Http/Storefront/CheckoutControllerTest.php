@@ -293,13 +293,31 @@ final class CheckoutControllerTest extends TestCase
         }
     }
 
-    public function test_track_order_is_rate_limited(): void
+    /** Deviner le téléphone d'UNE commande : 5 essais par minute, puis blocage. */
+    public function test_track_order_limits_guesses_on_one_order(): void
     {
-        for ($i = 0; $i < 10; $i++) {
-            $this->post(route('storefront.track.search'), ['order_number' => "WEB-20260101-000{$i}", 'customer_phone' => '0700000001']);
+        for ($i = 0; $i < 5; $i++) {
+            $this->post(route('storefront.track.search'), ['order_number' => 'WEB-20260101-0001', 'customer_phone' => "070000000{$i}"])
+                ->assertRedirect();
         }
 
-        $this->post(route('storefront.track.search'), ['order_number' => 'WEB-20260101-0011', 'customer_phone' => '0700000001'])
+        $this->post(route('storefront.track.search'), ['order_number' => 'WEB-20260101-0001', 'customer_phone' => '0700000009'])
+            ->assertStatus(429);
+
+        // Un autre client derrière la même adresse IP (réseau mobile partagé) n'est pas bloqué.
+        $this->post(route('storefront.track.search'), ['order_number' => 'WEB-20260101-0002', 'customer_phone' => '0700000001'])
+            ->assertRedirect();
+    }
+
+    /** Une adresse IP partagée par beaucoup de clients garde une marge, mais reste plafonnée. */
+    public function test_track_order_is_capped_per_ip_with_room_for_shared_networks(): void
+    {
+        for ($i = 0; $i < 30; $i++) {
+            $this->post(route('storefront.track.search'), ['order_number' => sprintf('WEB-20260101-%04d', $i), 'customer_phone' => '0700000001'])
+                ->assertRedirect();
+        }
+
+        $this->post(route('storefront.track.search'), ['order_number' => 'WEB-20260101-0099', 'customer_phone' => '0700000001'])
             ->assertStatus(429);
     }
 

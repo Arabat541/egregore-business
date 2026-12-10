@@ -123,7 +123,7 @@ Route::name('storefront.')->group(function () {
     // Suivi commande
     Route::get('/suivi', [\App\Http\Controllers\Storefront\CheckoutController::class, 'track'])->name('track');
     Route::post('/suivi', [\App\Http\Controllers\Storefront\CheckoutController::class, 'trackOrder'])
-        ->middleware('throttle:10,1') // empêche de parcourir les numéros de commande
+        ->middleware('throttle:order-tracking') // voir AppServiceProvider : par commande et par IP
         ->name('track.search');
 });
 
