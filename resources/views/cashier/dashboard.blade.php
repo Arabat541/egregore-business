@@ -120,7 +120,7 @@
             <div class="card-body">
                 <div class="d-flex justify-content-between">
                     <div>
-                        <h6 class="text-muted">Crédit</h6>
+                        <h6 class="text-muted">Crédit (reste dû)</h6>
                         <h3 class="mb-0">{{ number_format($stats['today_credit_sales'], 0, ',', ' ') }}</h3>
                     </div>
                     <div class="text-warning">

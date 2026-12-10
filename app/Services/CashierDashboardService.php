@@ -27,10 +27,13 @@ final class CashierDashboardService
         $stats = [
             'today_sales_count'          => $todaySales->count(),
             'today_sales_amount'         => (float) $todaySales->sum('total_amount'),
-            'today_cash_sales'           => (float) $todaySales->where('payment_method', 'cash')->sum('total_amount'),
-            'today_mobile_money_sales'   => (float) $todaySales->where('payment_method', 'mobile_money')->sum('total_amount'),
-            'today_card_sales'           => (float) $todaySales->where('payment_method', 'card')->sum('total_amount'),
-            'today_credit_sales'         => (float) $todaySales->where('payment_status', 'credit')->sum('total_amount'),
+            // Par moyen de paiement : l'argent réellement reçu (amount_paid), pas le total
+            // facturé — une vente à crédit de 50 000 réglée 10 000 en espèces ne met que
+            // 10 000 dans le tiroir. La tuile « Crédit » montre ce qui reste dû.
+            'today_cash_sales'           => (float) $todaySales->where('payment_method', 'cash')->sum('amount_paid'),
+            'today_mobile_money_sales'   => (float) $todaySales->where('payment_method', 'mobile_money')->sum('amount_paid'),
+            'today_card_sales'           => (float) $todaySales->where('payment_method', 'card')->sum('amount_paid'),
+            'today_credit_sales'         => (float) $todaySales->where('payment_status', 'credit')->sum('amount_due'),
         ];
 
         $expenseQuery = Expense::where('shop_id', $user->shop_id)->today();
