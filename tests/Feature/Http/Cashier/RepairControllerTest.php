@@ -234,4 +234,20 @@ final class RepairControllerTest extends TestCase
         $this->assertNotNull($refund);
         $this->assertSame(5_000.0, (float) $refund->amount);
     }
+    public function test_repair_page_shows_the_real_remaining_amount(): void
+    {
+        // 20 000 de coût, 10 000 d'acompte (amount_paid contient l'acompte) : il reste 10 000.
+        $repair = Repair::create([
+            'shop_id' => $this->shop->id, 'customer_id' => $this->customer->id, 'created_by' => $this->cashier->id,
+            'technician_id' => $this->technician->id, 'device_type' => 'phone', 'device_brand' => 'Samsung',
+            'device_model' => 'A10', 'reported_issue' => 'Test', 'diagnosis' => 'Test',
+            'status' => Repair::STATUS_REPAIRED, 'final_cost' => 20_000,
+            'deposit_amount' => 10_000, 'amount_paid' => 10_000, 'payment_method' => 'cash',
+        ]);
+
+        $this->actingAs($this->cashier)->get(route('cashier.repairs.show', $repair))
+            ->assertOk()
+            ->assertSee('Reste à payer')
+            ->assertDontSee('PAYÉ EN TOTALITÉ');
+    }
 }

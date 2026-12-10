@@ -218,12 +218,12 @@
                         <td>{{ number_format($repair->deposit_amount, 0, ',', ' ') }} FCFA</td>
                     </tr>
                     @php
-                        $totalCost = $repair->final_cost ?: $repair->estimated_cost;
-                        $restant = $totalCost - $repair->deposit_amount - $repair->amount_paid;
+                        // amount_paid contient déjà l'acompte : même calcul que le formulaire de livraison.
+                        $restant = $repair->remaining_amount;
                     @endphp
                     @if($restant > 0)
                     <tr class="table-warning">
-                        <td><strong>Reste à payer (main d'œuvre):</strong></td>
+                        <td><strong>Reste à payer :</strong></td>
                         <td><strong>{{ number_format($restant, 0, ',', ' ') }} FCFA</strong></td>
                     </tr>
                     @else
