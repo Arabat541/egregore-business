@@ -133,6 +133,12 @@
 
 @push('scripts')
 <script>
+// Noms saisis par le personnel : toujours neutralisés avant d'être insérés dans la page.
+function esc(value) {
+    const div = document.createElement('div');
+    div.textContent = value ?? '';
+    return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 document.addEventListener('DOMContentLoaded', function() {
     const shopSelect      = document.getElementById('shop_id');
     const searchInput     = document.getElementById('product_search');
@@ -168,7 +174,7 @@ document.addEventListener('DOMContentLoaded', function() {
             const div = document.createElement('div');
             div.className = 'p-2 border-bottom product-result-item';
             div.style.cursor = 'pointer';
-            div.innerHTML = `<strong>${p.name}</strong> <span class="text-muted small">(${p.category})</span> — Stock&nbsp;: <strong>${p.stock}</strong>`;
+            div.innerHTML = `<strong>${esc(p.name)}</strong> <span class="text-muted small">(${esc(p.category)})</span> — Stock&nbsp;: <strong>${esc(p.stock)}</strong>`;
             div.addEventListener('mouseenter', () => div.classList.add('bg-light'));
             div.addEventListener('mouseleave', () => div.classList.remove('bg-light'));
             div.addEventListener('mousedown', (e) => {

@@ -436,6 +436,12 @@
 </div>
 
 <script>
+// Noms saisis par le personnel : toujours neutralisés avant d'être insérés dans la page.
+function esc(value) {
+    const div = document.createElement('div');
+    div.textContent = value ?? '';
+    return div.innerHTML.replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
 document.addEventListener('DOMContentLoaded', function() {
     const finalCost = document.getElementById('finalCost');
     const laborCost = document.getElementById('laborCost');
@@ -583,12 +589,12 @@ document.addEventListener('DOMContentLoaded', function() {
             partsBody.innerHTML += `
                 <tr data-index="${idx}">
                     <td>
-                        ${part.name}
-                        <input type="hidden" name="parts[${idx}][product_id]" value="${part.id}">
-                        <input type="hidden" name="parts[${idx}][quantity]" value="${part.qty}">
-                        <input type="hidden" name="parts[${idx}][unit_price]" value="${part.price}">
+                        ${esc(part.name)}
+                        <input type="hidden" name="parts[${idx}][product_id]" value="${esc(part.id)}">
+                        <input type="hidden" name="parts[${idx}][quantity]" value="${esc(part.qty)}">
+                        <input type="hidden" name="parts[${idx}][unit_price]" value="${esc(part.price)}">
                     </td>
-                    <td><span class="badge bg-secondary">${part.category}</span></td>
+                    <td><span class="badge bg-secondary">${esc(part.category)}</span></td>
                     <td class="text-center">${part.qty}</td>
                     <td class="text-end">${formatNumber(part.price)}</td>
                     <td class="text-end">${formatNumber(total)}</td>
@@ -632,14 +638,14 @@ document.addEventListener('DOMContentLoaded', function() {
         } else {
             partSearchResults.innerHTML = filtered.map(part => `
                 <div class="p-2 border-bottom part-result" style="cursor: pointer;" 
-                     data-id="${part.id}" 
-                     data-name="${part.name}" 
-                     data-price="${part.price}" 
-                     data-stock="${part.stock}"
-                     data-category="${part.category}">
-                    <div class="fw-bold">${part.name}</div>
+                     data-id="${esc(part.id)}" 
+                     data-name="${esc(part.name)}" 
+                     data-price="${esc(part.price)}" 
+                     data-stock="${esc(part.stock)}"
+                     data-category="${esc(part.category)}">
+                    <div class="fw-bold">${esc(part.name)}</div>
                     <small class="text-muted">
-                        <span class="badge bg-secondary">${part.category}</span>
+                        <span class="badge bg-secondary">${esc(part.category)}</span>
                         ${formatNumber(part.price)} FCFA - Stock: ${part.stock}
                     </small>
                 </div>

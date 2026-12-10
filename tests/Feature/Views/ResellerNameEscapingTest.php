@@ -23,6 +23,8 @@ final class ResellerNameEscapingTest extends TestCase
         return [
             'fusion (admin)'           => ['admin/resellers/merge.blade.php'],
             'vente en attente (caisse)' => ['cashier/pending-sales/create.blade.php'],
+            'ajustement de stock'       => ['admin/stock-movements/adjustment.blade.php'],
+            'création de réparation'    => ['cashier/repairs/create.blade.php'],
         ];
     }
 
@@ -32,7 +34,7 @@ final class ResellerNameEscapingTest extends TestCase
         $source = (string) file_get_contents(resource_path("views/{$view}"));
 
         $this->assertStringContainsString('function esc(value)', $source);
-        $this->assertDoesNotMatchRegularExpression('/\$\{(r|p|reseller)\.(name|phone|sku)\}/', $source, 'Nom inséré sans esc()');
+        $this->assertDoesNotMatchRegularExpression('/\$\{(r|p|part|reseller)\.(name|phone|sku|category)\}/', $source, 'Nom inséré sans esc()');
         $this->assertDoesNotMatchRegularExpression('/onclick="[^"]*\$\{[^}]*name/', $source, 'Nom placé dans un onclick');
     }
     public function test_both_pages_still_render_with_a_booby_trapped_name(): void
