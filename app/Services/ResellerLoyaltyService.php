@@ -145,23 +145,28 @@ final class ResellerLoyaltyService
 
         $payments = $reseller->payments()
             ->whereBetween('created_at', [$start, $end . ' 23:59:59'])
+            ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
             ->with(['productReturns.product', 'sale', 'cancelledBy'])
             ->orderBy('created_at', 'desc')
             ->get();
 
-        $movements = $this->buildMovements($sales, $openingBalance);
+        // Chaque crédit à SA date : l'acompte à la date de la vente, chaque règlement
+        // (espèces, retour de produits, bonus fidélité) à la date où il a été fait.
+        // Avant, amount_paid (qui cumule les règlements ultérieurs) était daté de la
+        // vente : un paiement de mars sur une facture de janvier apparaissait en janvier.
+        $activePayments = $payments->reject(fn($p) => $p->is_cancelled);
+        $movements      = $this->buildMovements($sales, $activePayments, $openingBalance);
 
         $totalPurchases = (float) $sales->sum('total_amount');
-        // amount_paid est mis à jour par distributePaymentToSales() lors de chaque paiement :
-        // il représente déjà la somme de l'acompte initial + tous les ResellerPayments appliqués.
-        // Ne pas ajouter payments->sum('amount') en plus, ce serait un double-comptage.
-        $totalPayments  = (float) $sales->sum('amount_paid');
+        $totalPayments  = (float) $sales->sum(fn(Sale $s) => $this->depositAtSale($s))
+                        + (float) $activePayments->sum('amount');
 
         $summary = [
             'total_purchases' => $totalPurchases,
             'total_payments'  => $totalPayments,
             'total_discount'  => (float) $sales->sum(fn($s) => $s->discount_amount ?? 0),
-            'balance'         => max(0.0, $totalPurchases - $totalPayments),
+            // Solde de fin de période : ouverture + achats − règlements.
+            'balance'         => max(0.0, $openingBalance + $totalPurchases - $totalPayments),
         ];
 
         return compact('openingBalance', 'movements', 'sales', 'payments', 'summary');
@@ -179,15 +184,31 @@ final class ResellerLoyaltyService
             ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
             ->where('created_at', '<', $start);
 
-        $salesBefore = (float) (clone $base)->sum('total_amount');
-        // amount_paid reflète tous les paiements reçus (acompte initial + ResellerPayments appliqués).
-        // Soustraire paymentsBefore en plus serait un double-comptage.
-        $paidBefore  = (float) (clone $base)->sum('amount_paid');
+        $salesBefore    = (float) (clone $base)->sum('total_amount');
+        $depositsBefore = (float) (clone $base)->get(['id', 'amount_given', 'amount_paid', 'total_amount'])
+            ->sum(fn(Sale $s) => $this->depositAtSale($s));
+        $paymentsBefore = (float) $reseller->payments()
+            ->whereNull('cancelled_at')
+            ->where('created_at', '<', $start)
+            ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
+            ->sum('amount');
 
-        return max(0.0, $salesBefore - $paidBefore);
+        return max(0.0, $salesBefore - $depositsBefore - $paymentsBefore);
     }
 
-    private function buildMovements(Collection $sales, float $openingBalance = 0.0): Collection
+    /**
+     * Argent versé AU MOMENT de la vente. amount_given n'est jamais modifié par les
+     * règlements ultérieurs (contrairement à amount_paid) ; plafonné au total pour
+     * la monnaie rendue. Anciennes ventes sans amount_given : amount_paid.
+     */
+    private function depositAtSale(Sale $sale): float
+    {
+        $given = $sale->amount_given ?? $sale->amount_paid;
+
+        return max(0.0, min((float) $given, (float) $sale->total_amount));
+    }
+
+    private function buildMovements(Collection $sales, Collection $payments, float $openingBalance = 0.0): Collection
     {
         $movements = collect();
 
@@ -215,25 +236,35 @@ final class ResellerLoyaltyService
                 'credit'        => 0.0,
             ]);
 
-            if ($sale->amount_paid > 0) {
+            $deposit = $this->depositAtSale($sale);
+            if ($deposit > 0) {
                 $movements->push([
                     'date'          => $sale->created_at,
                     'sort_priority' => 1, // ACP après la vente à même timestamp
                     'type'          => 'payment',
                     'reference'     => 'ACP-' . $sale->id,
-                    'description'   => 'Acompte sur vente VTE-' . $sale->id,
+                    'description'   => 'Acompte versé à la vente ' . ($sale->invoice_number ?? ('VTE-' . $sale->id)),
                     'shop'          => $shopLabel,
                     'debit'         => 0.0,
-                    'credit'        => (float) $sale->amount_paid,
+                    'credit'        => $deposit,
                 ]);
             }
         }
 
-        // ResellerPayments are intentionally NOT added to movements.
-        // distributePaymentToSales() already updates sale->amount_paid, so ACPs above
-        // capture all credits (initial deposit + subsequent distributions).
-        // Adding PAY entries would double-count every distributed payment.
-        // PAYs remain visible in the separate versements table.
+        // Règlements de créance, chacun à sa date (ils ne sont plus comptés via
+        // amount_paid ci-dessus : aucun double comptage).
+        foreach ($payments as $payment) {
+            $movements->push([
+                'date'          => $payment->created_at,
+                'sort_priority' => 2,
+                'type'          => 'payment',
+                'reference'     => 'PAY-' . str_pad((string) $payment->id, 5, '0', STR_PAD_LEFT),
+                'description'   => 'Règlement — ' . $payment->payment_method_label,
+                'shop'          => $payment->shop?->name ?? '—',
+                'debit'         => 0.0,
+                'credit'        => (float) $payment->amount,
+            ]);
+        }
 
         // Tri ascendant stable : date d'abord, puis sort_priority (sale=0 avant payment=1)
         // pour garantir que la vente précède toujours son acompte quand ils partagent le même created_at.

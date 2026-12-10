@@ -88,9 +88,8 @@ class ResellerPortalController extends Controller
             'payments'       => $payments,
             'summary'        => $summary,
         ] = $this->loyaltyService->buildStatement($reseller, $startDate, $endDate);
-        // Le solde vient de buildStatement (basé sur sales.amount_paid) : il inclut
-        // les acomptes versés à la vente, contrairement à la somme des seuls
-        // ResellerPayments qui surévaluerait la dette affichée au revendeur.
+        // Le solde vient de buildStatement : acomptes versés à la vente + règlements,
+        // chacun à sa date (la somme des seuls ResellerPayments surévaluerait la dette).
 
         // Ventes à crédit non soldées
         $unpaidSales = Sale::withoutGlobalScope('shop')
