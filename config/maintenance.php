@@ -37,14 +37,8 @@ return [
         // serveur emporte la base ET toutes ses sauvegardes.
         'copy_to' => env('BACKUP_COPY_PATH', ''),
 
-        // Nombre de sauvegardes à conserver
-        'keep_last' => env('BACKUP_KEEP_LAST', 7),
-
-        // Sauvegardes hebdomadaires à conserver
-        'keep_weekly' => env('BACKUP_KEEP_WEEKLY', 4),
-
-        // Sauvegardes mensuelles à conserver
-        'keep_monthly' => env('BACKUP_KEEP_MONTHLY', 6),
+        // Nombre de jours de sauvegardes à conserver (la plus récente est toujours gardée)
+        'keep_days' => env('BACKUP_KEEP_DAYS', 14),
 
         // Compresser les sauvegardes
         'compress' => env('BACKUP_COMPRESS', true),

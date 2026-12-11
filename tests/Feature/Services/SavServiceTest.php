@@ -278,6 +278,28 @@ final class SavServiceTest extends TestCase
         ]);
     }
 
+    public function test_return_on_unpaid_credit_sale_is_refused_and_sent_to_reseller_payment(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5]);
+        $ticket  = $this->paidSaleTicket($product, 'SAV-CREDIT');
+        // Vente revendeur à crédit : 4 000 payés, 6 000 encore dus.
+        $ticket->sale->update(['client_type' => 'reseller', 'amount_paid' => 4_000, 'amount_due' => 6_000, 'payment_status' => 'credit']);
+
+        try {
+            $this->service->processStockReturn($ticket->fresh(), [
+                'products' => [['product_id' => $product->id, 'quantity' => 1, 'condition' => 'good']],
+            ], $this->user->id);
+            $this->fail('Le retour sur une vente à crédit aurait dû être refusé.');
+        } catch (\App\Exceptions\Sav\ReturnOnCreditSaleException $e) {
+            $this->assertStringContainsString('paiement du revendeur', $e->getMessage());
+        }
+
+        // Rien n'a bougé : ni stock, ni ticket, ni caisse.
+        $this->assertSame(5, (int) $product->fresh()->quantity_in_stock);
+        $this->assertFalse((bool) $ticket->fresh()->stock_returned);
+        $this->assertSame(0, \App\Models\CashTransaction::count());
+    }
+
     public function test_refund_without_open_register_is_refused(): void
     {
         $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5]);

@@ -9,6 +9,7 @@ use App\Exceptions\InsufficientStockException;
 use App\Exceptions\Sav\CrossShopReferenceException;
 use App\Exceptions\Sav\DuplicateActiveTicketException;
 use App\Exceptions\Sav\NoStockReturnToCancelException;
+use App\Exceptions\Sav\ReturnOnCreditSaleException;
 use App\Exceptions\Sav\ReturnQuantityExceedsPurchasedException;
 use App\Exceptions\Sav\StockReturnAlreadyProcessedException;
 use App\Exceptions\Sav\WarrantyExpiredException;
@@ -251,6 +252,13 @@ final class SavService
                 throw new StockReturnAlreadyProcessedException();
             }
 
+            // Facture pas encore soldée : le retour doit baisser la dette, ce que seul
+            // le paiement revendeur (retour de produits) fait. Ici, le stock remontait
+            // et le revendeur payait quand même l'article rendu.
+            if ($ticket->sale && (float) $ticket->sale->amount_due > 0) {
+                throw ReturnOnCreditSaleException::create((float) $ticket->sale->amount_due);
+            }
+
             $totalReturned    = 0;
             $totalRefund      = 0.0;
             $returnDetails    = [];
@@ -306,7 +314,7 @@ final class SavService
             }
 
             // Plafonner le remboursement caisse à ce qui a été encaissé et pas encore
-            // rendu. Une vente à crédit a amount_paid = 0 → aucun argent ne sort.
+            // rendu (les factures non soldées sont refusées plus haut).
             $cashRefund = min($totalRefund, $this->refundableAmount($ticket));
 
             if ($cashRefund > 0) {
@@ -334,10 +342,10 @@ final class SavService
                     ]);
                 }
             } elseif ($totalRefund > 0 && $ticket->sale) {
-                // Vente à crédit : retour stock sans remboursement espèces
+                // Montant payé déjà entièrement rendu par un retour précédent : stock seul
                 $ticket->sale->update([
                     'notes' => ($ticket->sale->notes ? $ticket->sale->notes . "\n" : '')
-                        . "[" . now()->format('d/m/Y H:i') . "] Retour SAV (crédit — aucun remboursement espèces).",
+                        . "[" . now()->format('d/m/Y H:i') . "] Retour SAV (montant payé déjà rendu — aucun remboursement espèces).",
                 ]);
             }
 
@@ -354,7 +362,7 @@ final class SavService
             if ($cashRefund > 0) {
                 $commentText .= "\n\n💰 Montant remboursé: " . number_format($cashRefund, 0, ',', ' ') . " F";
             } elseif ($totalRefund > 0) {
-                $commentText .= "\n\n⚠️ Vente à crédit — aucun remboursement espèces.";
+                $commentText .= "\n\n⚠️ Montant payé déjà rendu — aucun remboursement espèces.";
             }
 
             SavTicketComment::create([

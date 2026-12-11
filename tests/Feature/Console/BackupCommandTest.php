@@ -43,6 +43,41 @@ final class BackupCommandTest extends TestCase
         $this->assertFileExists("{$this->dir}/usb/{$local[0]}");
     }
 
+    public function test_rotation_keeps_backups_by_age_not_by_count(): void
+    {
+        config(['maintenance.backup.keep_days' => 14]);
+        $local = "{$this->dir}/local";
+
+        // Une sauvegarde de nuit d'il y a 3 jours, puis 10 sauvegardes faites à la main aujourd'hui.
+        File::put("{$local}/backup_full_nuit.zip", 'x');
+        touch("{$local}/backup_full_nuit.zip", now()->subDays(3)->getTimestamp());
+        for ($i = 1; $i <= 10; $i++) {
+            File::put("{$local}/database_clic_{$i}.sql", 'x');
+        }
+        // Une vieille sauvegarde, au-delà des 14 jours.
+        File::put("{$local}/database_vieille.sql", 'x');
+        touch("{$local}/database_vieille.sql", now()->subDays(20)->getTimestamp());
+
+        $this->artisan('app:backup', ['--type' => 'database'])->assertExitCode(0);
+
+        $this->assertFileExists("{$local}/backup_full_nuit.zip");    // les clics ne l'effacent plus
+        $this->assertFileExists("{$local}/database_clic_1.sql");
+        $this->assertFileDoesNotExist("{$local}/database_vieille.sql"); // trop vieille
+    }
+
+    public function test_rotation_never_deletes_the_most_recent_backup(): void
+    {
+        config(['maintenance.backup.keep_days' => 14]);
+        File::delete("{$this->dir}/app.sqlite"); // la sauvegarde du jour échoue…
+        $old = "{$this->dir}/local/database_seule.sql";
+        File::put($old, 'x');
+        touch($old, now()->subDays(60)->getTimestamp());
+
+        $this->artisan('app:backup', ['--type' => 'files'])->assertSuccessful();
+
+        $this->assertFileExists($old); // …la dernière copie existante reste là
+    }
+
     public function test_backup_fails_visibly_when_the_copy_cannot_be_made(): void
     {
         File::put("{$this->dir}/not-a-folder", 'x'); // un fichier à la place du dossier

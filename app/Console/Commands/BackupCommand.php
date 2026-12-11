@@ -20,7 +20,7 @@ class BackupCommand extends Command
 {
     protected $signature = 'app:backup 
                             {--type=full : Type de sauvegarde (full, database, files)}
-                            {--keep= : Nombre de sauvegardes à conserver}
+                            {--keep= : Nombre de jours de sauvegardes à conserver}
                             {--no-compress : Ne pas compresser la sauvegarde}
                             {--local-only : Ne pas recopier vers BACKUP_COPY_PATH (sauvegarde de sécurité avant restauration)}';
 
@@ -304,19 +304,19 @@ class BackupCommand extends Command
     {
         $this->info('🔄 Rotation des anciennes sauvegardes...');
 
-        $keepLast = $this->option('keep') ?? config('maintenance.backup.keep_last', 7);
-        
-        // Récupérer toutes les sauvegardes triées par date
+        // Par âge et non par nombre : sinon quelques sauvegardes faites à la main
+        // (bouton « Sauvegarder ») suffisaient à effacer toutes celles de la nuit.
+        $keepDays = (int) ($this->option('keep') ?? config('maintenance.backup.keep_days', 14));
+        $limit    = now()->subDays($keepDays)->getTimestamp();
+
         $backups = collect(File::files($path))
-            ->filter(function ($file) {
-                return preg_match('/^(backup_full_|database_|files_)/', $file->getFilename());
-            })
-            ->sortByDesc(function ($file) {
-                return $file->getMTime();
-            })
+            ->filter(fn ($file) => preg_match('/^(backup_full_|database_|files_)/', $file->getFilename()))
+            ->sortByDesc(fn ($file) => $file->getMTime())
             ->values();
 
-        $toDelete = $backups->slice($keepLast);
+        // La plus récente reste toujours, même vieille : si les sauvegardes s'arrêtent,
+        // on ne veut pas finir sans aucune copie.
+        $toDelete = $backups->slice(1)->filter(fn ($file) => $file->getMTime() < $limit);
         $deletedCount = 0;
 
         foreach ($toDelete as $file) {

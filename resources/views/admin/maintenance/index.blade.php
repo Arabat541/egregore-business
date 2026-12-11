@@ -374,7 +374,7 @@
                 <div class="col-md-4">
                     <h6>💾 Sauvegardes</h6>
                     <ul class="list-unstyled small">
-                        <li>Conserver : <strong>{{ $config['backup']['keep_last'] }} dernières</strong></li>
+                        <li>Conserver : <strong>{{ $config['backup']['keep_days'] }} jours</strong></li>
                         <li>Compression : <strong>{{ $config['backup']['compress'] ? 'Oui' : 'Non' }}</strong></li>
                         <li>Inclure uploads : <strong>{{ $config['backup']['include_uploads'] ? 'Oui' : 'Non' }}</strong></li>
                     </ul>
