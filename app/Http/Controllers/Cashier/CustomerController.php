@@ -36,12 +36,15 @@ class CustomerController extends Controller
     {
         $validated = $request->validate([
             'first_name' => 'required|string|max:100',
-            'last_name' => 'required|string|max:100',
+            'last_name' => 'nullable|string|max:100',
             'phone' => 'required|string|max:20',
             'email' => 'nullable|email',
             'address' => 'nullable|string',
             'notes' => 'nullable|string',
         ]);
+
+        // La plupart des clients ne donnent que leur prénom : nom vide (colonne non nulle).
+        $validated['last_name'] ??= '';
 
         ['customer' => $customer, 'created' => $created] = $this->customerService->findOrCreate($validated, auth()->user()->shop_id);
 
@@ -85,13 +88,14 @@ class CustomerController extends Controller
     {
         $validated = $request->validate([
             'first_name' => 'required|string|max:100',
-            'last_name' => 'required|string|max:100',
+            'last_name' => 'nullable|string|max:100',
             'phone' => 'required|string|unique:customers,phone,' . $customer->id,
             'email' => 'nullable|email',
             'address' => 'nullable|string',
             'notes' => 'nullable|string',
         ]);
 
+        $validated['last_name'] ??= '';
         $this->customerService->update($customer, $validated);
 
         return redirect()->route('cashier.customers.show', $customer)

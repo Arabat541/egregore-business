@@ -271,4 +271,21 @@ final class RepairControllerTest extends TestCase
             ->assertSee('Reste à payer')
             ->assertDontSee('PAYÉ EN TOTALITÉ');
     }
+
+    public function test_create_page_lets_cashier_search_customers_and_quick_add_without_last_name(): void
+    {
+        Customer::factory()->create(['shop_id' => $this->shop->id, 'first_name' => 'Awa', 'last_name' => 'Koné', 'phone' => '0711223344']);
+
+        $html = $this->actingAs($this->cashier)->get(route('cashier.repairs.create'))->assertOk()->getContent();
+
+        // Champ de recherche + id caché envoyé avec le formulaire, plus de longue liste déroulante.
+        $this->assertStringContainsString('id="customerSearch"', $html);
+        $this->assertMatchesRegularExpression('/<input[^>]*type="hidden"[^>]*name="customer_id"/', $html);
+        $this->assertStringNotContainsString('id="customerSelect"', $html);
+        $this->assertStringContainsString('0711223344', $html);
+        // Fenêtre « Nouveau client » : prénom et téléphone seulement.
+        $this->assertStringContainsString('name="first_name"', $html);
+        $this->assertStringContainsString('name="phone"', $html);
+        $this->assertStringNotContainsString('name="last_name"', $html);
+    }
 }

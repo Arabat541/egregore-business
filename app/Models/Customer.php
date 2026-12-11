@@ -36,6 +36,9 @@ class Customer extends Model
         'is_active' => 'boolean',
     ];
 
+    // Nom affiché, aussi dans les réponses JSON (création rapide depuis la réparation).
+    protected $appends = ['full_name'];
+
     // Relations
     public function shop()
     {
@@ -60,7 +63,7 @@ class Customer extends Model
     // Accessors
     public function getFullNameAttribute(): string
     {
-        return "{$this->first_name} {$this->last_name}";
+        return trim("{$this->first_name} {$this->last_name}");
     }
 
     // Scopes

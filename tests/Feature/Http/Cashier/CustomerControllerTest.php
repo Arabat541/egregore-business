@@ -214,4 +214,15 @@ final class CustomerControllerTest extends TestCase
         $target->assertOk();
         $target->assertSee('0701020304');
     }
+
+    public function test_quick_create_needs_only_first_name_and_phone(): void
+    {
+        $response = $this->actingAs($this->cashier)->postJson(route('cashier.customers.store'), [
+            'first_name' => 'Moussa', 'phone' => '0755667788',
+        ], ['X-Requested-With' => 'XMLHttpRequest']);
+
+        $response->assertOk()->assertJsonPath('customer.full_name', 'Moussa');
+        $customer = Customer::where('phone', '0755667788')->firstOrFail();
+        $this->assertSame('Moussa', $customer->full_name);
+    }
 }
