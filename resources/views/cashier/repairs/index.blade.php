@@ -142,7 +142,7 @@
                             </td>
                             <td>{{ $repair->created_at->format('d/m/Y H:i') }}</td>
                             <td>
-                                <strong>{{ $repair->customer->name }}</strong>
+                                <strong>{{ $repair->customer->full_name }}</strong>
                                 <br><small class="text-muted">{{ $repair->customer->phone }}</small>
                             </td>
                             <td>
@@ -274,7 +274,7 @@
                     @csrf
                     <div class="modal-body">
                         <div class="mb-3">
-                            <strong>Client:</strong> {{ $repair->customer->name }}<br>
+                            <strong>Client:</strong> {{ $repair->customer->full_name }}<br>
                             <strong>Téléphone:</strong> {{ $repair->customer->phone }}<br>
                             <strong>Appareil:</strong> {{ $repair->device_type }} {{ $repair->device_brand }} {{ $repair->device_model }}
                         </div>

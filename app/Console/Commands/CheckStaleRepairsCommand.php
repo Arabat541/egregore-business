@@ -55,7 +55,7 @@ class CheckStaleRepairsCommand extends Command
                         'user_id'         => $admin->id,
                         'type'            => Notification::TYPE_SYSTEM,
                         'title'           => "Réparation inactive ({$daysSince}j)",
-                        'message'         => "#{$repair->repair_number} — {$repair->customer->name} — {$repair->device_brand} {$repair->device_model}",
+                        'message'         => "#{$repair->repair_number} — {$repair->customer?->full_name} — {$repair->device_brand} {$repair->device_model}",
                         'icon'            => 'bi-hourglass-split',
                         'color'           => 'warning',
                         'link'            => route('admin.reports.repairs'),

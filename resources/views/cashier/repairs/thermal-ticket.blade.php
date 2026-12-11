@@ -163,7 +163,7 @@
 
         <!-- Informations client -->
         <div class="ticket-customer">
-            <div class="customer-name">{{ $repair->customer->name ?? $repair->customer->full_name }}</div>
+            <div class="customer-name">{{ $repair->customer->full_name }}</div>
             <div>📞 {{ $repair->customer->phone }}</div>
         </div>
 

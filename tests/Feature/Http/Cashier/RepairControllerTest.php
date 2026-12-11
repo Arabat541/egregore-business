@@ -300,4 +300,19 @@ final class RepairControllerTest extends TestCase
         $this->assertMatchesRegularExpression('/<input[^>]*type="hidden"[^>]*name="customer_id"[^>]*value="' . $this->customer->id . '"/', $html);
         $this->assertStringContainsString('value="' . e($this->customer->full_name . ' - ' . $this->customer->phone) . '"', $html);
     }
+
+    public function test_repair_list_shows_customer_name_next_to_phone(): void
+    {
+        $customer = Customer::factory()->create(['shop_id' => $this->shop->id, 'first_name' => 'Awa', 'last_name' => 'Koné', 'phone' => '0711223344']);
+        Repair::create([
+            'shop_id' => $this->shop->id, 'customer_id' => $customer->id, 'created_by' => $this->cashier->id,
+            'device_type' => 'phone', 'device_brand' => 'Samsung', 'device_model' => 'A10', 'reported_issue' => 'Écran',
+            'status' => Repair::STATUS_REPAIRED,
+        ]);
+
+        $this->actingAs($this->cashier)->get(route('cashier.repairs.index'))
+            ->assertOk()
+            ->assertSeeInOrder(['Awa Koné', '0711223344'])
+            ->assertSee('<strong>Client:</strong> Awa Koné', false);
+    }
 }

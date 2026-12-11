@@ -786,7 +786,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                         <small>${repair.device_brand} ${repair.device_model}</small>
                                     </div>
                                     <small class="text-muted">
-                                        ${repair.customer ? repair.customer.name : 'Client anonyme'}
+                                        ${repair.customer ? (repair.customer.full_name + ' - ' + repair.customer.phone) : 'Client anonyme'}
                                         ${repair.delivered_at ? ' - Livré le ' + new Date(repair.delivered_at).toLocaleDateString('fr-FR') : (repair.repaired_at ? ' - Réparé le ' + new Date(repair.repaired_at).toLocaleDateString('fr-FR') : '')}
                                     </small>
                                     ${repair.warranty_valid 
