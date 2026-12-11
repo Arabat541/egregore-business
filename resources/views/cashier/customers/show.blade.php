@@ -13,7 +13,7 @@
         <small class="text-muted">Client depuis {{ $customer->created_at->format('d/m/Y') }}</small>
     </div>
     <div class="d-flex gap-2">
-        <a href="{{ route('cashier.customers.edit', $customer) }}" class="btn btn-outline-secondary btn-sm">
+        <a href="{{ route('cashier.customers.index', ['search' => $customer->phone]) }}" class="btn btn-outline-secondary btn-sm">
             <i class="bi bi-pencil"></i> Modifier
         </a>
         <a href="{{ route('cashier.customers.index') }}" class="btn btn-outline-secondary btn-sm">

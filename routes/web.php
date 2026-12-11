@@ -231,11 +231,11 @@ Route::prefix('admin')
         Route::post('/expenses/{expense}/reject', [\App\Http\Controllers\Admin\ExpenseController::class, 'reject'])->name('expenses.reject');
 
         // Gestion des utilisateurs
-        Route::resource('users', UserController::class);
+        Route::resource('users', UserController::class)->except(['show']);
         Route::post('/users/{user}/toggle-status', [UserController::class, 'toggleStatus'])->name('users.toggle-status');
 
         // Gestion des catégories
-        Route::resource('categories', CategoryController::class)->except(['show']);
+        Route::resource('categories', CategoryController::class)->except(['show', 'create', 'edit']);
 
         // Gestion des produits
         Route::resource('products', ProductController::class);
@@ -305,7 +305,6 @@ Route::prefix('admin')
         Route::get('/suppliers-price-comparison', [\App\Http\Controllers\Admin\SupplierController::class, 'priceComparison'])->name('suppliers.price-comparison');
         Route::post('/suppliers-generate-order', [\App\Http\Controllers\Admin\SupplierController::class, 'generateOrderPdf'])->name('suppliers.generate-order');
         Route::post('/suppliers-store-price', [\App\Http\Controllers\Admin\SupplierController::class, 'storePrice'])->name('suppliers.store-price');
-        Route::get('/suppliers/{supplier}/prices', [\App\Http\Controllers\Admin\SupplierController::class, 'supplierPrices'])->name('suppliers.prices');
         Route::get('/products/{product}/supplier-prices', [\App\Http\Controllers\Admin\SupplierController::class, 'productPrices'])->name('products.supplier-prices');
         Route::get('/supplier-orders', [\App\Http\Controllers\Admin\SupplierController::class, 'orders'])->name('suppliers.orders');
         Route::get('/supplier-orders/create', [\App\Http\Controllers\Admin\SupplierController::class, 'createOrder'])->name('suppliers.orders.create');
@@ -409,7 +408,6 @@ Route::prefix('caisse')
         Route::post('/caisse/ouvrir', [CashRegisterController::class, 'open'])->name('cash-register.open');
         Route::get('/caisse/fermer', [CashRegisterController::class, 'closeForm'])->name('cash-register.close-form');
         Route::post('/caisse/fermer', [CashRegisterController::class, 'close'])->name('cash-register.close');
-        Route::get('/caisse/{cashRegister}', [CashRegisterController::class, 'show'])->name('cash-register.show');
 
         // Routes nécessitant une caisse ouverte
         Route::middleware(['cash.open'])->group(function () {
@@ -442,8 +440,6 @@ Route::prefix('caisse')
             Route::post('/repairs/{repair}/cancel', [CashierRepairController::class, 'cancel'])->name('repairs.cancel');
             Route::get('/repairs/{repair}/ticket', [CashierRepairController::class, 'printTicket'])->name('repairs.ticket');
             Route::get('/repairs/{repair}/sticker', [CashierRepairController::class, 'printSticker'])->name('repairs.sticker');
-            Route::get('/repairs/{repair}/receipt', [CashierRepairController::class, 'printReceipt'])->name('repairs.receipt');
-            Route::get('/repairs/{repair}/delivery-note', [CashierRepairController::class, 'printDeliveryNote'])->name('repairs.delivery-note');
 
             // Créances revendeurs - Paiements
             Route::get('/creances/{reseller}/paiement', [ResellerPaymentController::class, 'createPayment'])->name('reseller-payments.create');
@@ -451,7 +447,7 @@ Route::prefix('caisse')
         });
 
         // Clients (consultation possible sans caisse ouverte)
-        Route::resource('customers', CustomerController::class)->except(['destroy']);
+        Route::resource('customers', CustomerController::class)->except(['destroy', 'create', 'edit']);
         Route::get('/customers-search', [CustomerController::class, 'search'])->name('customers.search');
 
         // Créances revendeurs - Consultation (pas besoin de caisse ouverte)
@@ -460,7 +456,6 @@ Route::prefix('caisse')
         Route::get('/creances/{reseller}/paiement/{payment}/recu', [ResellerPaymentController::class, 'paymentReceipt'])->name('reseller-payments.receipt');
         Route::get('/creances/{reseller}/paiement/{payment}/annuler', [ResellerPaymentController::class, 'cancelForm'])->name('reseller-payments.cancel-form');
         Route::post('/creances/{reseller}/paiement/{payment}/annuler', [ResellerPaymentController::class, 'cancel'])->name('reseller-payments.cancel');
-        Route::get('/historique-paiements', [ResellerPaymentController::class, 'paymentHistory'])->name('reseller-payments.history');
 
         // Gestion des réparateurs (accès caissière)
         Route::get('/reparateurs', [ResellerController::class, 'index'])->name('resellers.index');
@@ -514,7 +509,6 @@ Route::prefix('technicien')
         Route::get('/repairs/{repair}', [TechnicianRepairController::class, 'show'])->name('repairs.show');
         Route::put('/repairs/{repair}', [TechnicianRepairController::class, 'update'])->name('repairs.update');
         Route::post('/repairs/{repair}/take-over', [TechnicianRepairController::class, 'takeOver'])->name('repairs.take-over');
-        Route::get('/repairs/{repair}/diagnosis', [TechnicianRepairController::class, 'diagnosisForm'])->name('repairs.diagnosis-form');
         Route::post('/repairs/{repair}/diagnosis', [TechnicianRepairController::class, 'storeDiagnosis'])->name('repairs.store-diagnosis');
         Route::put('/repairs/{repair}/status', [TechnicianRepairController::class, 'updateStatus'])->name('repairs.update-status');
         Route::post('/repairs/{repair}/parts', [TechnicianRepairController::class, 'addPart'])->name('repairs.add-part');

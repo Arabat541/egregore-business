@@ -252,17 +252,6 @@ class ProductController extends Controller
     }
 
     /**
-     * Afficher les prix par boutique pour un produit
-     * Note: Fonctionnalité multi-boutique simplifiée - chaque produit appartient à une seule boutique
-     */
-    public function shopPrices(Product $product)
-    {
-        $shops = Shop::active()->orderBy('name')->get();
-        
-        return view('admin.products.shop-prices', compact('product', 'shops'));
-    }
-
-    /**
      * Mettre à jour les prix du produit
      * Note: Fonctionnalité simplifiée - met à jour les prix principaux du produit
      */

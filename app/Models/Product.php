@@ -215,6 +215,11 @@ class Product extends Model
      */
     public function getCheapestSupplierAttribute()
     {
+        // Prix déjà chargés (liste de produits) : pas une requête par affichage.
+        if ($this->relationLoaded('supplierPrices')) {
+            return $this->supplierPrices->sortBy('unit_price')->first();
+        }
+
         return $this->supplierPrices()
             ->with('supplier:id,company_name,phone,whatsapp')
             ->orderBy('unit_price', 'asc')

@@ -294,15 +294,6 @@ class RepairController extends Controller
     }
 
     /**
-     * Imprimer le reçu
-     */
-    public function printReceipt(Repair $repair)
-    {
-        $repair->load(['customer', 'parts.product.category']);
-        return view('cashier.repairs.receipt', compact('repair'));
-    }
-
-    /**
      * Imprimer le ticket de dépôt (format thermique avec QR code)
      */
     public function printTicket(Repair $repair)
@@ -330,15 +321,6 @@ class RepairController extends Controller
             'receipt_footer' => Setting::get('receipt_footer', 'Merci de votre confiance !'),
         ];
         return view('cashier.repairs.ticket', compact('repair', 'settings', 'ticketData'));
-    }
-
-    /**
-     * Imprimer le bon de retrait
-     */
-    public function printDeliveryNote(Repair $repair)
-    {
-        $repair->load(['customer', 'parts.product.category']);
-        return view('cashier.repairs.delivery-note', compact('repair'));
     }
 
     /**

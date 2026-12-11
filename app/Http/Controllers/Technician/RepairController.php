@@ -83,20 +83,6 @@ class RepairController extends Controller
     }
 
     /**
-     * Formulaire de diagnostic
-     */
-    public function diagnosisForm(Repair $repair)
-    {
-        $this->authorizeRepair($repair);
-
-        if (!$repair->canBeDiagnosed()) {
-            return back()->with('error', 'Cette réparation ne peut pas être diagnostiquée.');
-        }
-
-        return view('technician.repairs.diagnosis', compact('repair'));
-    }
-
-    /**
      * Enregistrer le diagnostic
      */
     public function storeDiagnosis(Request $request, Repair $repair)

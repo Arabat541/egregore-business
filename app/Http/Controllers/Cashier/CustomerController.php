@@ -32,11 +32,6 @@ class CustomerController extends Controller
         return view('cashier.customers.index', compact('customers'));
     }
 
-    public function create()
-    {
-        return view('cashier.customers.create');
-    }
-
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -84,11 +79,6 @@ class CustomerController extends Controller
         $stats    = $this->customerService->getStats($customer->sales, $customer->repairs, $savTickets, $payments);
 
         return view('cashier.customers.show', compact('customer', 'savTickets', 'stats', 'payments'));
-    }
-
-    public function edit(Customer $customer)
-    {
-        return view('cashier.customers.edit', compact('customer'));
     }
 
     public function update(Request $request, Customer $customer)

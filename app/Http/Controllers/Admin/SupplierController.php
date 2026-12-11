@@ -277,18 +277,6 @@ class SupplierController extends Controller
     }
 
     /**
-     * Prévisualiser la commande avant génération
-     */
-    public function previewOrder(Request $request)
-    {
-        $productIds = $request->input('products', []);
-        $products   = Product::whereIn('id', $productIds)->with('category')->get();
-        $suppliers  = Supplier::active()->orderBy('company_name')->get();
-
-        return view('admin.suppliers.preview-order', compact('products', 'suppliers'));
-    }
-
-    /**
      * Liste des commandes
      */
     public function orders(Request $request)
@@ -468,19 +456,6 @@ class SupplierController extends Controller
     }
 
     /**
-     * Gérer les prix d'un fournisseur
-     */
-    public function supplierPrices(Supplier $supplier)
-    {
-        $prices = $supplier->productPrices()
-            ->with('product:id,name,sku,purchase_price')
-            ->orderBy('updated_at', 'desc')
-            ->paginate(50);
-
-        return view('admin.suppliers.supplier-prices', compact('supplier', 'prices'));
-    }
-
-    /**
      * Ajouter/Modifier un prix produit pour un fournisseur
      */
     public function storePrice(Request $request)
@@ -539,12 +514,7 @@ class SupplierController extends Controller
             ->orderBy('quantity_in_stock')
             ->orderBy('name')
             ->get()
-            ->map(function ($product) {
-                $cheapest = $product->supplierPrices->sortBy('unit_price')->first();
-                $product->cheapest_supplier = $cheapest;
-                $product->all_prices = $product->supplierPrices->sortBy('unit_price');
-                return $product;
-            });
+            ->each(fn ($product) => $product->all_prices = $product->supplierPrices->sortBy('unit_price'));
 
         $suppliers = Supplier::active()->orderBy('company_name')->get();
         $shops     = Shop::orderBy('name')->get();

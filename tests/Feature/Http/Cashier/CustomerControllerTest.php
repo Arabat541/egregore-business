@@ -197,4 +197,21 @@ final class CustomerControllerTest extends TestCase
             && $payments->first()['reference'] === $sale->invoice_number
             && $payments->first()['direction'] === 'income');
     }
+
+    public function test_edit_button_on_customer_page_opens_a_working_page(): void
+    {
+        $customer = Customer::factory()->create(['shop_id' => $this->shop->id, 'phone' => '0701020304']);
+
+        $page = $this->actingAs($this->cashier)->get(route('cashier.customers.show', $customer));
+        $page->assertOk();
+
+        // Le bouton « Modifier » mène à la liste filtrée sur ce client, où la fenêtre
+        // de modification existe (il n'y a pas de page de modification séparée).
+        preg_match('/<a href="([^"]+)"[^>]*>\s*<i class="bi bi-pencil"><\/i> Modifier/', $page->getContent(), $m);
+        $this->assertNotEmpty($m, 'Bouton « Modifier » introuvable');
+
+        $target = $this->actingAs($this->cashier)->get(html_entity_decode($m[1]));
+        $target->assertOk();
+        $target->assertSee('0701020304');
+    }
 }

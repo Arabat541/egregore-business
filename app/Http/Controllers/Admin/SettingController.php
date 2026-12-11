@@ -230,15 +230,6 @@ class SettingController extends Controller
         }
     }
 
-    /**
-     * Gestion des modes de paiement
-     */
-    public function paymentMethods()
-    {
-        $paymentMethods = PaymentMethod::ordered()->get();
-        return view('admin.settings.payment-methods', compact('paymentMethods'));
-    }
-
     public function storePaymentMethod(Request $request)
     {
         $validated = $request->validate([

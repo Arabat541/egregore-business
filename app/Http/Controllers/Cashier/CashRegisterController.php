@@ -154,31 +154,6 @@ class CashRegisterController extends Controller
     }
 
     /**
-     * Voir le détail d'une caisse
-     */
-    public function show(CashRegister $cashRegister)
-    {
-        // Vérifier que c'est bien la caisse de l'utilisateur
-        if ($cashRegister->user_id !== auth()->id() && !auth()->user()->isAdmin()) {
-            abort(403);
-        }
-
-        $cashRegister->load(['transactions.transactionable', 'user']);
-
-        // Regrouper les transactions par catégorie
-        $transactionsByCategory = $cashRegister->transactions->groupBy('category');
-
-        // Résumé par mode de paiement
-        $byPaymentMethod = [
-            'cash' => $cashRegister->transactions->where('payment_method', 'cash')->sum('amount'),
-            'mobile_money' => $cashRegister->transactions->where('payment_method', 'mobile_money')->sum('amount'),
-            'card' => $cashRegister->transactions->where('payment_method', 'card')->sum('amount'),
-        ];
-
-        return view('cashier.cash-register.show', compact('cashRegister', 'transactionsByCategory', 'byPaymentMethod'));
-    }
-
-    /**
      * Entrée de caisse
      */
     public function cashIn(Request $request)

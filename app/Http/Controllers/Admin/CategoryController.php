@@ -38,14 +38,6 @@ class CategoryController extends Controller
         return view('admin.categories.index', compact('categories', 'shops', 'shopId'));
     }
 
-    public function create()
-    {
-        $parentCategories = Category::parents()->active()->ordered()->get();
-        $shops = Shop::active()->orderBy('name')->get();
-        
-        return view('admin.categories.create', compact('parentCategories', 'shops'));
-    }
-
     public function store(Request $request)
     {
         $validated = $request->validate([
@@ -72,19 +64,6 @@ class CategoryController extends Controller
 
         return redirect()->route('admin.categories.index')
             ->with('success', 'Catégorie créée avec succès.');
-    }
-
-    public function edit(Category $category)
-    {
-        $parentCategories = Category::parents()
-            ->where('id', '!=', $category->id)
-            ->active()
-            ->ordered()
-            ->get();
-        
-        $shops = Shop::active()->orderBy('name')->get();
-
-        return view('admin.categories.edit', compact('category', 'parentCategories', 'shops'));
     }
 
     public function update(Request $request, Category $category)

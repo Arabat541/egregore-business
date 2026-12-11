@@ -341,31 +341,6 @@ class ResellerPaymentController extends Controller
     }
 
     /**
-     * Historique des paiements
-     */
-    public function paymentHistory(Request $request)
-    {
-        $query = ResellerPayment::with(['reseller', 'user']);
-
-        if ($request->filled('reseller_id')) {
-            $query->forReseller($request->reseller_id);
-        }
-
-        if ($request->filled('date_from')) {
-            $query->whereDate('created_at', '>=', $request->date_from);
-        }
-
-        if ($request->filled('date_to')) {
-            $query->whereDate('created_at', '<=', $request->date_to);
-        }
-
-        $payments  = $query->latest()->paginate(20);
-        $resellers = Reseller::orderBy('company_name')->get();
-
-        return view('cashier.reseller-payments.history', compact('payments', 'resellers'));
-    }
-
-    /**
      * ResellerPayment n'a pas de scope boutique : sans ce contrôle, n'importe quel
      * paiement (autre revendeur, autre boutique) s'ouvrait en changeant l'id.
      */

@@ -82,15 +82,6 @@ class UserController extends Controller
             ->with('success', 'Utilisateur créé avec succès.');
     }
 
-    public function show(User $user)
-    {
-        $user->load(['roles', 'sales', 'repairsCreated', 'repairsAssigned', 'activityLogs' => function ($q) {
-            $q->latest()->take(20);
-        }]);
-
-        return view('admin.users.show', compact('user'));
-    }
-
     public function edit(User $user)
     {
         // Les comptes admin ne peuvent pas être modifiés via l'interface
