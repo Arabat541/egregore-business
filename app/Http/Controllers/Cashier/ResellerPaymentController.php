@@ -46,10 +46,7 @@ class ResellerPaymentController extends Controller
         );
 
         if ($request->filled('search')) {
-            $query->where(function ($q) use ($request) {
-                $q->where('company_name', 'like', "%{$request->search}%")
-                  ->orWhere('contact_name', 'like', "%{$request->search}%");
-            });
+            $query->search((string) $request->search); // nom, contact ou téléphone
         }
 
         $resellersWithDebt = $query->orderByDesc('shop_debt')->paginate(20);
@@ -59,9 +56,12 @@ class ResellerPaymentController extends Controller
             ->where('amount_due', '>', 0)
             ->sum('amount_due');
 
+        // Argent réellement reçu aujourd'hui : hors paiements annulés, hors marchandises
+        // rendues (comptées à part dans « Retours du jour »).
         $todayPayments = ResellerPayment::where('shop_id', $shopId)
+            ->active()
             ->whereDate('created_at', today())
-            ->sum('amount');
+            ->sum('cash_amount');
 
         $paymentMethods = PaymentMethod::where('is_active', true)->orderBy('sort_order')->get();
 

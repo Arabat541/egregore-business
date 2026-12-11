@@ -346,4 +346,32 @@ final class ResellerPaymentControllerTest extends TestCase
         $this->assertSame(0.0, (float) $this->reseller->fresh()->current_debt);
         $this->assertSame(5_500.0, (float) \App\Models\ProductReturn::first()->total_value);
     }
+
+    public function test_debt_list_counts_all_resellers_today_cash_only_and_searches_phone(): void
+    {
+        // 25 revendeurs endettés (plus que la page de 20), en plus de celui du setUp.
+        for ($i = 1; $i <= 25; $i++) {
+            $r = Reseller::create(['company_name' => "Ets Dette $i", 'contact_name' => 'C', 'phone' => '0712' . sprintf('%06d', $i), 'credit_limit' => 100_000, 'current_debt' => 1_000, 'credit_allowed' => true]);
+            Sale::create([
+                'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id, 'reseller_id' => $r->id, 'client_type' => 'reseller',
+                'subtotal' => 1_000, 'discount_amount' => 0, 'tax_amount' => 0, 'total_amount' => 1_000,
+                'amount_paid' => 0, 'amount_given' => 0, 'amount_due' => 1_000, 'payment_status' => 'credit', 'payment_method' => 'cash',
+            ]);
+        }
+        $pay = fn(float $amount, float $cash, float $returns, bool $cancelled) => \App\Models\ResellerPayment::create([
+            'reseller_id' => $this->reseller->id, 'user_id' => $this->cashier->id, 'shop_id' => $this->shop->id,
+            'amount' => $amount, 'cash_amount' => $cash, 'return_amount' => $returns, 'has_product_return' => $returns > 0,
+            'debt_before' => 0, 'debt_after' => 0, 'payment_method' => 'cash', 'cancelled_at' => $cancelled ? now() : null,
+        ]);
+        $pay(5_000, 5_000, 0, false);
+        $pay(3_000, 3_000, 0, true);      // annulé : ne compte pas
+        $pay(4_000, 1_000, 3_000, false); // seul 1 000 d'argent reçu
+
+        $html = $this->actingAs($this->cashier)->get(route('cashier.reseller-payments.index'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<h4 class="mb-0">26</h4>\s*<small>Réparateurs avec créances#', $html);
+        $this->assertMatchesRegularExpression('#<h4 class="mb-0">6 000 FCFA</h4>\s*<small>Paiements du jour#u', $html);
+
+        $this->actingAs($this->cashier)->get(route('cashier.reseller-payments.index', ['search' => '0712000007']))
+            ->assertOk()->assertSee('Ets Dette 7')->assertDontSee('Ets Dette 8');
+    }
 }

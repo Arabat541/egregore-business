@@ -23,7 +23,7 @@
     <div class="col-md-3">
         <div class="card bg-warning">
             <div class="card-body text-center">
-                <h4 class="mb-0">{{ $resellersWithDebt->count() }}</h4>
+                <h4 class="mb-0">{{ $resellersWithDebt->total() }}</h4>
                 <small>Réparateurs avec créances</small>
             </div>
         </div>
@@ -53,7 +53,7 @@
     <div class="card-body py-2">
         <form method="GET" action="{{ route('cashier.reseller-payments.index') }}" class="d-flex gap-2">
             <input type="text" name="search" class="form-control"
-                   placeholder="Rechercher par nom ou contact…"
+                   placeholder="Rechercher par nom, contact ou téléphone…"
                    value="{{ request('search') }}" autofocus>
             <button class="btn btn-primary px-4" type="submit" title="Rechercher" aria-label="Rechercher">
                 <i class="bi bi-search"></i>
