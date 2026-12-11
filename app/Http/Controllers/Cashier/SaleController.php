@@ -12,7 +12,6 @@ use App\Models\Product;
 use App\Models\Reseller;
 use App\Models\Sale;
 use App\Models\Setting;
-use App\Events\SaleCompleted;
 use App\Http\Requests\Cashier\StoreSaleRequest;
 use App\Services\SaleService;
 use Illuminate\Http\Request;
@@ -129,8 +128,6 @@ class SaleController extends Controller
 
         try {
             $sale = $this->saleService->create($validated, auth()->user(), $cashRegister);
-
-            SaleCompleted::dispatch($sale->load('items.product'));
 
             return redirect()->route('cashier.sales.receipt', ['sale' => $sale, 'auto' => 1]);
 
