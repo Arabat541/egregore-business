@@ -32,3 +32,5 @@ Test
 DEPLOIEMENT-HOSTINGER.md
 prepare-hostinger.ps1
 phpstan-output.json
+# Mise à jour Hostinger : accès propres à ce PC
+/deploy/config.ps1

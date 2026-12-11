@@ -9,3 +9,10 @@
 /.github export-ignore
 CHANGELOG.md export-ignore
 .styleci.yml export-ignore
+
+# Scripts Windows : retours chariot Windows
+*.bat text eol=crlf
+
+# Pas envoyés sur le serveur par deploy/deploy.ps1 (git archive)
+/deploy export-ignore
+/tests export-ignore
