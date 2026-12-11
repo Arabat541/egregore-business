@@ -129,7 +129,7 @@ class ExpenseController extends Controller
             'beneficiary' => 'nullable|string|max:255',
             'expense_date' => 'required|date|before_or_equal:today',
             'receipt_number' => 'nullable|string|max:100',
-            'receipt_image' => 'nullable|image|max:2048',
+            'receipt_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048', // pas de SVG : il peut contenir du code
             'payment_method' => 'required|in:cash,bank_transfer,mobile_money,check',
         ]);
 
@@ -205,7 +205,7 @@ class ExpenseController extends Controller
             'beneficiary' => 'nullable|string|max:255',
             'expense_date' => 'required|date|before_or_equal:today',
             'receipt_number' => 'nullable|string|max:100',
-            'receipt_image' => 'nullable|image|max:2048',
+            'receipt_image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048', // pas de SVG : il peut contenir du code
             'payment_method' => 'required|in:cash,bank_transfer,mobile_money,check',
         ]);
 
