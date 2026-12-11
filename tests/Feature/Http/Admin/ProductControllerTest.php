@@ -228,4 +228,28 @@ final class ProductControllerTest extends TestCase
         $this->assertNotNull($price);
         $this->assertSame(900.0, (float) $price->unit_price);
     }
+
+    public function test_store_stock_entry_updates_existing_supplier_price_sent_as_text(): void
+    {
+        $supplier = Supplier::create(['company_name' => 'Fournisseur C', 'phone' => '0700000002', 'is_active' => true]);
+        $product  = Product::factory()->create([
+            'shop_id'           => $this->shop->id,
+            'category_id'       => $this->category->id,
+            'quantity_in_stock' => 0,
+        ]);
+        SupplierProductPrice::create(['supplier_id' => $supplier->id, 'product_id' => $product->id, 'unit_price' => 800]);
+
+        // Un formulaire envoie toujours du texte, jamais des nombres.
+        $response = $this->actingAs($this->admin)->post(route('admin.products.store-stock-entry', $product), [
+            'quantity'    => '10',
+            'unit_price'  => '950',
+            'supplier_id' => (string) $supplier->id,
+        ]);
+
+        $response->assertSessionHasNoErrors();
+        $response->assertRedirect();
+        $price = SupplierProductPrice::where('product_id', $product->id)->where('supplier_id', $supplier->id)->first();
+        $this->assertSame(950.0, (float) $price->unit_price);
+        $this->assertSame(10, $product->fresh()->quantity_in_stock);
+    }
 }

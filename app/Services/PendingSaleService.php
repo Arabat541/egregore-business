@@ -47,7 +47,7 @@ final class PendingSaleService
 
         return DB::transaction(function () use ($validated, $user, $product): PendingSaleItem {
             $pendingSale = PendingSale::getOrCreateForResellerToday(
-                $validated['reseller_id'],
+                (int) $validated['reseller_id'],
                 $user->id,
                 $user->shop_id
             );

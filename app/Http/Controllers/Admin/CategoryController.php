@@ -101,7 +101,7 @@ class CategoryController extends Controller
         ]);
 
         // Empêcher de se mettre soi-même comme parent
-        if ($validated['parent_id'] == $category->id) {
+        if (($validated['parent_id'] ?? null) == $category->id) {
             return back()->with('error', 'Une catégorie ne peut pas être son propre parent.');
         }
 

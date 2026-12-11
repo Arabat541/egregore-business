@@ -132,7 +132,7 @@ final class ProductService
             $reason = "Réf: {$validated['reference']} - " . $reason;
         }
 
-        $unitPrice = $validated['unit_price'] ?? $product->purchase_price;
+        $unitPrice = (float) ($validated['unit_price'] ?? $product->purchase_price);
         if (isset($validated['unit_price']) && $validated['unit_price'] != $product->purchase_price) {
             $product->update(['purchase_price' => $validated['unit_price']]);
         }

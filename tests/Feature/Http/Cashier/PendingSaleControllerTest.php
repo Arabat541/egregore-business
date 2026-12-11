@@ -77,6 +77,22 @@ final class PendingSaleControllerTest extends TestCase
         $this->assertSame(5_000.0, (float) PendingSaleItem::firstOrFail()->unit_price); // prix de la grille
     }
 
+    public function test_add_item_accepts_ids_sent_as_text_like_a_browser(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'reseller_price' => 5_000, 'semi_wholesale_price' => 5_000, 'wholesale_price' => 5_000]);
+
+        // Un formulaire envoie toujours du texte, jamais des nombres.
+        $response = $this->actingAs($this->cashier)->post(route('cashier.pending-sales.add-item'), [
+            'reseller_id' => (string) $this->reseller->id,
+            'product_id'  => (string) $product->id,
+            'quantity'    => '2',
+            'unit_price'  => '5000',
+        ]);
+
+        $response->assertSessionHas('success');
+        $this->assertSame(1, PendingSaleItem::count());
+    }
+
     public function test_add_item_rejects_insufficient_stock(): void
     {
         $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 1, 'reseller_price' => 5_000, 'semi_wholesale_price' => 5_000, 'wholesale_price' => 5_000]);
