@@ -8,6 +8,7 @@ use App\Models\Notification;
 use App\Models\User;
 use App\Models\Repair;
 use App\Models\Product;
+use App\Models\Shop;
 use App\Models\SavTicket;
 use App\Models\Sale;
 use Illuminate\Database\Eloquent\Model;
@@ -205,6 +206,27 @@ class NotificationService
             "{$product->name} - Stock épuisé ou critique: {$product->quantity_in_stock}",
             route('admin.products.edit', $product),
             $product
+        );
+    }
+
+    /**
+     * Résumé quotidien du stock d'une boutique → une seule notification par admin,
+     * au lieu d'une par produit (des centaines chaque jour sinon).
+     */
+    public function stockSummary(Shop $shop, int $critical, int $low): void
+    {
+        $parts = array_filter([
+            $critical > 0 ? "{$critical} produit(s) épuisé(s)" : null,
+            $low > 0 ? "{$low} produit(s) en stock bas" : null,
+        ]);
+
+        $this->createForUsers(
+            $this->shopAdmins($shop->id),
+            $critical > 0 ? Notification::TYPE_STOCK_CRITICAL : Notification::TYPE_STOCK_LOW,
+            "Stock à surveiller — {$shop->name}",
+            implode(', ', $parts) . '.',
+            route('admin.products.low-stock'),
+            $shop
         );
     }
 

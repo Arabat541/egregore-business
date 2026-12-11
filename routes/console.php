@@ -29,10 +29,9 @@ if (config('maintenance.schedule.backup_daily', true)) {
         ->appendOutputTo(storage_path('logs/backup.log'));
 }
 
-// Vérification stock bas (toutes les 2h en heures ouvrées)
+// Résumé du stock bas, une fois par jour (l'alerte par produit est en temps réel)
 Schedule::command('app:check-low-stock')
-    ->everyTwoHours()
-    ->between('08:00', '20:00')
+    ->dailyAt('08:00')
     ->withoutOverlapping()
     ->appendOutputTo(storage_path('logs/check-low-stock.log'));
 

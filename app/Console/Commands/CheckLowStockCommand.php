@@ -11,65 +11,45 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 
 /**
- * Vérifie les produits en stock bas par boutique et envoie des notifications
- * Conçu pour s'exécuter fréquemment (toutes les 2h) en évitant les doublons.
+ * Rappel quotidien du stock, par boutique : une seule notification qui résume
+ * les produits épuisés et en stock bas. L'alerte produit par produit est envoyée
+ * en temps réel par ProductObserver, au moment où le stock passe sous le seuil.
  */
 class CheckLowStockCommand extends Command
 {
-    protected $signature = 'app:check-low-stock {--force : Ignorer la déduplication}';
-    protected $description = 'Vérifie les produits en stock bas et notifie les admins (par boutique)';
+    protected $signature = 'app:check-low-stock {--force : Renvoyer le résumé même s\'il a déjà été envoyé aujourd\'hui}';
+    protected $description = 'Envoie aux admins un résumé quotidien du stock bas (une notification par boutique)';
 
     public function handle(NotificationService $notifications): int
     {
-        $force         = $this->option('force');
+        $force         = (bool) $this->option('force');
         $totalCritical = 0;
         $totalLow      = 0;
 
-        Shop::where('is_active', true)->each(function ($shop) use (
-            $notifications, $force, &$totalCritical, &$totalLow
-        ) {
-            // Produits épuisés pour cette boutique
-            $critical = Product::where('shop_id', $shop->id)
-                ->where('quantity_in_stock', '<=', 0)
-                ->where('is_active', true)
-                ->get();
+        Shop::where('is_active', true)->each(function (Shop $shop) use ($notifications, $force, &$totalCritical, &$totalLow) {
+            $products = Product::where('shop_id', $shop->id)->where('is_active', true);
 
-            // Produits en stock bas : seuil propre à chaque produit (fiche produit),
-            // comme l'alerte en temps réel de ProductObserver.
-            $low = Product::where('shop_id', $shop->id)
-                ->where('quantity_in_stock', '>', 0)
-                ->lowStock()
-                ->where('is_active', true)
-                ->get();
+            $critical = (clone $products)->where('quantity_in_stock', '<=', 0)->count();
+            // Seuil propre à chaque produit (fiche produit), comme ProductObserver.
+            $low = (clone $products)->where('quantity_in_stock', '>', 0)->lowStock()->count();
 
-            foreach ($critical as $product) {
-                $cacheKey = "notif_stock_critical_{$product->id}";
-                if (!$force && Cache::has($cacheKey)) {
-                    continue;
-                }
-                $notifications->stockCritical($product);
-                Cache::put($cacheKey, true, now()->addHours(6));
+            $totalCritical += $critical;
+            $totalLow      += $low;
+
+            if ($critical === 0 && $low === 0) {
+                return;
             }
 
-            foreach ($low as $product) {
-                $cacheKey = "notif_stock_low_{$product->id}";
-                if (!$force && Cache::has($cacheKey)) {
-                    continue;
-                }
-                $notifications->stockLow($product);
-                Cache::put($cacheKey, true, now()->addHours(2));
+            // Une fois par jour et par boutique, même si la commande est relancée.
+            $sentToday = ! Cache::add("notif_stock_summary_{$shop->id}_" . now()->toDateString(), true, now()->endOfDay());
+            if ($sentToday && ! $force) {
+                return;
             }
 
-            $totalCritical += $critical->count();
-            $totalLow      += $low->count();
+            $notifications->stockSummary($shop, $critical, $low);
         });
 
-        if ($totalCritical === 0 && $totalLow === 0) {
-            $this->info('Aucun produit en stock bas.');
-            return Command::SUCCESS;
-        }
-
-        $this->info("Stock bas: {$totalLow} produit(s) | Stock critique: {$totalCritical} produit(s)");
+        $this->info("Stock bas: {$totalLow} produit(s) | Épuisés: {$totalCritical} produit(s)");
 
         return Command::SUCCESS;
     }

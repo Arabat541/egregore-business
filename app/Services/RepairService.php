@@ -366,7 +366,7 @@ final class RepairService
             if (!empty($validated['product_id'])) {
                 $product = Product::findOrFail($validated['product_id']);
 
-                if (!$product->hasStock($validated['quantity'])) {
+                if (!$product->hasStock((int) $validated['quantity'])) {
                     throw InsufficientStockException::forProduct($product->name, $product->quantity_in_stock);
                 }
 

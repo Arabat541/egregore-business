@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Http\Technician;
 
 use App\Models\Customer;
+use App\Models\Product;
 use App\Models\Repair;
 use App\Models\Shop;
 use App\Models\User;
@@ -126,5 +127,22 @@ final class RepairControllerTest extends TestCase
         ])->assertSessionHas('success');
 
         $this->assertSame(Repair::STATUS_WAITING_PARTS, $this->repair->fresh()->status);
+    }
+
+    public function test_add_stock_part_accepts_quantity_sent_as_text_like_a_browser(): void
+    {
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']); // l'alerte de stock cherche les admins
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5, 'normal_price' => 2_000]);
+
+        // Un formulaire envoie toujours du texte, jamais des nombres.
+        $response = $this->actingAs($this->technician)->post(route('technician.repairs.add-part', $this->repair), [
+            'product_id' => (string) $product->id,
+            'quantity'   => '2',
+            'unit_price' => '2000',
+        ]);
+
+        $response->assertSessionHas('success');
+        $this->assertSame(3, $product->fresh()->quantity_in_stock);
+        $this->assertSame(1, $this->repair->parts()->count());
     }
 }
