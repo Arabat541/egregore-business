@@ -82,7 +82,7 @@ class SavController extends Controller
         
         $shops = $isAdmin ? Shop::active()->orderBy('name')->get() : collect();
 
-        $tickets = $query->latest()->paginate(20);
+        $tickets = $query->latest()->paginate(20)->withQueryString();
 
         return view('sav.index', compact('tickets', 'stats', 'shops'));
     }

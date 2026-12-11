@@ -36,7 +36,7 @@ class SupplierController extends Controller
         $query = Supplier::withoutGlobalScope('shop');
 
         if ($request->filled('shop_id')) {
-            $query->where('shop_id', $request->shop_id);
+            $query->where(fn($q) => $q->where('shop_id', $request->shop_id)->orWhereNull('shop_id'));
         }
 
         if ($request->filled('status')) {

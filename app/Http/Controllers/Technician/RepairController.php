@@ -32,7 +32,10 @@ class RepairController extends Controller
 
         $query = Repair::forTechnician($user->id)->with('customer');
 
-        if ($request->filled('status')) {
+        if ($request->input('status') === 'pending') {
+            // Bouton « En attente » : appareils pas encore diagnostiqués.
+            $query->whereIn('status', [Repair::STATUS_PENDING_PAYMENT, Repair::STATUS_PAID_PENDING_DIAGNOSIS]);
+        } elseif ($request->filled('status')) {
             $query->byStatus($request->status);
         } else {
             $query->pending();

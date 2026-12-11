@@ -45,7 +45,7 @@ class ExpenseController extends Controller
 
         // Autres filtres
         if ($request->filled('category')) {
-            $query->where('expense_category_id', $request->category);
+            $this->filterByCategoryName($query, $request->category);
         }
 
         if ($request->filled('status')) {
@@ -125,7 +125,7 @@ class ExpenseController extends Controller
             $shop = $shopId ? \App\Models\Shop::find($shopId) : null;
         }
 
-        if ($request->filled('category'))        $query->where('expense_category_id', $request->category);
+        if ($request->filled('category'))        $this->filterByCategoryName($query, $request->category);
         if ($request->filled('status'))          $query->where('status', $request->status);
         if ($request->filled('payment_method'))  $query->where('payment_method', $request->payment_method);
         if ($request->filled('date_from'))       $query->whereDate('expense_date', '>=', $request->date_from);
@@ -414,5 +414,15 @@ class ExpenseController extends Controller
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * Chaque boutique a ses propres catégories (« Loyer » boutique A, « Loyer » boutique B…)
+     * et la liste admin n'en propose qu'une par nom : filtrer sur le nom couvre toutes les boutiques.
+     */
+    private function filterByCategoryName($query, $categoryId): void
+    {
+        $name = ExpenseCategory::withoutGlobalScopes()->whereKey((int) $categoryId)->value('name');
+        $query->whereHas('category', fn($c) => $c->withoutGlobalScopes()->where('name', $name));
     }
 }

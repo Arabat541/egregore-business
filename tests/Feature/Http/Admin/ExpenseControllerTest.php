@@ -179,4 +179,19 @@ final class ExpenseControllerTest extends TestCase
 
         $response->assertForbidden();
     }
+
+    public function test_two_shops_can_record_an_expense_the_same_day(): void
+    {
+        $shop2 = \App\Models\Shop::create(['name' => 'Boutique 2', 'code' => 'BT2', 'is_active' => true]);
+        $cat2  = ExpenseCategory::where('shop_id', $shop2->id)->where('name', 'Divers')->firstOrFail();
+        $a = Expense::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->admin->id, 'expense_category_id' => $this->category->id,
+            'amount' => 1_000, 'description' => 'A', 'expense_date' => today(), 'payment_method' => 'cash', 'status' => 'approved',
+        ]);
+        $b = Expense::create([
+            'shop_id' => $shop2->id, 'user_id' => $this->admin->id, 'expense_category_id' => $cat2->id,
+            'amount' => 1_000, 'description' => 'B', 'expense_date' => today(), 'payment_method' => 'cash', 'status' => 'approved',
+        ]);
+        $this->assertNotSame($a->reference, $b->reference);
+    }
 }

@@ -39,7 +39,6 @@
                         <option value="">Tous</option>
                         <option value="with_prices">Avec prix enregistrés</option>
                         <option value="without_prices">Sans prix enregistrés</option>
-                        <option value="cheapest">Montrer le moins cher uniquement</option>
                     </select>
                 </div>
             </form>

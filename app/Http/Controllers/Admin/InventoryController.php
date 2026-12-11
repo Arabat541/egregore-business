@@ -40,7 +40,7 @@ class InventoryController extends Controller
             $query->whereDate('created_at', '<=', $request->date_to);
         }
 
-        $inventories = $query->latest()->paginate(20);
+        $inventories = $query->latest()->paginate(20)->withQueryString();
         $shops = Shop::where('is_active', true)->get();
 
         return view('admin.inventory.index', compact('inventories', 'shops'));

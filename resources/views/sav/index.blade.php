@@ -124,8 +124,10 @@
                         <option value="return" {{ request('type') == 'return' ? 'selected' : '' }}>Retour</option>
                         <option value="exchange" {{ request('type') == 'exchange' ? 'selected' : '' }}>Échange</option>
                         <option value="warranty" {{ request('type') == 'warranty' ? 'selected' : '' }}>Garantie</option>
+                        <option value="repair_warranty" {{ request('type') == 'repair_warranty' ? 'selected' : '' }}>Garantie réparation</option>
                         <option value="complaint" {{ request('type') == 'complaint' ? 'selected' : '' }}>Réclamation</option>
                         <option value="refund" {{ request('type') == 'refund' ? 'selected' : '' }}>Remboursement</option>
+                        <option value="other" {{ request('type') == 'other' ? 'selected' : '' }}>Autre</option>
                     </select>
                 </div>
                 <div class="col-md-2">

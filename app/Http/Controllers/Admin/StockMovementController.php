@@ -38,7 +38,11 @@ class StockMovementController extends Controller
         }
         
         if ($request->filled('type')) {
-            $query->where('type', $request->type);
+            // Les ventes sont enregistrées en « sortie » rattachée à la vente.
+            $request->type === StockMovement::TYPE_SALE
+                ? $query->where(fn($q) => $q->where('type', StockMovement::TYPE_SALE)
+                    ->orWhere(fn($q) => $q->where('type', StockMovement::TYPE_EXIT)->where('moveable_type', \App\Models\Sale::class)))
+                : $query->where('type', $request->type);
         }
         
         if ($request->filled('date_from')) {
@@ -74,7 +78,7 @@ class StockMovementController extends Controller
             'entry' => 'Entrée stock',
             'exit' => 'Sortie stock',
             'repair_usage' => 'Utilisation réparation',
-            'loss' => 'Perte/Casse',
+            'repair_cancel' => 'Annulation réparation',
         ];
         
         // Statistiques de la période filtrée

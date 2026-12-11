@@ -41,7 +41,7 @@ class ResellerController extends Controller
             };
         }
 
-        $resellers   = $query->latest()->paginate(15);
+        $resellers   = $query->latest()->paginate(15)->withQueryString();
         $routePrefix = $isAdmin ? 'admin' : 'cashier';
 
         return view('admin.resellers.index', compact('resellers', 'routePrefix'));

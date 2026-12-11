@@ -60,14 +60,15 @@ class Expense extends Model
     public static function generateReference($shopId): string
     {
         $date = now()->format('Ymd');
-        $lastExpense = self::where('shop_id', $shopId)
-            ->whereDate('created_at', today())
-            ->orderBy('id', 'desc')
+        // Numéro unique en base pour toutes les boutiques (et dépenses supprimées) :
+        // la suite du jour se compte donc sur toute l'application.
+        $lastReference = self::withoutGlobalScopes()
+            ->where('reference', 'like', 'DEP-' . $date . '-%')
             ->lockForUpdate()
-            ->first();
+            ->max('reference');
 
         $sequence = 1;
-        if ($lastExpense && preg_match('/-(\d{3})$/', $lastExpense->reference, $matches)) {
+        if ($lastReference && preg_match('/-(\d{3,})$/', $lastReference, $matches)) {
             $sequence = ((int) $matches[1]) + 1;
         }
 

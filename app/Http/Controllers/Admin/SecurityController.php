@@ -173,12 +173,14 @@ class SecurityController extends Controller
             }
         }
 
+        // Recherche sur une partie de l'e-mail ou de l'IP (forEmail/forIp restent exacts :
+        // ils servent au comptage des échecs avant blocage).
         if ($request->filled('email')) {
-            $query->forEmail($request->email);
+            $query->where('email', 'like', '%' . $request->email . '%');
         }
 
         if ($request->filled('ip')) {
-            $query->forIp($request->ip);
+            $query->where('ip_address', 'like', '%' . $request->ip . '%');
         }
 
         $attempts = $query->paginate(50);

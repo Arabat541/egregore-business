@@ -1,0 +1,184 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Http;
+
+use App\Models\Customer;
+use App\Models\Expense;
+use App\Models\ExpenseCategory;
+use App\Models\Inventory;
+use App\Models\LoginAttempt;
+use App\Models\Product;
+use App\Models\Repair;
+use App\Models\Reseller;
+use App\Models\Sale;
+use App\Models\SavTicket;
+use App\Models\Shop;
+use App\Models\StockMovement;
+use App\Models\Supplier;
+use App\Models\User;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+/**
+ * Chaque filtre des listes doit vraiment filtrer, et la pagination doit garder les filtres.
+ */
+final class ListFiltersTest extends TestCase
+{
+    private Shop $shop;
+    private Shop $shop2;
+    private User $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        foreach (['admin', 'caissiere', 'technicien'] as $role) {
+            Role::firstOrCreate(['name' => $role, 'guard_name' => 'web']);
+        }
+        $this->shop  = Shop::create(['name' => 'Boutique A', 'code' => 'BTA', 'is_active' => true]);
+        $this->shop2 = Shop::create(['name' => 'Boutique B', 'code' => 'BTB', 'is_active' => true]);
+        $this->admin = User::factory()->create(['is_active' => true]);
+        $this->admin->assignRole('admin');
+    }
+
+    /** Tous les liens de pagination de la page doivent contenir les filtres donnés. */
+    private function assertPaginationKeeps(string $html, array $filters): void
+    {
+        preg_match_all('#href="([^"]*[?&;]page=\d+[^"]*)"#', $html, $m);
+        $this->assertNotEmpty($m[1], 'La page devrait avoir des liens de pagination.');
+        foreach ($m[1] as $href) {
+            parse_str((string) parse_url(html_entity_decode($href), PHP_URL_QUERY), $qs);
+            foreach ($filters as $k => $v) {
+                $this->assertSame((string) $v, $qs[$k] ?? null, "Le lien $href perd le filtre $k.");
+            }
+        }
+    }
+
+    public function test_reseller_list_pagination_keeps_filters(): void
+    {
+        for ($i = 1; $i <= 20; $i++) {
+            Reseller::create(['company_name' => "Ets Test $i", 'contact_name' => 'C', 'phone' => '07000000' . sprintf('%02d', $i), 'credit_limit' => 0, 'current_debt' => 0]);
+        }
+        $html = $this->actingAs($this->admin)->get(route('admin.resellers.index', ['status' => 'active', 'search' => 'Test']))->assertOk()->getContent();
+        $this->assertPaginationKeeps($html, ['status' => 'active', 'search' => 'Test']);
+    }
+
+    public function test_sav_list_pagination_keeps_filters(): void
+    {
+        for ($i = 1; $i <= 25; $i++) {
+            SavTicket::create([
+                'shop_id' => $this->shop->id, 'ticket_number' => "SAV-$i", 'type' => 'refund', 'issue_description' => 'Test',
+                'priority' => 'medium', 'status' => 'open', 'created_by' => $this->admin->id,
+            ]);
+        }
+        $html = $this->actingAs($this->admin)->get(route('sav.index', ['type' => 'refund', 'status' => 'open']))->assertOk()->getContent();
+        $this->assertPaginationKeeps($html, ['type' => 'refund', 'status' => 'open']);
+    }
+
+    public function test_inventory_list_pagination_keeps_filters(): void
+    {
+        for ($i = 1; $i <= 25; $i++) {
+            Inventory::create(['shop_id' => $this->shop->id, 'user_id' => $this->admin->id, 'reference' => "INV-$i", 'status' => 'validated', 'started_at' => now()]);
+        }
+        $html = $this->actingAs($this->admin)->get(route('admin.inventory.index', ['status' => 'validated', 'shop_id' => $this->shop->id]))->assertOk()->getContent();
+        $this->assertPaginationKeeps($html, ['status' => 'validated', 'shop_id' => $this->shop->id]);
+    }
+
+    public function test_sav_type_filter_offers_and_finds_repair_warranty(): void
+    {
+        SavTicket::create([
+            'shop_id' => $this->shop->id, 'ticket_number' => 'SAV-GARREP', 'type' => 'repair_warranty', 'issue_description' => 'Test',
+            'priority' => 'medium', 'status' => 'open', 'created_by' => $this->admin->id,
+        ]);
+        $this->actingAs($this->admin)->get(route('sav.index', ['type' => 'repair_warranty']))
+            ->assertOk()
+            ->assertSee('<option value="repair_warranty" selected', false)
+            ->assertSee('SAV-GARREP');
+    }
+
+    public function test_admin_expense_category_filter_covers_every_shop(): void
+    {
+        // Chaque boutique a sa propre catégorie « Loyer » : le filtre admin doit trouver les deux.
+        $loyerA = ExpenseCategory::where('shop_id', $this->shop->id)->where('name', 'Loyer')->firstOrFail();
+        $loyerB = ExpenseCategory::where('shop_id', $this->shop2->id)->where('name', 'Loyer')->firstOrFail();
+        $eauB   = ExpenseCategory::where('shop_id', $this->shop2->id)->where('name', 'Eau')->firstOrFail();
+        foreach ([[$this->shop, $loyerA, 'LOYER-A'], [$this->shop2, $loyerB, 'LOYER-B'], [$this->shop2, $eauB, 'EAU-B']] as [$shop, $cat, $desc]) {
+            Expense::create([
+                'shop_id' => $shop->id, 'user_id' => $this->admin->id, 'expense_category_id' => $cat->id, 'amount' => 1_000,
+                'description' => $desc, 'expense_date' => today(), 'payment_method' => 'cash', 'status' => 'approved',
+            ]);
+        }
+
+        $html = $this->actingAs($this->admin)->get(route('admin.expenses.index'))->assertOk()->getContent();
+        preg_match('#<option value="(\d+)"[^>]*>\s*Loyer\s*</option>#', $html, $m);
+        $this->assertNotEmpty($m, 'La catégorie Loyer doit être proposée.');
+
+        $this->actingAs($this->admin)->get(route('admin.expenses.index', ['category' => $m[1]]))
+            ->assertOk()->assertSee('LOYER-A')->assertSee('LOYER-B')->assertDontSee('EAU-B');
+    }
+
+    public function test_stock_movement_sale_filter_finds_sale_exits(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'name' => 'Produit Filtre']);
+        $sale = Sale::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->admin->id, 'client_type' => 'customer',
+            'subtotal' => 1_000, 'discount_amount' => 0, 'tax_amount' => 0, 'total_amount' => 1_000,
+            'amount_paid' => 1_000, 'amount_given' => 1_000, 'amount_due' => 0, 'payment_status' => 'paid', 'payment_method' => 'cash',
+        ]);
+        StockMovement::create([
+            'shop_id' => $this->shop->id, 'product_id' => $product->id, 'user_id' => $this->admin->id,
+            'type' => StockMovement::TYPE_EXIT, 'quantity' => 1, 'quantity_before' => 5, 'quantity_after' => 4,
+            'reference' => 'MVT-VENTE', 'moveable_type' => Sale::class, 'moveable_id' => $sale->id,
+        ]);
+        StockMovement::create([
+            'shop_id' => $this->shop->id, 'product_id' => $product->id, 'user_id' => $this->admin->id,
+            'type' => StockMovement::TYPE_ENTRY, 'quantity' => 5, 'quantity_before' => 0, 'quantity_after' => 5, 'reference' => 'MVT-ENTREE',
+        ]);
+
+        $this->actingAs($this->admin)->get(route('admin.stock-movements.index', ['type' => 'sale']))
+            ->assertOk()->assertSee('MVT-VENTE')->assertDontSee('MVT-ENTREE');
+    }
+
+    public function test_technician_waiting_filter_shows_repairs_waiting_for_diagnosis(): void
+    {
+        $tech = User::factory()->create(['shop_id' => $this->shop->id, 'is_active' => true]);
+        $tech->assignRole('technicien');
+        $customer = Customer::factory()->create(['shop_id' => $this->shop->id]);
+        $make = fn(string $status, string $model) => Repair::create([
+            'shop_id' => $this->shop->id, 'customer_id' => $customer->id, 'created_by' => $this->admin->id, 'technician_id' => $tech->id,
+            'device_type' => 'phone', 'device_brand' => 'Samsung', 'device_model' => $model, 'reported_issue' => 'Écran', 'status' => $status,
+        ]);
+        $make(Repair::STATUS_PAID_PENDING_DIAGNOSIS, 'MODELE-ATTENTE');
+        $make(Repair::STATUS_IN_REPAIR, 'MODELE-ENCOURS');
+
+        $this->actingAs($tech)->get(route('technician.repairs.index', ['status' => 'pending']))
+            ->assertOk()->assertSee('MODELE-ATTENTE')->assertDontSee('MODELE-ENCOURS');
+    }
+
+    public function test_login_history_finds_part_of_email_or_ip(): void
+    {
+        LoginAttempt::create(['email' => 'BAMORO@GMAIL.COM', 'ip_address' => '102.67.1.5', 'user_agent' => 'x', 'successful' => true]);
+        LoginAttempt::create(['email' => 'autre@test.ci', 'ip_address' => '41.202.9.9', 'user_agent' => 'x', 'successful' => true]);
+
+        $this->actingAs($this->admin)->get(route('admin.security.login-history', ['email' => 'bamoro']))
+            ->assertOk()->assertSee('BAMORO@GMAIL.COM')->assertDontSee('autre@test.ci');
+        $this->actingAs($this->admin)->get(route('admin.security.login-history', ['ip' => '102.67']))
+            ->assertOk()->assertSee('BAMORO@GMAIL.COM')->assertDontSee('autre@test.ci');
+    }
+
+    public function test_supplier_shop_filter_keeps_suppliers_shared_by_all_shops(): void
+    {
+        Supplier::create(['company_name' => 'Fournisseur Commun', 'phone' => '0700000001', 'is_active' => true]);
+        Supplier::create(['company_name' => 'Fournisseur Boutique B', 'phone' => '0700000002', 'is_active' => true, 'shop_id' => $this->shop2->id]);
+
+        $this->actingAs($this->admin)->get(route('admin.suppliers.index', ['shop_id' => $this->shop->id]))
+            ->assertOk()->assertSee('Fournisseur Commun')->assertDontSee('Fournisseur Boutique B');
+    }
+
+    public function test_price_comparison_offers_no_filter_that_does_nothing(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.suppliers.price-comparison'))
+            ->assertOk()->assertDontSee('value="cheapest"', false);
+    }
+}
