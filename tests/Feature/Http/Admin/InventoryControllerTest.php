@@ -107,4 +107,17 @@ final class InventoryControllerTest extends TestCase
         $this->assertSame(8, (int) $product->fresh()->quantity_in_stock);
         $this->assertSame(1, StockMovement::where('product_id', $product->id)->where('type', StockMovement::TYPE_INVENTORY)->count());
     }
+
+    public function test_print_list_generates_the_counting_pdf(): void
+    {
+        Product::factory()->count(3)->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5, 'is_active' => true]);
+        $this->actingAs($this->admin)->post(route('admin.inventory.store'), ['shop_id' => $this->shop->id]);
+        $inventory = Inventory::firstOrFail();
+
+        $response = $this->actingAs($this->admin)->get(route('admin.inventory.print-list', $inventory));
+
+        $response->assertOk();
+        $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
+        $this->assertStringStartsWith('%PDF', $response->getContent());
+    }
 }

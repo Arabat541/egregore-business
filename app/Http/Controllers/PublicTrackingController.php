@@ -58,7 +58,7 @@ class PublicTrackingController extends Controller
      */
     public function repair(string $ticket)
     {
-        $repair = Repair::where('repair_number', $ticket)->firstOrFail();
+        $repair = Repair::withoutGlobalScope('shop')->where('repair_number', $ticket)->firstOrFail();
 
         return $this->renderRepair($repair, identified: false);
     }
@@ -68,7 +68,7 @@ class PublicTrackingController extends Controller
      */
     public function repairByToken(string $token)
     {
-        $repair = Repair::where('public_token', $token)->firstOrFail();
+        $repair = Repair::withoutGlobalScope('shop')->where('public_token', $token)->firstOrFail();
 
         return $this->renderRepair($repair, identified: true);
     }
@@ -77,7 +77,7 @@ class PublicTrackingController extends Controller
     {
         // device_password est exclu (hidden). On ne charge pas 'technician' pour ne
         // pas exposer les noms d'employés.
-        $repair->load('customer:id,first_name,last_name');
+        $repair->load(['customer' => fn ($q) => $q->withoutGlobalScope('shop')->select('id', 'first_name', 'last_name')]);
 
         $publicRepair = [
             'repair_number'     => $repair->repair_number,
@@ -130,7 +130,13 @@ class PublicTrackingController extends Controller
     private function publicSaleQuery()
     {
         // Ne pas charger 'user' pour ne pas exposer le nom de l'employé.
-        return Sale::with(['customer:id,first_name,last_name,phone', 'reseller:id,company_name,phone', 'items.product:id,name']);
+        // Pages publiques : le filtre « ma boutique » d'un employé connecté ne s'y
+        // applique pas (sinon le QR d'une autre boutique répond « introuvable »).
+        return Sale::withoutGlobalScope('shop')->with([
+            'customer'      => fn ($q) => $q->withoutGlobalScope('shop')->select('id', 'first_name', 'last_name', 'phone'),
+            'reseller:id,company_name,phone',
+            'items.product' => fn ($q) => $q->withoutGlobalScope('shop')->select('id', 'name'),
+        ]);
     }
 
     /**

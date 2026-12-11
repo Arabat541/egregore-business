@@ -288,7 +288,7 @@ class InventoryController extends Controller
      */
     public function printList(Inventory $inventory)
     {
-        $inventory->load(['shop', 'user', 'items.product.category']);
+        $inventory->load(['shop', 'user']); // les articles sont chargés juste après, triés
 
         // Trier les produits par catégorie puis par nom
         $items = $inventory->items()

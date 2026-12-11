@@ -71,4 +71,25 @@ final class PublicTrackingControllerTest extends TestCase
 
         $this->assertNotNull($this->sale->fresh()->public_token);
     }
+
+    public function test_staff_of_another_shop_can_open_public_tracking_pages(): void
+    {
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'caissiere', 'guard_name' => 'web']);
+        $otherShop = Shop::create(['name' => 'Autre boutique', 'code' => 'AUT', 'is_active' => true]);
+        $cashier   = User::factory()->create(['shop_id' => $otherShop->id, 'is_active' => true]);
+        $cashier->assignRole('caissiere');
+
+        $repair = \App\Models\Repair::create([
+            'shop_id' => $this->sale->shop_id, 'customer_id' => $this->sale->customer_id, 'created_by' => $this->sale->user_id,
+            'device_type' => 'phone', 'device_brand' => 'Samsung', 'device_model' => 'A10',
+            'reported_issue' => 'Écran cassé', 'status' => \App\Models\Repair::STATUS_IN_REPAIR,
+        ]);
+
+        // Pages publiques (QR code) : le filtre « ma boutique » des employés ne s'y applique pas.
+        $this->actingAs($cashier);
+        $this->get(route('track.receipt', $this->sale->publicToken()))->assertOk()->assertSee('Kouamé Konan');
+        $this->get(route('track.sale', $this->sale->invoice_number))->assertOk()->assertSee('Kouamé K.');
+        $this->get(route('track.repair', $repair->repair_number))->assertOk();
+        $this->get(route('track.repair-token', $repair->publicToken()))->assertOk()->assertSee('Kouamé K.');
+    }
 }
