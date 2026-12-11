@@ -517,4 +517,29 @@ final class SaleControllerTest extends TestCase
         $this->assertSame(10, (int) $product->fresh()->quantity_in_stock);
         $this->assertSame(5_000.0, (float) \App\Models\CashTransaction::where('type', \App\Models\CashTransaction::TYPE_EXPENSE)->sum('amount'));
     }
+
+    public function test_history_search_finds_sales_by_customer_or_reseller_name(): void
+    {
+        $customer = \App\Models\Customer::create(['shop_id' => $this->shop->id, 'first_name' => 'Awa', 'last_name' => 'Koné', 'phone' => '0711223344']);
+        $reseller = Reseller::create(['company_name' => 'Ets Bamba', 'contact_name' => 'Moussa', 'phone' => '0799887766', 'credit_limit' => 0, 'current_debt' => 0]);
+
+        $make = fn(string $invoice, array $extra) => Sale::create(array_merge([
+            'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id, 'invoice_number' => $invoice,
+            'client_type' => 'customer', 'subtotal' => 1_000, 'discount_amount' => 0, 'tax_amount' => 0,
+            'total_amount' => 1_000, 'amount_paid' => 1_000, 'amount_given' => 1_000, 'amount_due' => 0,
+            'payment_status' => 'paid', 'payment_method' => 'cash',
+        ], $extra));
+        $make('FAC-AWA', ['customer_id' => $customer->id]);
+        $make('FAC-BAMBA', ['reseller_id' => $reseller->id, 'client_type' => 'reseller']);
+        $make('FAC-AUTRE', []);
+
+        $see = fn(string $q) => $this->actingAs($this->cashier)->get(route('cashier.sales.index', ['search' => $q]))->assertOk();
+
+        $see('Awa Koné')->assertSee('FAC-AWA')->assertDontSee('FAC-BAMBA')->assertDontSee('FAC-AUTRE');
+        $see('0711223344')->assertSee('FAC-AWA')->assertDontSee('FAC-AUTRE');
+        $see('bamba')->assertSee('FAC-BAMBA')->assertDontSee('FAC-AWA')->assertDontSee('FAC-AUTRE');
+        $see('FAC-AUTRE')->assertSee('FAC-AUTRE')->assertDontSee('FAC-AWA');
+
+        $this->actingAs($this->cashier)->get(route('cashier.sales.export-pdf', ['search' => 'Moussa']))->assertOk();
+    }
 }

@@ -31,7 +31,7 @@ class SaleController extends Controller
         $query = Sale::with(['customer', 'reseller', 'user']);
 
         if ($request->filled('search')) {
-            $query->where('invoice_number', 'like', "%{$request->search}%");
+            $query->search((string) $request->search);
         }
 
         if ($request->filled('client_type')) {
@@ -63,7 +63,7 @@ class SaleController extends Controller
     {
         $query = Sale::with(['customer', 'reseller', 'user', 'items']);
 
-        if ($request->filled('search'))         $query->where('invoice_number', 'like', "%{$request->search}%");
+        if ($request->filled('search'))         $query->search((string) $request->search);
         if ($request->filled('client_type'))    $query->where('client_type', $request->client_type);
         if ($request->filled('payment_status')) $query->where('payment_status', $request->payment_status);
         if ($request->filled('date_from'))      $query->whereDate('created_at', '>=', $request->date_from);

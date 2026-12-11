@@ -200,6 +200,23 @@ class Sale extends Model
         return sprintf('%s%s-%s-%04d', $prefix, $shopPrefix, $date, $sequence);
     }
 
+    /**
+     * Recherche dans l'historique : chaque mot doit se retrouver dans le n° de facture,
+     * le client (nom, prénom, téléphone) ou le revendeur (société, contact, téléphone).
+     */
+    public function scopeSearch($query, string $search)
+    {
+        foreach (preg_split('/\s+/', trim($search), -1, PREG_SPLIT_NO_EMPTY) as $word) {
+            $query->where(function ($q) use ($word) {
+                $q->where('invoice_number', 'like', "%{$word}%")
+                  ->orWhereHas('customer', fn($c) => $c->withoutGlobalScopes()->search($word))
+                  ->orWhereHas('reseller', fn($r) => $r->withoutGlobalScopes()->search($word));
+            });
+        }
+
+        return $query;
+    }
+
     // Stats
     public function getItemCountAttribute(): int
     {

@@ -46,7 +46,7 @@
                 </select>
             </div>
             <div class="col-md-2">
-                <input type="text" class="form-control" name="search" value="{{ request('search') }}" placeholder="N° facture ou client">
+                <input type="text" class="form-control" name="search" value="{{ request('search') }}" placeholder="N° facture, nom ou téléphone du client">
             </div>
             <div class="col-auto">
                 <button type="submit" class="btn btn-primary" title="Rechercher" aria-label="Rechercher">
