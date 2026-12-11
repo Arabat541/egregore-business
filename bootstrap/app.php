@@ -1,6 +1,7 @@
 <?php
 
 use App\Exceptions\HasHttpStatus;
+use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -35,9 +36,33 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->appendToGroup('web', [
             \App\Http\Middleware\SecurityMiddleware::class,
             \App\Http\Middleware\ShopScope::class,
+            \App\Http\Middleware\RejectArrayQuery::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Date illisible dans les filtres d'une page (?start_date=abc, adresse modifiée
+        // à la main) : la page repart sans filtres au lieu d'une erreur 500. Elle peut
+        // être levée dans un contrôleur ou dans une vue (alors enveloppée).
+        $invalidDate = static fn (Throwable $e): bool => $e instanceof InvalidFormatException
+            || $e->getPrevious() instanceof InvalidFormatException;
+
+        $exceptions->reportable(function (Throwable $e) use ($invalidDate) {
+            if ($invalidDate($e)) {
+                return false;
+            }
+        });
+
+        $exceptions->render(function (Throwable $e, Request $request) use ($invalidDate) {
+            if (!$invalidDate($e) || !$request->isMethodSafe()) {
+                return null;
+            }
+            if ($request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => 'Date invalide.'], 422);
+            }
+
+            return redirect()->to($request->url())->with('error', 'Date invalide dans les filtres : ils ont été réinitialisés.');
+        });
+
         // Exceptions métier (App\Exceptions\*) : attendues dans le flux normal,
         // jamais des bugs — on ne les journalise pas comme des erreurs.
         $exceptions->reportable(function (HasHttpStatus $e): bool {
