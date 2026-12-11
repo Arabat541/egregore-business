@@ -31,16 +31,7 @@
             <div class="card mb-3">
                 <div class="card-header bg-primary text-white"><i class="bi bi-person"></i> Client</div>
                 <div class="card-body">
-                    <select class="form-select @error('customer_id') is-invalid @enderror" name="customer_id" required>
-                        <option value="">-- Sélectionner un client --</option>
-                        @foreach($customers as $customer)
-                            <option value="{{ $customer->id }}"
-                                {{ old('customer_id', $repair->customer_id) == $customer->id ? 'selected' : '' }}>
-                                {{ $customer->full_name }} - {{ $customer->phone }}
-                            </option>
-                        @endforeach
-                    </select>
-                    @error('customer_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    <x-customer-search :customers="$customers" :selected="old('customer_id', $repair->customer_id)" />
                 </div>
             </div>
 

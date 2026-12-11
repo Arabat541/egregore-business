@@ -40,21 +40,7 @@
                     <div class="row">
                         <div class="col-md-8">
                             <div class="mb-3">
-                                @php
-                                    $customerList = $customers->map(fn($c) => ['id' => $c->id, 'label' => $c->full_name . ' - ' . $c->phone])->values();
-                                    $oldCustomer  = $customerList->firstWhere('id', (int) old('customer_id'));
-                                @endphp
-                                <label for="customerSearch" class="form-label">Client <span class="text-danger">*</span></label>
-                                <div class="position-relative">
-                                    <input type="text" id="customerSearch" class="form-control @error('customer_id') is-invalid @enderror"
-                                           placeholder="Tapez le prénom, le nom ou le téléphone" autocomplete="off"
-                                           role="combobox" aria-expanded="false" aria-controls="customerResults"
-                                           value="{{ $oldCustomer['label'] ?? '' }}">
-                                    <input type="hidden" name="customer_id" id="customerId" value="{{ $oldCustomer['id'] ?? '' }}">
-                                    <div id="customerResults" class="list-group position-absolute w-100 shadow d-none" role="listbox"
-                                         style="z-index:1050; max-height:280px; overflow-y:auto;"></div>
-                                    <div class="invalid-feedback" id="customerError">@error('customer_id'){{ $message }}@else Choisissez un client dans la liste ou créez-le.@enderror</div>
-                                </div>
+                                <x-customer-search :customers="$customers" :selected="old('customer_id')" />
                             </div>
                         </div>
                         <div class="col-md-4">
@@ -726,69 +712,6 @@ document.addEventListener('DOMContentLoaded', function() {
     // Initialiser
     updateTotals();
 
-    // Recherche client : on tape, la liste se filtre (accents et majuscules ignorés, tous les mots doivent correspondre).
-    const CUSTOMERS = @json($customerList);
-    const customerSearch  = document.getElementById('customerSearch');
-    const customerId      = document.getElementById('customerId');
-    const customerResults = document.getElementById('customerResults');
-    const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
-    let customerMatches = [], customerActive = -1;
-
-    function closeCustomerResults() {
-        customerResults.classList.add('d-none');
-        customerSearch.setAttribute('aria-expanded', 'false');
-        customerActive = -1;
-    }
-    function chooseCustomer(c) {
-        customerId.value = c.id;
-        customerSearch.value = c.label;
-        customerSearch.classList.remove('is-invalid');
-        closeCustomerResults();
-    }
-    function renderCustomerResults() {
-        customerResults.innerHTML = '';
-        if (!customerMatches.length) {
-            customerResults.innerHTML = '<div class="list-group-item text-muted small">Aucun client trouvé — utilisez « Nouveau client ».</div>';
-        }
-        customerMatches.forEach((c, i) => {
-            const item = document.createElement('button');
-            item.type = 'button';
-            item.className = 'list-group-item list-group-item-action' + (i === customerActive ? ' active' : '');
-            item.setAttribute('role', 'option');
-            item.textContent = c.label;
-            item.addEventListener('mousedown', e => { e.preventDefault(); chooseCustomer(c); });
-            customerResults.appendChild(item);
-        });
-        customerResults.classList.remove('d-none');
-        customerSearch.setAttribute('aria-expanded', 'true');
-        const active = customerResults.children[customerActive];
-        if (active) active.scrollIntoView({ block: 'nearest' });
-    }
-    customerSearch.addEventListener('input', function () {
-        customerId.value = '';
-        const words = norm(this.value).split(/\s+/).filter(Boolean);
-        if (!words.length) { closeCustomerResults(); return; }
-        customerMatches = CUSTOMERS.filter(c => { const l = norm(c.label); return words.every(w => l.includes(w)); }).slice(0, 20);
-        customerActive = customerMatches.length ? 0 : -1;
-        renderCustomerResults();
-    });
-    customerSearch.addEventListener('keydown', function (e) {
-        const open = !customerResults.classList.contains('d-none');
-        if (e.key === 'ArrowDown' && open && customerMatches.length) { e.preventDefault(); customerActive = (customerActive + 1) % customerMatches.length; renderCustomerResults(); }
-        else if (e.key === 'ArrowUp' && open && customerMatches.length) { e.preventDefault(); customerActive = (customerActive - 1 + customerMatches.length) % customerMatches.length; renderCustomerResults(); }
-        else if (e.key === 'Enter') { e.preventDefault(); if (open && customerMatches[customerActive]) chooseCustomer(customerMatches[customerActive]); }
-        else if (e.key === 'Escape') { closeCustomerResults(); }
-    });
-    customerSearch.addEventListener('blur', closeCustomerResults);
-    document.getElementById('repairForm').addEventListener('submit', function (e) {
-        if (!customerId.value) {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            customerSearch.classList.add('is-invalid');
-            customerSearch.focus();
-        }
-    }, true);
-
     // Modal nouveau client
     const quickCustomerForm = document.getElementById('quickCustomerForm');
     if (quickCustomerForm) {
@@ -818,9 +741,7 @@ document.addEventListener('DOMContentLoaded', function() {
             .then(data => {
                 if (data.success || data.customer) {
                     const customer = data.customer;
-                    const entry = { id: customer.id, label: customer.full_name + ' - ' + customer.phone };
-                    if (!CUSTOMERS.some(c => c.id === entry.id)) CUSTOMERS.push(entry);
-                    chooseCustomer(entry);
+                    window.customerPicker.choose({ id: customer.id, label: customer.full_name + ' - ' + customer.phone });
                     bootstrap.Modal.getInstance(document.getElementById('newCustomerModal')).hide();
                     quickCustomerForm.reset();
                 }

@@ -288,4 +288,16 @@ final class RepairControllerTest extends TestCase
         $this->assertStringContainsString('name="phone"', $html);
         $this->assertStringNotContainsString('name="last_name"', $html);
     }
+
+    public function test_edit_page_searches_customers_and_keeps_current_customer(): void
+    {
+        $repair = $this->readyRepair(Repair::STATUS_IN_REPAIR);
+
+        $html = $this->actingAs($this->cashier)->get(route('cashier.repairs.edit', $repair))->assertOk()->getContent();
+
+        $this->assertStringContainsString('id="customerSearch"', $html);
+        $this->assertStringNotContainsString('<select class="form-select" name="customer_id"', $html);
+        $this->assertMatchesRegularExpression('/<input[^>]*type="hidden"[^>]*name="customer_id"[^>]*value="' . $this->customer->id . '"/', $html);
+        $this->assertStringContainsString('value="' . e($this->customer->full_name . ' - ' . $this->customer->phone) . '"', $html);
+    }
 }
