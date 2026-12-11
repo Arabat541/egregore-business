@@ -86,7 +86,7 @@ class ResellerController extends Controller
     {
         $reseller->load([
             'sales'    => fn($q) => $q->with('shop')->latest()->take(10),
-            'payments' => fn($q) => $q->with('cancelledBy')->latest()->take(10),
+            'payments' => fn($q) => $q->with(['cancelledBy', 'user', 'shop'])->latest()->take(10),
         ]);
 
         $isAdmin     = auth()->user()->hasRole('admin');

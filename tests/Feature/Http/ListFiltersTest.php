@@ -237,4 +237,28 @@ final class ListFiltersTest extends TestCase
         $this->assertStringContainsString('Boutique B', $row2[0]);
         $this->assertStringContainsString(route('admin.resellers.statement', $reseller), $html);
     }
+
+    public function test_reseller_page_payments_list_shows_reference_mode_shop_and_split(): void
+    {
+        $reseller = Reseller::create(['company_name' => 'Ets Bamba', 'contact_name' => 'Moussa', 'phone' => '0799887766', 'credit_limit' => 0, 'current_debt' => 0]);
+        $cash = \App\Models\ResellerPayment::create([
+            'reseller_id' => $reseller->id, 'user_id' => $this->admin->id, 'shop_id' => $this->shop2->id,
+            'amount' => 5_000, 'cash_amount' => 5_000, 'return_amount' => 0, 'has_product_return' => false,
+            'debt_before' => 9_000, 'debt_after' => 4_000, 'payment_method' => 'mobile_money',
+        ]);
+        \App\Models\ResellerPayment::create([
+            'reseller_id' => $reseller->id, 'user_id' => $this->admin->id, 'shop_id' => $this->shop->id,
+            'amount' => 4_000, 'cash_amount' => 1_000, 'return_amount' => 3_000, 'has_product_return' => true,
+            'debt_before' => 4_000, 'debt_after' => 0, 'payment_method' => 'cash',
+        ]);
+
+        $html = $this->actingAs($this->admin)->get(route('admin.resellers.show', $reseller))->assertOk()->getContent();
+
+        preg_match('#Historique des paiements.*?</table>#s', $html, $block);
+        $this->assertNotEmpty($block);
+        $this->assertStringContainsString('PAY-' . str_pad((string) $cash->id, 5, '0', STR_PAD_LEFT), $block[0]);
+        $this->assertStringContainsString('Mobile Money', $block[0]);
+        $this->assertStringContainsString('Boutique B', $block[0]);
+        $this->assertStringContainsString('Espèces 1 000 + retours 3 000', $block[0]);
+    }
 }

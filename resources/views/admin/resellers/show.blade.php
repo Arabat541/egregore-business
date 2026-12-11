@@ -256,6 +256,7 @@
                     <tr>
                         <th>Date</th>
                         <th>Référence</th>
+                        <th>Boutique</th>
                         <th>Montant</th>
                         <th>Mode</th>
                         <th>Reçu par</th>
@@ -264,12 +265,19 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse($reseller->payments()->latest()->take(10)->get() as $payment)
+                    @forelse($reseller->payments as $payment)
                     <tr class="{{ $payment->cancelled_at ? 'table-danger text-decoration-line-through' : '' }}">
                         <td>{{ $payment->created_at->format('d/m/Y H:i') }}</td>
-                        <td><code>{{ $payment->reference }}</code></td>
+                        <td><code>PAY-{{ str_pad((string) $payment->id, 5, '0', STR_PAD_LEFT) }}</code></td>
+                        <td><small>{{ $payment->shop->name ?? '-' }}</small></td>
                         <td class="{{ $payment->cancelled_at ? 'text-danger' : 'text-success' }} fw-bold">{{ number_format($payment->amount, 0, ',', ' ') }} FCFA</td>
-                        <td>{{ $payment->paymentMethod->name ?? '-' }}</td>
+                        <td>
+                            @if($payment->has_product_return)
+                                <small>Espèces {{ number_format($payment->cash_amount, 0, ',', ' ') }} + retours {{ number_format($payment->return_amount, 0, ',', ' ') }}</small>
+                            @else
+                                {{ $payment->payment_method_label }}
+                            @endif
+                        </td>
                         <td>{{ $payment->user->name ?? '-' }}</td>
                         <td>{{ $payment->notes ?: '-' }}</td>
                         <td>
@@ -282,7 +290,7 @@
                     </tr>
                     @if($payment->cancelled_at)
                     <tr class="table-danger">
-                        <td colspan="7" class="small text-muted ps-4">
+                        <td colspan="8" class="small text-muted ps-4">
                             Annulé le {{ $payment->cancelled_at->format('d/m/Y H:i') }}
                             @if($payment->cancelledBy) par {{ $payment->cancelledBy->name }} @endif
                             @if($payment->cancellation_reason) — {{ $payment->cancellation_reason }} @endif
@@ -291,7 +299,7 @@
                     @endif
                     @empty
                     <tr>
-                        <td colspan="7"><x-empty-state compact title="Aucun paiement" /></td>
+                        <td colspan="8"><x-empty-state compact title="Aucun paiement" /></td>
                     </tr>
                     @endforelse
                 </tbody>
