@@ -28,15 +28,33 @@ class SaleController extends Controller
 
     public function index(Request $request)
     {
-        $query = Sale::with(['customer', 'reseller', 'user']);
+        $query = $this->filteredSales($request)->with(['customer', 'reseller', 'user']);
+
+        $perPage = in_array((int) $request->input('per_page'), [10, 20, 50, 100]) ? (int) $request->input('per_page') : 20;
+        $sales = $query->latest()->paginate($perPage)->withQueryString();
+
+        return view('cashier.sales.index', compact('sales', 'perPage'));
+    }
+
+    /**
+     * Filtres de l'historique, communs à la liste et à l'export PDF.
+     * Une vente comptoir est enregistrée en client_type « customer » sans fiche client :
+     * « walk-in » = sans fiche, « customer » = avec fiche.
+     */
+    private function filteredSales(Request $request)
+    {
+        $query = Sale::query();
 
         if ($request->filled('search')) {
             $query->search((string) $request->search);
         }
 
-        if ($request->filled('client_type')) {
-            $query->where('client_type', $request->client_type);
-        }
+        match ((string) $request->input('client_type')) {
+            'walk-in'  => $query->where('client_type', 'customer')->whereNull('customer_id'),
+            'customer' => $query->where('client_type', 'customer')->whereNotNull('customer_id'),
+            'reseller' => $query->where('client_type', 'reseller'),
+            default    => null,
+        };
 
         if ($request->filled('payment_status')) {
             $query->where('payment_status', $request->payment_status);
@@ -50,10 +68,7 @@ class SaleController extends Controller
             $query->whereDate('created_at', '<=', $request->date_to);
         }
 
-        $perPage = in_array((int) $request->input('per_page'), [10, 20, 50, 100]) ? (int) $request->input('per_page') : 20;
-        $sales = $query->latest()->paginate($perPage)->withQueryString();
-
-        return view('cashier.sales.index', compact('sales', 'perPage'));
+        return $query;
     }
 
     /**
@@ -61,13 +76,7 @@ class SaleController extends Controller
      */
     public function exportPdf(Request $request)
     {
-        $query = Sale::with(['customer', 'reseller', 'user', 'items']);
-
-        if ($request->filled('search'))         $query->search((string) $request->search);
-        if ($request->filled('client_type'))    $query->where('client_type', $request->client_type);
-        if ($request->filled('payment_status')) $query->where('payment_status', $request->payment_status);
-        if ($request->filled('date_from'))      $query->whereDate('created_at', '>=', $request->date_from);
-        if ($request->filled('date_to'))        $query->whereDate('created_at', '<=', $request->date_to);
+        $query = $this->filteredSales($request)->with(['customer', 'reseller', 'user', 'items']);
 
         $sales = $query->latest()->limit(500)->get();
 

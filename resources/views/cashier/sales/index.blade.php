@@ -35,6 +35,7 @@
                     <option value="">Tous statuts</option>
                     <option value="paid" {{ request('payment_status') === 'paid' ? 'selected' : '' }}>Payé</option>
                     <option value="credit" {{ request('payment_status') === 'credit' ? 'selected' : '' }}>Crédit</option>
+                    <option value="cancelled" {{ request('payment_status') === 'cancelled' ? 'selected' : '' }}>Annulée</option>
                 </select>
             </div>
             <div class="col-md-2">

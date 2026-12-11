@@ -542,4 +542,55 @@ final class SaleControllerTest extends TestCase
 
         $this->actingAs($this->cashier)->get(route('cashier.sales.export-pdf', ['search' => 'Moussa']))->assertOk();
     }
+
+    public function test_history_filters_work_and_survive_pagination(): void
+    {
+        $customer = \App\Models\Customer::create(['shop_id' => $this->shop->id, 'first_name' => 'Awa', 'last_name' => 'Koné', 'phone' => '0711223344']);
+        $reseller = Reseller::create(['company_name' => 'Ets Bamba', 'contact_name' => 'Moussa', 'phone' => '0799887766', 'credit_limit' => 0, 'current_debt' => 0]);
+
+        $make = function (string $invoice, array $extra, string $date = '2026-12-10 10:00:00') {
+            $sale = Sale::create(array_merge([
+                'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id, 'invoice_number' => $invoice,
+                'client_type' => 'customer', 'subtotal' => 1_000, 'discount_amount' => 0, 'tax_amount' => 0,
+                'total_amount' => 1_000, 'amount_paid' => 1_000, 'amount_given' => 1_000, 'amount_due' => 0,
+                'payment_status' => 'paid', 'payment_method' => 'cash',
+            ], $extra));
+            $sale->forceFill(['created_at' => $date])->save();
+        };
+        $make('FAC-COMPTOIR', []);
+        $make('FAC-CLIENT', ['customer_id' => $customer->id]);
+        $make('FAC-REVCREDIT', ['reseller_id' => $reseller->id, 'client_type' => 'reseller', 'payment_status' => 'credit', 'amount_paid' => 0, 'amount_due' => 1_000]);
+        $make('FAC-ANNULEE', ['payment_status' => 'cancelled']);
+        $make('FAC-ANCIENNE', [], '2026-11-01 10:00:00');
+
+        $list = fn(array $f) => $this->actingAs($this->cashier)->get(route('cashier.sales.index', $f))->assertOk();
+        $only = function (array $f, array $expected) use ($list) {
+            $r = $list($f);
+            foreach (['FAC-COMPTOIR', 'FAC-CLIENT', 'FAC-REVCREDIT', 'FAC-ANNULEE', 'FAC-ANCIENNE'] as $inv) {
+                in_array($inv, $expected, true) ? $r->assertSee($inv) : $r->assertDontSee($inv);
+            }
+        };
+
+        $only(['client_type' => 'walk-in'], ['FAC-COMPTOIR', 'FAC-ANNULEE', 'FAC-ANCIENNE']);
+        $only(['client_type' => 'customer'], ['FAC-CLIENT']);
+        $only(['client_type' => 'reseller'], ['FAC-REVCREDIT']);
+        $only(['payment_status' => 'credit'], ['FAC-REVCREDIT']);
+        $only(['payment_status' => 'cancelled'], ['FAC-ANNULEE']);
+        $only(['payment_status' => 'paid'], ['FAC-COMPTOIR', 'FAC-CLIENT', 'FAC-ANCIENNE']);
+        $only(['date_from' => '2026-12-10', 'date_to' => '2026-12-10'], ['FAC-COMPTOIR', 'FAC-CLIENT', 'FAC-REVCREDIT', 'FAC-ANNULEE']);
+        $only(['date_to' => '2026-11-30'], ['FAC-ANCIENNE']);
+        $only(['client_type' => 'walk-in', 'payment_status' => 'paid', 'date_from' => '2026-12-01'], ['FAC-COMPTOIR']);
+        $list(['payment_status' => 'cancelled'])->assertSee('<option value="cancelled" selected', false);
+
+        // Pagination : 25 ventes comptoir de plus, 10 par page. Les liens gardent les filtres.
+        for ($i = 1; $i <= 25; $i++) {
+            $make(sprintf('FAC-P%02d', $i), [], '2026-12-09 ' . sprintf('%02d', intdiv($i, 2)) . ':' . sprintf('%02d', $i) . ':00');
+        }
+        $filters = ['client_type' => 'walk-in', 'payment_status' => 'paid', 'date_from' => '2026-12-09', 'date_to' => '2026-12-09', 'per_page' => 10];
+        $page1 = $list($filters)->assertSee('FAC-P25')->assertDontSee('FAC-P15')->assertDontSee('FAC-COMPTOIR');
+        $this->assertStringContainsString('client_type=walk-in', $page1->getContent());
+        $this->assertMatchesRegularExpression('/href="[^"]*date_from=2026-12-09[^"]*page=2/', html_entity_decode($page1->getContent()));
+        $list($filters + ['page' => 2])->assertSee('FAC-P15')->assertSee('FAC-P06')->assertDontSee('FAC-P25')->assertDontSee('FAC-P05');
+        $list($filters + ['page' => 3])->assertSee('FAC-P05')->assertSee('FAC-P01')->assertDontSee('FAC-P06')->assertDontSee('FAC-COMPTOIR');
+    }
 }
