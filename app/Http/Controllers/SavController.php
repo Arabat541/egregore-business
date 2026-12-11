@@ -191,7 +191,8 @@ class SavController extends Controller
             'assigned_to' => 'nullable|exists:users,id',
         ]);
 
-        $this->savService->assignTicket($sav, $validated['assigned_to'] ?? null, Auth::id());
+        $assignedTo = isset($validated['assigned_to']) ? (int) $validated['assigned_to'] : null;
+        $this->savService->assignTicket($sav, $assignedTo, Auth::id());
 
         return back()->with('success', 'Ticket assigné avec succès.');
     }

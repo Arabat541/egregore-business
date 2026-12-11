@@ -219,4 +219,24 @@ final class SavControllerTest extends TestCase
         $this->assertSame($this->cashier->id, $ticket->fresh()->assigned_to);
         $this->assertSame(1, $ticket->fresh()->comments()->count());
     }
+
+    public function test_assign_ticket_accepts_user_id_sent_as_text_like_a_browser(): void
+    {
+        $ticket = SavTicket::create([
+            'shop_id'           => $this->shop->id,
+            'ticket_number'     => 'SAV-TEST-003',
+            'type'              => 'complaint',
+            'issue_description' => 'Test',
+            'priority'          => 'medium',
+            'status'            => 'open',
+            'created_by'        => $this->cashier->id,
+        ]);
+
+        // Le navigateur envoie la valeur de la liste déroulante en texte.
+        $this->actingAs($this->cashier)->put(route('sav.assign', $ticket), [
+            'assigned_to' => (string) $this->cashier->id,
+        ])->assertRedirect();
+
+        $this->assertSame($this->cashier->id, $ticket->fresh()->assigned_to);
+    }
 }
