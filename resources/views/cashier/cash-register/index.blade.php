@@ -75,12 +75,12 @@
         <div class="card-body">
             <div class="table-responsive"><table class="table table-sm">
                 <thead>
-                    <tr><th>Heure</th><th>Type</th><th>Description</th><th>Montant</th></tr>
+                    <tr><th>Date et heure</th><th>Type</th><th>Description</th><th>Montant</th></tr>
                 </thead>
                 <tbody>
                     @forelse($cashRegister->transactions->sortByDesc('created_at') as $t)
                     <tr>
-                        <td>{{ $t->created_at->format('H:i') }}</td>
+                        <td class="text-nowrap">{{ $t->created_at->format('d/m/Y H:i') }}</td>
                         <td><span class="badge bg-{{ $t->type == 'cash_out' ? 'danger' : 'success' }}">{{ $t->type }}</span></td>
                         <td>{{ $t->description ?? '-' }}</td>
                         <td class="{{ $t->amount >= 0 ? 'text-success' : 'text-danger' }}">{{ number_format($t->amount, 0, ',', ' ') }}</td>
