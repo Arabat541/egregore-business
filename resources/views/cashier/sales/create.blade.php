@@ -98,6 +98,9 @@
                     <label for="qtyInput" class="mb-0 text-muted fw-semibold">Qté</label>
                     <input type="number" id="qtyInput" class="form-control form-control-lg text-center"
                            value="1" min="1" style="width:90px;">
+                    <button type="button" class="btn btn-primary btn-lg d-none" id="qtyAddBtn" title="Ajouter au panier (Entrée)">
+                        <i class="bi bi-plus-lg"></i> Ajouter
+                    </button>
                 </div>
             </div>
         </div>
@@ -329,34 +332,73 @@ function getPriceLabel(quantity, product) {
                 el.addEventListener('mousedown', function() {
                     if (this.dataset.disabled === '1') return;
                     const product = products.find(p => p.id === parseInt(this.dataset.id));
-                    if (product) {
-                        const qtyEl = document.getElementById('qtyInput');
-                        const qty   = Math.max(1, parseInt(qtyEl?.value) || 1);
-                        addToCart(product, qty);
-                        if (qtyEl) qtyEl.value = 1;
-                        searchEl.value = '';
-                        dropdown.style.display = 'none';
-                        searchEl.focus();
-                    }
+                    if (product) choosePendingProduct(product);
                 });
             });
         }
         dropdown.style.display = 'block';
     }
 
+    // Produit choisi dans la liste : le curseur passe à la quantité ; Entrée (ou « Ajouter »)
+    // le met au panier puis revient à la recherche. Échap annule.
+    const qtyEl  = document.getElementById('qtyInput');
+    const addBtn = document.getElementById('qtyAddBtn');
+    let pendingProduct = null;
+
+    function choosePendingProduct(product) {
+        pendingProduct = product;
+        searchEl.value = product.name;
+        dropdown.style.display = 'none';
+        addBtn.classList.remove('d-none');
+        // mousedown : attendre la fin du clic pour que le curseur reste dans la quantité
+        setTimeout(() => { qtyEl.focus(); qtyEl.select(); }, 0);
+    }
+
+    function resetPending() {
+        pendingProduct = null;
+        addBtn.classList.add('d-none');
+        qtyEl.value = 1;
+        searchEl.value = '';
+        searchEl.focus();
+    }
+
+    function addPendingProduct() {
+        if (!pendingProduct) return;
+        addToCart(pendingProduct, Math.max(1, parseInt(qtyEl.value) || 1));
+        resetPending();
+    }
+
+    addBtn.addEventListener('click', addPendingProduct);
+
+    qtyEl.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault(); // Entrée ajoute l'article, jamais l'envoi de la vente
+            addPendingProduct();
+        } else if (e.key === 'Escape' && pendingProduct) {
+            e.preventDefault();
+            resetPending();
+        }
+    });
+
+    searchEl.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') e.preventDefault(); // Entrée dans la recherche n'envoie pas la vente
+    });
+
     window.refreshProductDropdown = function() {
+        if (pendingProduct) return; // nom du produit choisi affiché : pas de liste par-dessus
         const q = searchEl.value.trim();
         if (q.length > 0) renderProductDropdown(filterProducts(q));
     };
 
     searchEl.addEventListener('input', function() {
+        if (pendingProduct) { pendingProduct = null; addBtn.classList.add('d-none'); } // elle retape : nouveau choix
         const q = this.value.toLowerCase().trim();
         if (!q) { dropdown.style.display = 'none'; return; }
         renderProductDropdown(filterProducts(q));
     });
 
     searchEl.addEventListener('focus', function() {
-        if (this.value.trim()) renderProductDropdown(filterProducts(this.value.trim().toLowerCase()));
+        if (this.value.trim() && !pendingProduct) renderProductDropdown(filterProducts(this.value.trim().toLowerCase()));
     });
 
     document.addEventListener('click', e => {
@@ -655,7 +697,10 @@ window.pickReseller = function(id, name, credit) {
     const el = document.getElementById('availableCredit');
     el.textContent  = fmt(credit) + ' FCFA';
     el.className    = 'input-group-text fw-bold ' + (credit > 0 ? 'text-success' : 'text-danger');
+    setTimeout(() => document.getElementById('productSearch').focus(), 0);
 };
+
+document.getElementById('resellerSearch').addEventListener('keydown', e => { if (e.key === 'Enter') e.preventDefault(); });
 
 document.getElementById('paidAmount').addEventListener('input', calculateTotals);
 
