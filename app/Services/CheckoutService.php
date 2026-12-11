@@ -71,6 +71,8 @@ final class CheckoutService
     {
         $shopGroups = [];
         foreach ($cart as $productId => $item) {
+            // Les paniers enregistrés avant la correction peuvent contenir du texte.
+            $item['quantity'] = (int) $item['quantity'];
             $shopGroups[$item['shop_id']][$productId] = $item;
         }
 

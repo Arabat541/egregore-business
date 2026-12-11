@@ -72,15 +72,21 @@ class CartController extends Controller
         ]);
 
         $cart = session()->get('cart', []);
+        $quantity = (int) $request->quantity; // le formulaire envoie du texte
 
-        if ($request->quantity <= 0) {
+        // Seul un article déjà au panier se modifie (il y a sa boutique, utile à la commande).
+        if (!isset($cart[$request->product_id])) {
+            return back();
+        }
+
+        if ($quantity <= 0) {
             unset($cart[$request->product_id]);
         } else {
             $product = Product::findOrFail($request->product_id);
-            if ($request->quantity > $product->quantity_in_stock) {
+            if ($quantity > $product->quantity_in_stock) {
                 return back()->with('error', "Stock insuffisant. Disponible: {$product->quantity_in_stock}");
             }
-            $cart[$request->product_id]['quantity'] = $request->quantity;
+            $cart[$request->product_id]['quantity'] = $quantity;
         }
 
         session()->put('cart', $cart);
