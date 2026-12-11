@@ -320,4 +320,30 @@ final class ResellerPaymentControllerTest extends TestCase
             ->assertDontSee(route('cashier.reseller-payments.cancel-form', [$this->reseller, $elsewhere]), false)
             ->assertDontSee(route('cashier.reseller-payments.receipt', [$this->reseller, $elsewhere]), false);
     }
+
+    public function test_return_is_credited_at_price_paid_after_invoice_discount(): void
+    {
+        // Produit à 6 000 F, remise de 500 F sur la facture : le revendeur a payé 5 500 F.
+        $this->sale->update(['subtotal' => 6_000, 'discount_amount' => 500, 'total_amount' => 5_500, 'amount_due' => 5_500]);
+        $this->reseller->update(['current_debt' => 5_500]);
+        $product  = Product::factory()->create(['shop_id' => $this->shop->id]);
+        $saleItem = SaleItem::create([
+            'sale_id' => $this->sale->id, 'product_id' => $product->id,
+            'quantity' => 1, 'unit_price' => 6_000, 'total_price' => 6_000,
+        ]);
+
+        $this->actingAs($this->cashier)->get(route('cashier.reseller-payments.create', $this->reseller))
+            ->assertOk()
+            ->assertSee('data-unit-price="5500"', false);
+
+        $this->actingAs($this->cashier)->post(route('cashier.reseller-payments.store', $this->reseller), [
+            'returns' => [[
+                'product_id' => $product->id, 'quantity' => 1, 'unit_price' => 6_000,
+                'condition' => 'good', 'sale_id' => $this->sale->id, 'sale_item_id' => $saleItem->id,
+            ]],
+        ])->assertSessionHas('success');
+
+        $this->assertSame(0.0, (float) $this->reseller->fresh()->current_debt);
+        $this->assertSame(5_500.0, (float) \App\Models\ProductReturn::first()->total_value);
+    }
 }

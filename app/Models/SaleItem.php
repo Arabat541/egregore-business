@@ -56,6 +56,22 @@ class SaleItem extends Model
         return $this->belongsTo(Product::class);
     }
 
+    /**
+     * Prix unitaire réellement payé : net de la remise de ligne (total_price / quantité)
+     * puis de la part de remise globale de la facture (total_amount / subtotal).
+     * C'est ce qu'un retour doit créditer.
+     */
+    public function paidUnitPrice(Sale $sale): float
+    {
+        if ((int) $this->quantity <= 0) {
+            return 0.0;
+        }
+
+        $ratio = (float) $sale->subtotal > 0 ? (float) $sale->total_amount / (float) $sale->subtotal : 1.0;
+
+        return round((float) $this->total_price / (int) $this->quantity * $ratio, 2);
+    }
+
     // Accessors
     public function getSubtotalAttribute(): float
     {

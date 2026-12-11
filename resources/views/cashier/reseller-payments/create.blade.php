@@ -341,8 +341,8 @@
                         @php
                             $returnableItems = [];
                             foreach ($sale->items as $item) {
-                                // Prix réellement facturé (remise de ligne incluse) : celui que le serveur crédite.
-                                $unitPrice = $item->quantity > 0 ? round((float) $item->total_price / (int) $item->quantity, 2) : 0.0;
+                                // Prix réellement payé (remise de ligne et remise facture) : celui que le serveur crédite.
+                                $unitPrice = $item->paidUnitPrice($sale);
                                 if ($unitPrice <= 0 || !$item->product) continue;
 
                                 $alreadyReturned = (int) ($returnedQty[$item->id] ?? 0);

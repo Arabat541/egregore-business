@@ -46,8 +46,10 @@ final class ResellerPaymentService
 
             $saleItem = !empty($r['sale_item_id']) ? SaleItem::find($r['sale_item_id']) : null;
 
-            if ($saleItem && (int) $saleItem->product_id === (int) $r['product_id'] && $saleItem->quantity > 0) {
-                $returns[$i]['unit_price'] = round((float) $saleItem->total_price / (int) $saleItem->quantity, 2);
+            $sale     = $saleItem ? Sale::withoutGlobalScopes()->find($saleItem->sale_id) : null;
+
+            if ($saleItem && $sale && (int) $saleItem->product_id === (int) $r['product_id'] && $saleItem->quantity > 0) {
+                $returns[$i]['unit_price'] = $saleItem->paidUnitPrice($sale);
             } else {
                 $product = Product::find($r['product_id']);
                 $returns[$i]['unit_price'] = (float) ($product?->reseller_price ?? $product?->normal_price ?? 0);

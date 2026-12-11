@@ -644,17 +644,7 @@ final class SavService
                 return (float) $product->normal_price * $quantity;
             }
 
-            // Prix réellement payé : net de la remise ligne (total_price/quantity)
-            // puis de la quote-part de remise globale (total_amount/subtotal).
-            $netUnitPrice = $saleItem->quantity > 0
-                ? (float) $saleItem->total_price / (int) $saleItem->quantity
-                : (float) $saleItem->unit_price;
-
-            $globalRatio = (float) $sale->subtotal > 0
-                ? (float) $sale->total_amount / (float) $sale->subtotal
-                : 1.0;
-
-            return round($netUnitPrice * $globalRatio * $quantity, 2);
+            return round($saleItem->paidUnitPrice($sale) * $quantity, 2);
         }
 
         if ($ticket->repair) {
