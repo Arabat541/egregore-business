@@ -239,4 +239,12 @@ final class SavControllerTest extends TestCase
 
         $this->assertSame($this->cashier->id, $ticket->fresh()->assigned_to);
     }
+
+    public function test_sav_searches_answer_empty_list_for_missing_or_too_short_text(): void
+    {
+        foreach (['sav.search-sale', 'sav.search-repair'] as $route) {
+            $this->actingAs($this->cashier)->getJson(route($route))->assertOk()->assertExactJson([]);
+            $this->actingAs($this->cashier)->getJson(route($route, ['q' => ' a ']))->assertOk()->assertExactJson([]);
+        }
+    }
 }

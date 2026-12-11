@@ -221,7 +221,11 @@ class SavController extends Controller
      */
     public function searchSale(Request $request)
     {
-        $search = $request->input('q');
+        // Même règle que l'écran (2 caractères minimum) : vide ou trop court = aucun résultat.
+        $search = trim((string) $request->input('q', ''));
+        if (mb_strlen($search) < 2) {
+            return response()->json([]);
+        }
 
         // Extraire le numéro de facture depuis un QR code (URL de suivi ou scan direct)
         if (str_contains($search, '/track/sale/')) {
@@ -275,7 +279,11 @@ class SavController extends Controller
      */
     public function searchRepair(Request $request)
     {
-        $search = $request->input('q');
+        // Même règle que l'écran (2 caractères minimum) : vide ou trop court = aucun résultat.
+        $search = trim((string) $request->input('q', ''));
+        if (mb_strlen($search) < 2) {
+            return response()->json([]);
+        }
 
         // Extraire le numéro depuis un QR code scané
         // Format URL tracking : https://.../track/repair/REP-0001
