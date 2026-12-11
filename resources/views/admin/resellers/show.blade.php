@@ -188,6 +188,7 @@
                     <tr>
                         <th>Date</th>
                         <th>N° Facture</th>
+                        <th>Boutique</th>
                         <th>Montant</th>
                         <th>Payé</th>
                         <th>Reste</th>
@@ -195,36 +196,52 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse($reseller->sales()->latest()->take(10)->get() as $sale)
-                    <tr>
+                    @forelse($reseller->sales as $sale)
+                    @php($cancelled = $sale->payment_status === 'cancelled')
+                    <tr class="{{ $cancelled ? 'text-muted' : '' }}">
                         <td>{{ $sale->created_at->format('d/m/Y') }}</td>
                         <td><code>{{ $sale->invoice_number }}</code></td>
-                        <td>{{ number_format($sale->total_amount, 0, ',', ' ') }} FCFA</td>
-                        <td>{{ number_format($sale->amount_paid, 0, ',', ' ') }} FCFA</td>
+                        <td><small>{{ $sale->shop->name ?? '-' }}</small></td>
+                        <td class="{{ $cancelled ? 'text-decoration-line-through' : '' }}">{{ number_format($sale->total_amount, 0, ',', ' ') }} FCFA</td>
+                        <td class="{{ $cancelled ? 'text-decoration-line-through' : '' }}">{{ number_format($sale->amount_paid, 0, ',', ' ') }} FCFA</td>
                         <td>
-                            @if($sale->remaining_amount > 0)
-                                <span class="text-danger">{{ number_format($sale->remaining_amount, 0, ',', ' ') }} FCFA</span>
+                            @if($cancelled)
+                                —
+                            @elseif($sale->amount_due > 0)
+                                <span class="text-danger">{{ number_format($sale->amount_due, 0, ',', ' ') }} FCFA</span>
                             @else
                                 <span class="text-success">0</span>
                             @endif
                         </td>
                         <td>
-                            @if($sale->payment_status === 'paid')
+                            @if($cancelled)
+                                <span class="badge bg-secondary">Annulée</span>
+                            @elseif($sale->payment_status === 'paid')
                                 <span class="badge bg-success">Payé</span>
-                            @elseif($sale->payment_status === 'credit')
+                            @else
                                 <span class="badge bg-warning">Crédit</span>
                             @endif
                         </td>
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="6"><x-empty-state compact title="Aucune vente" /></td>
+                        <td colspan="7"><x-empty-state compact title="Aucune vente" /></td>
                     </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
     </div>
+    @if($reseller->sales->count() >= 10)
+    <div class="card-footer small">
+        Les 10 dernières ventes.
+        @if($routePrefix === 'admin')
+            <a href="{{ route('admin.resellers.statement', $reseller) }}">Voir toutes ses ventes dans le relevé de compte</a>
+        @else
+            <a href="{{ route('cashier.sales.index', ['search' => $reseller->phone, 'client_type' => 'reseller']) }}">Voir toutes ses ventes de la boutique</a>
+        @endif
+    </div>
+    @endif
 </div>
 
 <!-- Historique des paiements -->

@@ -213,4 +213,28 @@ final class ListFiltersTest extends TestCase
         $this->actingAs($this->admin)->get(route('sav.show', $resellerTicket))
             ->assertOk()->assertSeeInOrder(['Client :', 'Ets Bamba', '0799887766', 'Produit :']);
     }
+
+    public function test_reseller_page_sales_list_marks_cancelled_sales_and_shows_shop(): void
+    {
+        $reseller = Reseller::create(['company_name' => 'Ets Bamba', 'contact_name' => 'Moussa', 'phone' => '0799887766', 'credit_limit' => 0, 'current_debt' => 0]);
+        $make = fn(Shop $shop, string $invoice, string $status, float $due) => Sale::create([
+            'shop_id' => $shop->id, 'user_id' => $this->admin->id, 'reseller_id' => $reseller->id, 'client_type' => 'reseller',
+            'invoice_number' => $invoice, 'subtotal' => 7_000, 'discount_amount' => 0, 'tax_amount' => 0, 'total_amount' => 7_000,
+            'amount_paid' => 7_000 - $due, 'amount_given' => 0, 'amount_due' => $due, 'payment_status' => $status, 'payment_method' => 'cash',
+        ]);
+        $make($this->shop, 'FAC-ANNULEE', 'cancelled', 0)->forceFill(['amount_paid' => 0])->save();
+        $make($this->shop2, 'FAC-CREDIT', 'credit', 2_500);
+
+        $html = $this->actingAs($this->admin)->get(route('admin.resellers.show', $reseller))->assertOk()->getContent();
+
+        preg_match('#<tr[^>]*>(?:(?!</tr>).)*FAC-ANNULEE(?:(?!</tr>).)*</tr>#s', $html, $row);
+        $this->assertNotEmpty($row, 'La vente annulée doit être listée.');
+        $this->assertStringContainsString('Annulée', $row[0]);
+        $this->assertStringNotContainsString('text-danger', $row[0], 'Une vente annulée ne doit pas apparaître comme une dette.');
+
+        preg_match('#<tr[^>]*>(?:(?!</tr>).)*FAC-CREDIT(?:(?!</tr>).)*</tr>#s', $html, $row2);
+        $this->assertStringContainsString('2 500', $row2[0]);
+        $this->assertStringContainsString('Boutique B', $row2[0]);
+        $this->assertStringContainsString(route('admin.resellers.statement', $reseller), $html);
+    }
 }

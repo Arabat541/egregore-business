@@ -85,7 +85,7 @@ class ResellerController extends Controller
     public function show(Reseller $reseller)
     {
         $reseller->load([
-            'sales'    => fn($q) => $q->latest()->take(10),
+            'sales'    => fn($q) => $q->with('shop')->latest()->take(10),
             'payments' => fn($q) => $q->with('cancelledBy')->latest()->take(10),
         ]);
 
