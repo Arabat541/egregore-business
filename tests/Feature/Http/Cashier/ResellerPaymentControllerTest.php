@@ -253,4 +253,51 @@ final class ResellerPaymentControllerTest extends TestCase
         $this->assertFalse($payment->fresh()->is_cancelled);
         $this->assertSame(10_000.0, (float) $this->reseller->fresh()->current_debt);
     }
+
+    public function test_payment_screen_shows_return_price_after_line_discount(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id]);
+        // 2 x 7 000 F avec 1 000 F de remise sur la ligne : facturé 6 500 F l'unité.
+        SaleItem::create([
+            'sale_id' => $this->sale->id, 'product_id' => $product->id,
+            'quantity' => 2, 'unit_price' => 7_000, 'discount' => 1_000, 'total_price' => 13_000,
+        ]);
+
+        $this->actingAs($this->cashier)->get(route('cashier.reseller-payments.create', $this->reseller))
+            ->assertOk()
+            ->assertSee('data-unit-price="6500"', false)
+            ->assertDontSee('data-unit-price="7000', false);
+    }
+
+    public function test_payment_screen_counts_returns_without_one_query_per_line(): void
+    {
+        $items = [];
+        for ($i = 0; $i < 30; $i++) {
+            $product = Product::factory()->create(['shop_id' => $this->shop->id]);
+            $items[] = SaleItem::create([
+                'sale_id' => $this->sale->id, 'product_id' => $product->id,
+                'quantity' => 3, 'unit_price' => 1_000, 'total_price' => 3_000,
+            ]);
+        }
+        // Un article déjà rendu sur la première ligne : il reste 2 à rendre.
+        \App\Models\ProductReturn::create([
+            'reseller_id' => $this->reseller->id, 'sale_id' => $this->sale->id,
+            'sale_item_id' => $items[0]->id, 'product_id' => $items[0]->product_id,
+            'user_id' => $this->cashier->id, 'shop_id' => $this->shop->id,
+            'quantity' => 1, 'unit_price' => 1_000, 'total_value' => 1_000,
+            'condition' => 'good', 'restock' => true,
+        ]);
+
+        \Illuminate\Support\Facades\DB::enableQueryLog();
+        $response = $this->actingAs($this->cashier)->get(route('cashier.reseller-payments.create', $this->reseller));
+        $queries = count(\Illuminate\Support\Facades\DB::getQueryLog());
+
+        $response->assertOk();
+        $response->assertSee('data-sale-item-id="' . $items[0]->id . '"', false);
+        $this->assertMatchesRegularExpression(
+            '/data-max-qty="2"\s+data-sale-id="\d+"\s+data-sale-item-id="' . $items[0]->id . '"/',
+            $response->getContent()
+        );
+        $this->assertLessThan(30, $queries, "Requêtes : {$queries}");
+    }
 }

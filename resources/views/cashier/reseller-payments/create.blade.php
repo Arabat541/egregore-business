@@ -341,15 +341,17 @@
                         @php
                             $returnableItems = [];
                             foreach ($sale->items as $item) {
-                                $unitPrice = (float) $item->unit_price;
+                                // Prix réellement facturé (remise de ligne incluse) : celui que le serveur crédite.
+                                $unitPrice = $item->quantity > 0 ? round((float) $item->total_price / (int) $item->quantity, 2) : 0.0;
                                 if ($unitPrice <= 0 || !$item->product) continue;
 
-                                $alreadyReturned = \App\Models\ProductReturn::where('sale_item_id', $item->id)->sum('quantity');
+                                $alreadyReturned = (int) ($returnedQty[$item->id] ?? 0);
                                 $remainingQty    = max(0, $item->quantity - $alreadyReturned);
                                 if ($remainingQty <= 0) continue;
 
                                 $returnableItems[] = [
                                     'item'          => $item,
+                                    'unit_price'    => $unitPrice,
                                     'remaining_qty' => $remainingQty,
                                     'value'         => $remainingQty * $unitPrice,
                                 ];
@@ -393,7 +395,7 @@
                                                         <br><small class="text-muted">{{ $item->product->sku }}</small>
                                                     @endif
                                                 </td>
-                                                <td>{{ number_format($item->unit_price, 0, ',', ' ') }} F</td>
+                                                <td>{{ number_format($ri['unit_price'], 0, ',', ' ') }} F</td>
                                                 <td>
                                                     <span class="badge bg-info">{{ $ri['remaining_qty'] }}</span>
                                                 </td>
@@ -401,7 +403,7 @@
                                                     <button type="button" class="btn btn-sm btn-outline-primary select-product-btn"
                                                             data-product-id="{{ $item->product_id }}"
                                                             data-product-name="{{ $item->product->name }}"
-                                                            data-unit-price="{{ $item->unit_price }}"
+                                                            data-unit-price="{{ $ri['unit_price'] }}"
                                                             data-max-qty="{{ $ri['remaining_qty'] }}"
                                                             data-sale-id="{{ $sale->id }}"
                                                             data-sale-item-id="{{ $item->id }}"

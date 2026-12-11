@@ -8,6 +8,7 @@ use App\Exceptions\HasHttpStatus;
 use App\Http\Controllers\Controller;
 use App\Models\CashRegister;
 use App\Models\PaymentMethod;
+use App\Models\ProductReturn;
 use App\Models\Reseller;
 use App\Models\ResellerPayment;
 use App\Models\Sale;
@@ -145,6 +146,14 @@ class ResellerPaymentController extends Controller
 
         $returnableSales = $returnableSalesQuery->oldest()->get();
 
+        // Quantités déjà rendues par ligne, en une seule requête (même règle que
+        // ResellerPaymentService::assertReturnsAvailable).
+        $returnedQty = ProductReturn::withoutGlobalScopes()
+            ->whereIn('sale_item_id', $returnableSales->flatMap->items->pluck('id'))
+            ->groupBy('sale_item_id')
+            ->selectRaw('sale_item_id, SUM(quantity) as qty')
+            ->pluck('qty', 'sale_item_id');
+
         $selectedSale = null;
         if ($selectedSaleId) {
             $selectedSale = Sale::withoutGlobalScope('shop')
@@ -158,7 +167,7 @@ class ResellerPaymentController extends Controller
         $paymentMethods = PaymentMethod::where('is_active', true)->orderBy('sort_order')->get();
 
         return view('cashier.reseller-payments.create', compact(
-            'reseller', 'shopDebt', 'paymentMethods', 'filteredSales', 'dateFrom', 'dateTo', 'selectedSale', 'returnableSales'
+            'reseller', 'shopDebt', 'paymentMethods', 'filteredSales', 'dateFrom', 'dateTo', 'selectedSale', 'returnableSales', 'returnedQty'
         ));
     }
 
