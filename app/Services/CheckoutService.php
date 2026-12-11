@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Exceptions\InsufficientStockException;
+use App\Exceptions\OnlineOrder\OrderQuantityLimitException;
 use App\Models\OnlineOrder;
 use App\Models\Product;
 use App\Models\Shop;
@@ -92,6 +93,10 @@ final class CheckoutService
                             $product?->name ?? "produit #{$productId}",
                             $product?->quantity_in_stock
                         );
+                    }
+
+                    if ($item['quantity'] > OnlineOrder::MAX_QTY_PER_PRODUCT) {
+                        throw OrderQuantityLimitException::forProduct($product->name);
                     }
 
                     $lineTotal = (float) $product->normal_price * (int) $item['quantity'];

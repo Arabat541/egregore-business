@@ -35,6 +35,13 @@ Schedule::command('app:check-low-stock')
     ->withoutOverlapping()
     ->appendOutputTo(storage_path('logs/check-low-stock.log'));
 
+// Commandes en ligne en attente depuis 48 h : annulées, stock remis (toutes les heures)
+Schedule::command('app:expire-online-orders')
+    ->hourly()
+    ->withoutOverlapping()
+    ->onOneServer()
+    ->appendOutputTo(storage_path('logs/expire-online-orders.log'));
+
 // Réparations inactives depuis 7+ jours (chaque jour à 8h)
 Schedule::command('app:check-stale-repairs')
     ->dailyAt('08:00')

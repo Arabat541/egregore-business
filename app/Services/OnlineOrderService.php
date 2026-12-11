@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 
 final class OnlineOrderService
 {
-    public function updateStatus(OnlineOrder $order, string $newStatus, int $userId): void
+    public function updateStatus(OnlineOrder $order, string $newStatus, ?int $userId): void
     {
         DB::transaction(function () use ($order, $newStatus, $userId): void {
             // Verrou + relecture : deux clics simultanés ne remettent pas le stock deux fois.
@@ -29,7 +29,7 @@ final class OnlineOrderService
         });
     }
 
-    private function applyStatus(OnlineOrder $order, string $newStatus, int $userId): void
+    private function applyStatus(OnlineOrder $order, string $newStatus, ?int $userId): void
     {
         $previousStatus = $order->status;
 

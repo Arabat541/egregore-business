@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Storefront;
 
+use App\Exceptions\OnlineOrder\OrderQuantityLimitException;
 use App\Http\Controllers\Controller;
+use App\Models\OnlineOrder;
 use App\Models\Product;
 use Illuminate\Http\Request;
 
@@ -54,6 +56,10 @@ class CartController extends Controller
             return back()->with('error', "Stock insuffisant. Disponible: {$product->quantity_in_stock}");
         }
 
+        if ($newQty > OnlineOrder::MAX_QTY_PER_PRODUCT) {
+            return back()->with('error', OrderQuantityLimitException::message($product->name));
+        }
+
         $cart[$product->id] = [
             'quantity' => $newQty,
             'shop_id' => $product->shop_id,
@@ -85,6 +91,9 @@ class CartController extends Controller
             $product = Product::findOrFail($request->product_id);
             if ($quantity > $product->quantity_in_stock) {
                 return back()->with('error', "Stock insuffisant. Disponible: {$product->quantity_in_stock}");
+            }
+            if ($quantity > OnlineOrder::MAX_QTY_PER_PRODUCT) {
+                return back()->with('error', OrderQuantityLimitException::message($product->name));
             }
             $cart[$request->product_id]['quantity'] = $quantity;
         }

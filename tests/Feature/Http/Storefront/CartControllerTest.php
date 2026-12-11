@@ -61,4 +61,47 @@ final class CartControllerTest extends TestCase
         $this->assertSame(1, OnlineOrder::count());
         $this->assertSame(8, (int) $this->product->fresh()->quantity_in_stock);
     }
+
+    public function test_cart_refuses_more_than_the_maximum_per_product(): void
+    {
+        $this->post(route('storefront.cart.add'), ['product_id' => $this->product->id, 'quantity' => 6])
+            ->assertSessionHas('error');
+        $this->assertSame([], session('cart', []));
+
+        $this->post(route('storefront.cart.add'), ['product_id' => $this->product->id, 'quantity' => 5]);
+        $this->patch(route('storefront.cart.update'), ['product_id' => $this->product->id, 'quantity' => '9'])
+            ->assertSessionHas('error');
+        $this->assertSame(5, session('cart')[$this->product->id]['quantity']);
+    }
+
+    public function test_order_above_the_maximum_per_product_is_refused_and_stock_kept(): void
+    {
+        // Panier fabriqué à la main (ou ouvert avant la limite) : la commande vérifie aussi.
+        session()->put('cart', [$this->product->id => ['quantity' => 10, 'shop_id' => $this->product->shop_id]]);
+
+        $this->order()->assertSessionHas('error');
+
+        $this->assertSame(0, OnlineOrder::count());
+        $this->assertSame(10, (int) $this->product->fresh()->quantity_in_stock);
+    }
+
+    public function test_pending_orders_older_than_48_hours_are_cancelled_and_stock_returned(): void
+    {
+        $this->post(route('storefront.cart.add'), ['product_id' => $this->product->id, 'quantity' => 3]);
+        $this->order();
+        $old = OnlineOrder::firstOrFail();
+
+        $this->travel(47)->hours();
+        $this->post(route('storefront.cart.add'), ['product_id' => $this->product->id, 'quantity' => 2]);
+        $this->order();
+        $recent = OnlineOrder::latest('id')->firstOrFail();
+        $this->assertSame(5, (int) $this->product->fresh()->quantity_in_stock);
+
+        $this->travel(2)->hours(); // la première a 49 h, la seconde 2 h
+        $this->artisan('app:expire-online-orders')->assertSuccessful();
+
+        $this->assertSame(OnlineOrder::STATUS_CANCELLED, $old->fresh()->status);
+        $this->assertSame(OnlineOrder::STATUS_PENDING, $recent->fresh()->status);
+        $this->assertSame(8, (int) $this->product->fresh()->quantity_in_stock);
+    }
 }

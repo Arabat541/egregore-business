@@ -55,6 +55,12 @@ class OnlineOrder extends Model
     const STATUS_DELIVERED = 'delivered';
     const STATUS_CANCELLED = 'cancelled';
 
+    /** Pièces max d'un même produit par commande : un visiteur anonyme ne vide pas le stock du comptoir. */
+    const MAX_QTY_PER_PRODUCT = 5;
+
+    /** Une commande encore « en attente » après ce délai est annulée et son stock remis. */
+    const PENDING_EXPIRY_HOURS = 48;
+
     public static function getStatusLabels(): array
     {
         return [
