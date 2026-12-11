@@ -44,7 +44,12 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <strong>Client :</strong>
-                            @if($sav->customer)
+                            @if(!$sav->customer && ($client = $sav->client()))
+                                <p class="mb-1">{{ $client['name'] }}
+                                    @if($client['reseller'])<span class="badge bg-light text-dark border">Revendeur</span>@endif
+                                </p>
+                                <small class="text-muted"><i class="bi bi-telephone"></i> {{ $client['phone'] }}</small>
+                            @elseif($sav->customer)
                                 <p class="mb-1">{{ $sav->customer->full_name }}</p>
                                 <small class="text-muted">
                                     <i class="bi bi-telephone"></i> {{ $sav->customer->phone }}

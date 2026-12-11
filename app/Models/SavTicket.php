@@ -78,6 +78,27 @@ class SavTicket extends Model
         return $prefix . str_pad((string) $sequence, 4, '0', STR_PAD_LEFT);
     }
 
+    /**
+     * Client du ticket : fiche client, sinon revendeur de la vente, sinon client de la réparation.
+     * La plupart des tickets viennent d'une vente revendeur, sans fiche client.
+     *
+     * @return array{name: string, phone: ?string, reseller: bool}|null
+     */
+    public function client(): ?array
+    {
+        if ($this->customer) {
+            return ['name' => $this->customer->full_name, 'phone' => $this->customer->phone, 'reseller' => false];
+        }
+        if ($reseller = $this->sale?->reseller) {
+            return ['name' => $reseller->company_name, 'phone' => $reseller->phone, 'reseller' => true];
+        }
+        if ($customer = $this->repair?->customer) {
+            return ['name' => $customer->full_name, 'phone' => $customer->phone, 'reseller' => false];
+        }
+
+        return null;
+    }
+
     // Relations
     public function customer()
     {

@@ -181,9 +181,10 @@
                                     <span class="badge bg-secondary">{{ $ticket->type_name }}</span>
                                 </td>
                                 <td>
-                                    @if($ticket->customer)
-                                        {{ $ticket->customer->full_name }}
-                                        <small class="text-muted d-block">{{ $ticket->customer->phone }}</small>
+                                    @if($client = $ticket->client())
+                                        {{ $client['name'] }}
+                                        @if($client['reseller'])<span class="badge bg-light text-dark border">Revendeur</span>@endif
+                                        <small class="text-muted d-block">{{ $client['phone'] }}</small>
                                     @else
                                         <span class="text-muted">-</span>
                                     @endif

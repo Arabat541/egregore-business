@@ -36,12 +36,12 @@ class SavController extends Controller
         
         // Admin peut voir toutes les boutiques
         if ($isAdmin) {
-            $query = SavTicket::withoutGlobalScope('shop')->with(['customer', 'product', 'creator', 'assignedUser', 'shop']);
+            $query = SavTicket::withoutGlobalScope('shop')->with(['customer', 'sale.reseller', 'repair.customer', 'product', 'creator', 'assignedUser', 'shop']);
             if ($shopId) {
                 $query->where('shop_id', $shopId);
             }
         } else {
-            $query = SavTicket::with(['customer', 'product', 'creator', 'assignedUser']);
+            $query = SavTicket::with(['customer', 'sale.reseller', 'repair.customer', 'product', 'creator', 'assignedUser']);
         }
 
         // Filtres
@@ -59,11 +59,9 @@ class SavController extends Controller
             $query->where(function($q) use ($search) {
                 $q->where('ticket_number', 'like', "%{$search}%")
                   ->orWhere('issue_description', 'like', "%{$search}%")
-                  ->orWhereHas('customer', function($cq) use ($search) {
-                      $cq->where('first_name', 'like', "%{$search}%")
-                         ->orWhere('last_name', 'like', "%{$search}%")
-                         ->orWhere('phone', 'like', "%{$search}%");
-                  });
+                  ->orWhereHas('customer', fn($cq) => $cq->search($search))
+                  ->orWhereHas('sale', fn($sq) => $sq->withoutGlobalScopes()->whereHas('reseller', fn($rq) => $rq->search($search)))
+                  ->orWhereHas('repair', fn($rq) => $rq->withoutGlobalScopes()->whereHas('customer', fn($cq) => $cq->withoutGlobalScopes()->search($search)));
             });
         }
 
@@ -152,7 +150,7 @@ class SavController extends Controller
      */
     public function show(SavTicket $sav)
     {
-        $sav->load(['customer', 'sale.items.product', 'repair.customer', 'product', 'creator', 'assignedUser', 'comments.user']);
+        $sav->load(['customer', 'sale.reseller', 'sale.items.product', 'repair.customer', 'product', 'creator', 'assignedUser', 'comments.user']);
         
         $shopId = auth()->user()->shop_id;
         $users = User::whereHas('roles', function($q) {

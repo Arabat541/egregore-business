@@ -181,4 +181,36 @@ final class ListFiltersTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.suppliers.price-comparison'))
             ->assertOk()->assertDontSee('value="cheapest"', false);
     }
+
+    public function test_sav_list_and_ticket_show_reseller_or_repair_customer_when_no_customer_card(): void
+    {
+        $reseller = Reseller::create(['company_name' => 'Ets Bamba', 'contact_name' => 'Moussa', 'phone' => '0799887766', 'credit_limit' => 0, 'current_debt' => 0]);
+        $sale = Sale::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->admin->id, 'reseller_id' => $reseller->id, 'client_type' => 'reseller',
+            'subtotal' => 1_000, 'discount_amount' => 0, 'tax_amount' => 0, 'total_amount' => 1_000,
+            'amount_paid' => 1_000, 'amount_given' => 1_000, 'amount_due' => 0, 'payment_status' => 'paid', 'payment_method' => 'cash',
+        ]);
+        $resellerTicket = SavTicket::create([
+            'shop_id' => $this->shop->id, 'ticket_number' => 'SAV-REV', 'type' => 'refund', 'issue_description' => 'Test',
+            'priority' => 'medium', 'status' => 'open', 'created_by' => $this->admin->id, 'sale_id' => $sale->id,
+        ]);
+        $customer = Customer::factory()->create(['shop_id' => $this->shop->id, 'first_name' => 'Awa', 'last_name' => 'Koné', 'phone' => '0711223344']);
+        $repair = Repair::create([
+            'shop_id' => $this->shop->id, 'customer_id' => $customer->id, 'created_by' => $this->admin->id,
+            'device_type' => 'phone', 'device_brand' => 'Samsung', 'device_model' => 'A05', 'reported_issue' => 'Écran', 'status' => Repair::STATUS_DELIVERED,
+        ]);
+        SavTicket::create([
+            'shop_id' => $this->shop->id, 'ticket_number' => 'SAV-REP', 'type' => 'repair_warranty', 'issue_description' => 'Test',
+            'priority' => 'medium', 'status' => 'open', 'created_by' => $this->admin->id, 'repair_id' => $repair->id,
+        ]);
+
+        $this->actingAs($this->admin)->get(route('sav.index'))
+            ->assertOk()->assertSee('Ets Bamba')->assertSee('0799887766')->assertSee('Awa Koné')->assertSee('0711223344');
+        $this->actingAs($this->admin)->get(route('sav.index', ['search' => 'bamba']))
+            ->assertOk()->assertSee('SAV-REV')->assertDontSee('SAV-REP');
+        $this->actingAs($this->admin)->get(route('sav.index', ['search' => 'Awa']))
+            ->assertOk()->assertSee('SAV-REP')->assertDontSee('SAV-REV');
+        $this->actingAs($this->admin)->get(route('sav.show', $resellerTicket))
+            ->assertOk()->assertSeeInOrder(['Client :', 'Ets Bamba', '0799887766', 'Produit :']);
+    }
 }
