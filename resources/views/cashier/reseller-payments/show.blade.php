@@ -114,13 +114,15 @@
                             <tr>
                                 <th>Date</th>
                                 <th>Référence</th>
+                                <th>Boutique</th>
                                 <th>Montant</th>
                                 <th>Détail</th>
                                 <th></th>
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse($reseller->payments()->with('productReturns.product')->latest()->take(10)->get() as $payment)
+                            @forelse($reseller->payments as $payment)
+                            @php $ownShop = $payment->shop_id === null || (int) $payment->shop_id === (int) $shopId; @endphp
                             <tr class="{{ $payment->is_cancelled ? 'table-secondary text-muted' : '' }}">
                                 <td>{{ $payment->created_at->format('d/m/Y') }}</td>
                                 <td>
@@ -129,6 +131,7 @@
                                         <span class="badge bg-danger ms-1">ANNULÉ</span>
                                     @endif
                                 </td>
+                                <td class="small">{{ $payment->shop?->name ?? '—' }}</td>
                                 <td class="{{ $payment->is_cancelled ? 'text-muted text-decoration-line-through' : 'text-success fw-bold' }}">
                                     {{ number_format($payment->amount, 0, ',', ' ') }}
                                 </td>
@@ -148,7 +151,7 @@
                                     @endif
                                 </td>
                                 <td class="text-end text-nowrap">
-                                    @if(!$payment->is_cancelled)
+                                    @if(!$payment->is_cancelled && $ownShop)
                                         <a href="{{ route('cashier.reseller-payments.receipt', [$reseller, $payment]) }}"
                                            class="btn btn-xs btn-outline-primary btn-sm py-0 px-1 me-1"
                                            title="Reçu" target="_blank">
@@ -164,7 +167,7 @@
                             </tr>
                             @if(!$payment->is_cancelled && $payment->has_product_return && $payment->productReturns->count() > 0)
                             <tr class="table-light">
-                                <td colspan="5" class="small ps-4">
+                                <td colspan="6" class="small ps-4">
                                     <i class="bi bi-arrow-return-left text-muted"></i>
                                     <strong>Retours:</strong>
                                     @foreach($payment->productReturns as $return)
@@ -175,7 +178,7 @@
                             @endif
                             @if($payment->is_cancelled && $payment->cancellation_reason)
                             <tr class="table-secondary">
-                                <td colspan="5" class="small ps-4 text-muted fst-italic">
+                                <td colspan="6" class="small ps-4 text-muted fst-italic">
                                     <i class="bi bi-chat-left-text"></i>
                                     Motif : {{ $payment->cancellation_reason }}
                                     @if($payment->cancelledBy)
@@ -186,7 +189,7 @@
                             @endif
                             @empty
                             <tr>
-                                <td colspan="5"><x-empty-state compact title="Aucun paiement" /></td>
+                                <td colspan="6"><x-empty-state compact title="Aucun paiement" /></td>
                             </tr>
                             @endforelse
                         </tbody>

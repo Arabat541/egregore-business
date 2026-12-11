@@ -252,4 +252,23 @@ final class ProductControllerTest extends TestCase
         $this->assertSame(950.0, (float) $price->unit_price);
         $this->assertSame(10, $product->fresh()->quantity_in_stock);
     }
+
+    public function test_index_shows_cheapest_supplier_without_one_query_per_product(): void
+    {
+        $cheap     = \App\Models\Supplier::create(['company_name' => 'Fournisseur Pas Cher', 'phone' => '0700000001', 'is_active' => true]);
+        $expensive = \App\Models\Supplier::create(['company_name' => 'Fournisseur Cher', 'phone' => '0700000002', 'is_active' => true]);
+        Product::withoutEvents(function () use ($cheap, $expensive) {
+            foreach (Product::factory()->count(20)->create(['shop_id' => $this->shop->id, 'category_id' => $this->category->id]) as $product) {
+                \App\Models\SupplierProductPrice::create(['supplier_id' => $expensive->id, 'product_id' => $product->id, 'unit_price' => 2_000]);
+                \App\Models\SupplierProductPrice::create(['supplier_id' => $cheap->id, 'product_id' => $product->id, 'unit_price' => 1_000]);
+            }
+        });
+
+        \Illuminate\Support\Facades\DB::enableQueryLog();
+        $response = $this->actingAs($this->admin)->get(route('admin.products.index'));
+        $queries  = count(\Illuminate\Support\Facades\DB::getQueryLog());
+
+        $response->assertOk()->assertSee('Fournisseur Pas Cher');
+        $this->assertLessThan(20, $queries, "Requêtes : {$queries}");
+    }
 }

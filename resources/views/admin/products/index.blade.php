@@ -134,7 +134,7 @@
                         </td>
                         <td>
                             @php
-                                $cheapestSupplier = $product->supplierPrices()->with('supplier')->orderBy('unit_price', 'asc')->first();
+                                $cheapestSupplier = $product->cheapest_supplier;
                             @endphp
                             @if($cheapestSupplier)
                                 <a href="{{ route('admin.suppliers.show', $cheapestSupplier->supplier) }}" 

@@ -6,6 +6,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Reseller;
 use App\Models\Sale;
+use App\Models\Shop;
 use App\Services\ResellerLoyaltyService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -82,12 +83,20 @@ class ResellerPortalController extends Controller
             $endDate   = Carbon::now()->format('Y-m-d');
         }
 
+        // Boutiques où le revendeur a acheté : relevé complet par défaut, filtrable par boutique.
+        $shops = Shop::whereIn('id', Sale::withoutGlobalScope('shop')
+                ->where('reseller_id', $reseller->id)
+                ->select('shop_id'))
+            ->orderBy('name')
+            ->get(['id', 'name']);
+        $shopId = $shops->contains('id', $request->integer('shop_id')) ? $request->integer('shop_id') : null;
+
         [
             'openingBalance' => $openingBalance,
             'movements'      => $movements,
             'payments'       => $payments,
             'summary'        => $summary,
-        ] = $this->loyaltyService->buildStatement($reseller, $startDate, $endDate);
+        ] = $this->loyaltyService->buildStatement($reseller, $startDate, $endDate, $shopId);
         // Le solde vient de buildStatement : acomptes versés à la vente + règlements,
         // chacun à sa date (la somme des seuls ResellerPayments surévaluerait la dette).
 
@@ -96,13 +105,14 @@ class ResellerPortalController extends Controller
             ->where('reseller_id', $reseller->id)
             ->where('payment_status', 'credit')
             ->where('amount_due', '>', 0)
-            ->with('items.product')
+            ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
+            ->with(['items.product', 'shop'])
             ->orderBy('created_at', 'desc')
             ->get();
 
         return view('public.reseller-portal.dashboard', compact(
             'reseller', 'movements', 'payments', 'unpaidSales',
-            'openingBalance', 'summary', 'startDate', 'endDate'
+            'openingBalance', 'summary', 'startDate', 'endDate', 'shops', 'shopId'
         ));
     }
 

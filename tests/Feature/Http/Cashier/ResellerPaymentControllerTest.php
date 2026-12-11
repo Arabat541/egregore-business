@@ -300,4 +300,24 @@ final class ResellerPaymentControllerTest extends TestCase
         );
         $this->assertLessThan(30, $queries, "Requêtes : {$queries}");
     }
+
+    public function test_reseller_page_lists_payments_of_all_shops_but_actions_only_for_own_shop(): void
+    {
+        $other = Shop::create(['name' => 'Boutique Cocody', 'code' => 'COC', 'is_active' => true]);
+        $own   = $this->payCash(5_000);
+        $elsewhere = \App\Models\ResellerPayment::create([
+            'reseller_id' => $this->reseller->id, 'user_id' => $this->cashier->id, 'shop_id' => $other->id,
+            'amount' => 3_000, 'cash_amount' => 3_000, 'return_amount' => 0, 'has_product_return' => false,
+            'debt_before' => 15_000, 'debt_after' => 12_000, 'payment_method' => 'cash',
+        ]);
+
+        $response = $this->actingAs($this->cashier)->get(route('cashier.reseller-payments.show', $this->reseller));
+
+        $response->assertOk()
+            ->assertSee('PAY-' . str_pad((string) $elsewhere->id, 5, '0', STR_PAD_LEFT))
+            ->assertSee('Boutique Cocody')
+            ->assertSee(route('cashier.reseller-payments.cancel-form', [$this->reseller, $own]), false)
+            ->assertDontSee(route('cashier.reseller-payments.cancel-form', [$this->reseller, $elsewhere]), false)
+            ->assertDontSee(route('cashier.reseller-payments.receipt', [$this->reseller, $elsewhere]), false);
+    }
 }

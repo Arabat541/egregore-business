@@ -26,7 +26,7 @@ class ProductController extends Controller
     public function index(Request $request)
     {
         // Admin voit tous les produits, peut filtrer par boutique
-        $query = Product::withoutGlobalScope('shop')->with(['category', 'shop']);
+        $query = Product::withoutGlobalScope('shop')->with(['category', 'shop', 'supplierPrices.supplier']);
 
         if ($request->filled('search')) {
             $query->search($request->search);

@@ -112,6 +112,18 @@
         <div class="debt-amount">{{ number_format($reseller->current_debt, 0, ',', ' ') }} F</div>
     </div>
 
+    {{-- BOUTIQUES : relevé complet ou d'une seule boutique --}}
+    @if($shops->count() > 1)
+    <div class="d-flex flex-wrap gap-1 mb-3">
+        <a href="{{ route('reseller-portal.dashboard') }}"
+           class="btn btn-sm {{ $shopId ? 'btn-outline-secondary' : 'btn-dark' }}">Toutes les boutiques</a>
+        @foreach($shops as $shop)
+        <a href="{{ route('reseller-portal.dashboard', ['shop_id' => $shop->id]) }}"
+           class="btn btn-sm {{ $shopId === $shop->id ? 'btn-dark' : 'btn-outline-secondary' }}">{{ $shop->name }}</a>
+        @endforeach
+    </div>
+    @endif
+
     {{-- VENTES IMPAYÉES --}}
     <div class="section-title">
         <i class="bi bi-exclamation-triangle text-danger"></i>
@@ -123,7 +135,7 @@
         <div class="d-flex justify-content-between align-items-center">
             <div>
                 <div class="invoice">{{ $sale->invoice_number }}</div>
-                <div class="date">{{ $sale->created_at->format('d/m/Y') }}</div>
+                <div class="date">{{ $sale->created_at->format('d/m/Y') }} · {{ $sale->shop?->name ?? '—' }}</div>
             </div>
             <div class="amounts">
                 <div class="due">{{ number_format($sale->amount_due, 0, ',', ' ') }} F</div>
@@ -190,6 +202,7 @@
                         @else
                             Toutes créances
                         @endif
+                        · {{ $pay->shop?->name ?? '—' }}
                         @if($pay->has_product_return)
                             <span class="badge bg-info ms-1" style="font-size:.75rem;">+ retour</span>
                         @endif
@@ -232,7 +245,7 @@
                     @foreach($movements as $m)
                     <tr class="{{ $m['type'] === 'sale' ? 'row-sale' : 'row-payment' }}" @if($m['type'] === 'sale' && !empty($m['products'])) style="cursor:pointer;" onclick="this.nextElementSibling.style.display=this.nextElementSibling.style.display==='none'?'table-row':'none'" @endif>
                         <td>{{ \Carbon\Carbon::parse($m['date'])->format('d/m') }}</td>
-                        <td style="font-size:.8rem;">{{ $m['reference'] }} @if($m['type'] === 'sale' && !empty($m['products']))<i class="bi bi-chevron-down" style="font-size:.6rem;"></i>@endif</td>
+                        <td style="font-size:.8rem;">{{ $m['reference'] }} @if($m['type'] === 'sale' && !empty($m['products']))<i class="bi bi-chevron-down" style="font-size:.6rem;"></i>@endif<br><span style="font-size:.68rem;color:#888;">{{ $m['shop'] ?? '' }}</span></td>
                         <td class="text-end text-danger">{{ $m['debit'] > 0 ? number_format($m['debit'], 0, ',', ' ') : '—' }}</td>
                         <td class="text-end text-success">{{ $m['credit'] > 0 ? number_format($m['credit'], 0, ',', ' ') : '—' }}</td>
                         <td class="text-end fw-bold {{ $m['running_balance'] > 0 ? 'text-danger' : 'text-success' }}">{{ number_format($m['running_balance'], 0, ',', ' ') }}</td>

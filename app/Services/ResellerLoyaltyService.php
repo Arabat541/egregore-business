@@ -146,7 +146,7 @@ final class ResellerLoyaltyService
         $payments = $reseller->payments()
             ->whereBetween('created_at', [$start, $end . ' 23:59:59'])
             ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
-            ->with(['productReturns.product', 'sale', 'cancelledBy'])
+            ->with(['productReturns.product', 'sale', 'cancelledBy', 'shop'])
             ->orderBy('created_at', 'desc')
             ->get();
 
