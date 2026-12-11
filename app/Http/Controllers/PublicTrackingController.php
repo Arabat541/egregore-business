@@ -117,8 +117,9 @@ class PublicTrackingController extends Controller
     }
 
     /**
-     * Reçu par numéro de facture (anciens QR codes). Le numéro se devine :
-     * l'identité du client est masquée.
+     * Reçu par numéro de facture (anciens QR codes). Le numéro se devine (date +
+     * compteur) : seulement la preuve d'achat (numéro, date, total, statut), sans
+     * client ni articles — sinon on lit les prix et achats de chaque revendeur.
      */
     public function sale(string $invoice)
     {
@@ -139,19 +140,6 @@ class PublicTrackingController extends Controller
         ]);
     }
 
-    /**
-     * "Kouamé Konan" → "Kouamé K." ; "Phone City" → "Phone C."
-     */
-    private function maskName(string $name): string
-    {
-        $parts = preg_split('/\s+/', trim($name)) ?: [];
-        if (count($parts) < 2) {
-            return $name;
-        }
-
-        return $parts[0] . ' ' . mb_substr($parts[1], 0, 1) . '.';
-    }
-
     private function renderSale(Sale $sale, bool $identified)
     {
         // Données publiques limitées (pas les prix d'achat)
@@ -160,11 +148,11 @@ class PublicTrackingController extends Controller
             'created_at'      => $sale->created_at,
             'total_amount'    => $sale->total_amount,
             'payment_status'  => $sale->payment_status,
-            'customer_name'   => $identified ? $sale->client_name : $this->maskName($sale->client_name),
+            'customer_name'   => $identified ? $sale->client_name : null,
             'customer_phone_masked' => $identified
                 ? $this->maskPhone($sale->customer->phone ?? $sale->reseller->phone ?? null)
                 : '',
-            'items' => $sale->items->map(fn($i) => [
+            'items' => !$identified ? collect() : $sale->items->map(fn($i) => [
                 'name'       => $i->product->name ?? 'Article',
                 'quantity'   => $i->quantity,
                 'unit_price' => $i->unit_price,

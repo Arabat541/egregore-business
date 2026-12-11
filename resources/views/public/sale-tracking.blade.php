@@ -308,14 +308,17 @@
                                 @endif
                             </span>
                         </div>
+                        @if($publicSale['customer_name'])
                         <div class="info-row">
                             <span class="info-label">Client</span>
                             <span class="info-value">{{ $publicSale['customer_name'] }}</span>
                         </div>
+                        @endif
                     </div>
                 </div>
 
-                {{-- Articles --}}
+                {{-- Articles (reçu complet seulement, via le QR code secret) --}}
+                @if(count($publicSale['items']) > 0)
                 <div class="info-section">
                     <h5><i class="fas fa-shopping-cart"></i> Articles ({{ count($publicSale['items']) }})</h5>
                     <div class="info-content p-0">
@@ -341,6 +344,7 @@
                         </table>
                     </div>
                 </div>
+                @endif
 
                 {{-- Totaux --}}
                 <div class="totals-section">
