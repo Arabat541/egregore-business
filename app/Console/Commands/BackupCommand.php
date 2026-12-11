@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\File;
 use Carbon\Carbon;
 use App\Models\ActivityLog;
+use App\Support\MysqlClient;
 use ZipArchive;
 
 /**
@@ -86,7 +87,7 @@ class BackupCommand extends Command
 
             return $copied ? 0 : 1;
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             $this->error('❌ Erreur lors de la sauvegarde : ' . $e->getMessage());
             Log::error('Backup failed', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
             return 1;
@@ -114,60 +115,19 @@ class BackupCommand extends Command
     }
 
     /**
-     * Sauvegarde MySQL avec mysqldump
+     * Sauvegarde MySQL (mysqldump lancé par proc_open : exec() est désactivé chez Hostinger)
      */
     private function backupMySQL(): ?string
     {
-        $connection = config('database.default');
-        $database = config("database.connections.{$connection}.database");
-        $username = config("database.connections.{$connection}.username");
-        $password = config("database.connections.{$connection}.password");
-        $host = config("database.connections.{$connection}.host");
-        $port = config("database.connections.{$connection}.port", 3306);
-
-        $filename = "database_{$this->timestamp}.sql";
+        $compress = config('maintenance.backup.compress', true) && !$this->option('no-compress');
+        $filename = "database_{$this->timestamp}.sql" . ($compress ? '.gz' : '');
         $filepath = "{$this->backupPath}/{$filename}";
 
-        // Détecter mysqldump
-        $mysqldump = config('maintenance.backup.mysqldump_path') ?: $this->findMysqldump();
-
-        if (!$mysqldump) {
-            $this->error('   ❌ mysqldump non trouvé. Installez mysql-client ou configurez MYSQLDUMP_PATH');
+        try {
+            MysqlClient::dump($filepath);
+        } catch (\Throwable $e) {
+            $this->error('   ❌ ' . $e->getMessage());
             return null;
-        }
-
-        // Écrire les credentials dans un fichier temporaire pour ne pas exposer le mot de passe dans ps aux
-        $cnfFile = tempnam(sys_get_temp_dir(), 'mysqldump_');
-        file_put_contents($cnfFile, "[mysqldump]\npassword={$password}\n");
-        chmod($cnfFile, 0600);
-
-        $command = sprintf(
-            '%s --defaults-extra-file=%s --host=%s --port=%s --user=%s --single-transaction --routines --triggers %s > %s 2>&1',
-            escapeshellarg($mysqldump),
-            escapeshellarg($cnfFile),
-            escapeshellarg($host),
-            escapeshellarg($port),
-            escapeshellarg($username),
-            escapeshellarg($database),
-            escapeshellarg($filepath)
-        );
-
-        exec($command, $output, $returnCode);
-
-        unlink($cnfFile);
-
-        if ($returnCode !== 0) {
-            $this->error('   ❌ Erreur mysqldump : ' . implode("\n", $output));
-            return null;
-        }
-
-        // Compresser le fichier SQL
-        if (config('maintenance.backup.compress', true) && !$this->option('no-compress')) {
-            $gzFilepath = $filepath . '.gz';
-            $this->compressFile($filepath, $gzFilepath);
-            unlink($filepath);
-            $filepath = $gzFilepath;
-            $filename .= '.gz';
         }
 
         $size = $this->formatBytes(filesize($filepath));
@@ -175,7 +135,6 @@ class BackupCommand extends Command
 
         return $filepath;
     }
-
     /**
      * Sauvegarde SQLite
      */
@@ -370,34 +329,6 @@ class BackupCommand extends Command
         } else {
             $this->info("   ℹ️ Aucune sauvegarde à supprimer");
         }
-    }
-
-    /**
-     * Trouve le chemin de mysqldump
-     */
-    private function findMysqldump(): ?string
-    {
-        $paths = [
-            '/usr/bin/mysqldump',
-            '/usr/local/bin/mysqldump',
-            '/usr/local/mysql/bin/mysqldump',
-            'C:\\xampp\\mysql\\bin\\mysqldump.exe',
-            'C:\\wamp64\\bin\\mysql\\mysql8.0.31\\bin\\mysqldump.exe',
-        ];
-
-        foreach ($paths as $path) {
-            if (File::exists($path)) {
-                return $path;
-            }
-        }
-
-        // Essayer via which
-        $result = shell_exec('which mysqldump 2>/dev/null');
-        if ($result) {
-            return trim($result);
-        }
-
-        return null;
     }
 
     /**

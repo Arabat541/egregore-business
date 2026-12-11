@@ -11,6 +11,7 @@ use App\Models\Setting;
 use App\Models\Shop;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use App\Support\MysqlClient;
 
 /**
  * Paramétrage du système - Admin uniquement
@@ -208,34 +209,14 @@ class SettingController extends Controller
                 mkdir(storage_path('backups'), 0755, true);
             }
 
-            $database = config('database.connections.mysql.database');
-            $username = config('database.connections.mysql.username');
-            $password = config('database.connections.mysql.password');
-            $host     = config('database.connections.mysql.host');
-
-            // Écrire un fichier .my.cnf temporaire pour ne pas exposer
-            // le mot de passe dans la liste des processus (ps aux).
-            $tmpCnf = tempnam(sys_get_temp_dir(), 'mybackup');
-            file_put_contents($tmpCnf, "[client]\npassword=" . addslashes($password) . "\n");
-            chmod($tmpCnf, 0600);
-
-            try {
-                $command = sprintf(
-                    'mysqldump --defaults-extra-file=%s -h%s -u%s %s > %s 2>&1',
-                    escapeshellarg($tmpCnf),
-                    escapeshellarg($host),
-                    escapeshellarg($username),
-                    escapeshellarg($database),
-                    escapeshellarg($backupPath)
-                );
-
-                exec($command, $output, $returnVar);
-            } finally {
-                // Toujours supprimer le fichier temporaire, même en cas d'erreur
-                @unlink($tmpCnf);
+            if (config('database.connections.' . config('database.default') . '.driver') !== 'mysql') {
+                return back()->with('error', 'Ce téléchargement SQL ne fonctionne qu\'avec MySQL. Utilisez la page Maintenance.');
             }
 
-            if ($returnVar === 0 && file_exists($backupPath)) {
+            // mysqldump lancé par proc_open : exec() est désactivé chez Hostinger.
+            MysqlClient::dump($backupPath);
+
+            if (file_exists($backupPath)) {
                 ActivityLog::log('create', null, null, null, "Sauvegarde créée: {$filename}");
 
                 return response()->download($backupPath, $filename, [
@@ -244,7 +225,7 @@ class SettingController extends Controller
             }
 
             return back()->with('error', 'Erreur lors de la création de la sauvegarde.');
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return back()->with('error', $this->handleException($e, 'backup'));
         }
     }

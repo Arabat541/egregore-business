@@ -8,6 +8,7 @@ use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Carbon\Carbon;
+use App\Support\MysqlClient;
 
 /**
  * Commande pour lister et gérer les sauvegardes existantes
@@ -200,7 +201,7 @@ class BackupListCommand extends Command
             $this->info('✅ Restauration terminée avec succès !');
             return 0;
 
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             $this->error('❌ Erreur lors de la restauration : ' . $e->getMessage());
             return 1;
         } finally {
@@ -213,40 +214,9 @@ class BackupListCommand extends Command
      */
     private function restoreMySQL(string $filepath): void
     {
-        $connection = config('database.default');
-        $database = config("database.connections.{$connection}.database");
-        $username = config("database.connections.{$connection}.username");
-        $password = config("database.connections.{$connection}.password");
-        $host = config("database.connections.{$connection}.host");
-        $port = config("database.connections.{$connection}.port", 3306);
-
-        // Mot de passe dans un fichier temporaire (comme la sauvegarde) et non sur
-        // la ligne de commande, visible par les autres utilisateurs du serveur (ps).
-        $cnfFile = tempnam(sys_get_temp_dir(), 'mysql_');
-        file_put_contents($cnfFile, "[client]\npassword={$password}\n");
-        chmod($cnfFile, 0600);
-
-        $command = sprintf(
-            'mysql --defaults-extra-file=%s --host=%s --port=%s --user=%s %s < %s 2>&1',
-            escapeshellarg($cnfFile),
-            escapeshellarg($host),
-            escapeshellarg($port),
-            escapeshellarg($username),
-            escapeshellarg($database),
-            escapeshellarg($filepath)
-        );
-
-        try {
-            exec($command, $output, $returnCode);
-        } finally {
-            @unlink($cnfFile);
-        }
-
-        if ($returnCode !== 0) {
-            throw new \Exception('Erreur MySQL : ' . implode("\n", $output));
-        }
+        // mysql lancé par proc_open (exec() est désactivé chez Hostinger).
+        MysqlClient::import($filepath);
     }
-
     /**
      * Restaure SQLite
      */

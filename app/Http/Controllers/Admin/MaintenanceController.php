@@ -80,7 +80,7 @@ class MaintenanceController extends Controller
                 return redirect()->route('admin.maintenance.index')
                     ->with('error', 'Erreur lors de la sauvegarde : ' . $output);
             }
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return redirect()->route('admin.maintenance.index')
                 ->with('error', $this->handleException($e, 'Erreur'));
         }

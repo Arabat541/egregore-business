@@ -52,8 +52,9 @@ return [
         // Inclure les fichiers uploadés
         'include_uploads' => env('BACKUP_INCLUDE_UPLOADS', true),
 
-        // Chemin mysqldump (laisser vide pour auto-détection)
+        // Chemins de mysqldump et mysql (vide : cherchés dans le PATH du serveur)
         'mysqldump_path' => env('MYSQLDUMP_PATH', ''),
+        'mysql_path' => env('MYSQL_PATH', ''),
     ],
 
     /*
