@@ -97,19 +97,6 @@ class Category extends Model
         });
     }
 
-    /**
-     * Catégories spécifiques à une boutique
-     */
-    public function scopeShopSpecific($query, $shopId)
-    {
-        return $query->where('shop_id', $shopId)->where('is_global', false);
-    }
-
-    public function scopeParents($query)
-    {
-        return $query->whereNull('parent_id');
-    }
-
     public function scopeOrdered($query)
     {
         return $query->orderBy('sort_order')->orderBy('name');

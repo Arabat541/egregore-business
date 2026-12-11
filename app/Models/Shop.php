@@ -85,22 +85,6 @@ class Shop extends Model
     }
 
     /**
-     * Produits de cette boutique
-     */
-    public function productsWithPrices()
-    {
-        return $this->hasMany(Product::class);
-    }
-
-    /**
-     * Catégories de dépenses de cette boutique
-     */
-    public function expenseCategories()
-    {
-        return $this->hasMany(ExpenseCategory::class);
-    }
-
-    /**
      * Dépenses de cette boutique
      */
     public function expenses()
@@ -112,20 +96,6 @@ class Shop extends Model
     public function scopeActive($query)
     {
         return $query->where('is_active', true);
-    }
-
-    // Helpers
-    public function getSetting($key, $default = null)
-    {
-        return $this->settings[$key] ?? $default;
-    }
-
-    public function setSetting($key, $value)
-    {
-        $settings = $this->settings ?? [];
-        $settings[$key] = $value;
-        $this->settings = $settings;
-        $this->save();
     }
 
     /**

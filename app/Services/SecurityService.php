@@ -9,7 +9,6 @@ use App\Models\LoginAttempt;
 use App\Models\SecurityAlert;
 use App\Models\User;
 use App\Models\UserSession;
-use Illuminate\Support\Facades\Hash;
 
 /**
  * Service centralisé pour la gestion de la sécurité
@@ -241,30 +240,6 @@ class SecurityService
         if (preg_match('/[^A-Za-z0-9]/', $password)) $strength += 15;
 
         return min($strength, 100);
-    }
-
-    /**
-     * Changer le mot de passe d'un utilisateur
-     */
-    public function changePassword(User $user, string $newPassword): void
-    {
-        $user->update([
-            'password' => Hash::make($newPassword),
-            'password_changed_at' => now(),
-            'force_password_change' => false,
-        ]);
-
-        SecurityAlert::create_alert(
-            SecurityAlert::TYPE_PASSWORD_CHANGED,
-            SecurityAlert::SEVERITY_LOW,
-            "Mot de passe changé pour {$user->name}",
-            $user->id
-        );
-
-        // Terminer toutes les autres sessions
-        UserSession::terminateAllUserSessions($user->id, session()->getId());
-
-        ActivityLog::log('password_change', $user, null, null, 'Changement de mot de passe');
     }
 
     /**

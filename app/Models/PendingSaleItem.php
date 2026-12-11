@@ -65,8 +65,4 @@ class PendingSaleItem extends Model
         return $this->unit_price * $this->quantity;
     }
 
-    public function getNetTotalAttribute(): float
-    {
-        return $this->subtotal - $this->discount;
-    }
 }

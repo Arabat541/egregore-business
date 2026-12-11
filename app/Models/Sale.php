@@ -123,11 +123,6 @@ class Sale extends Model
         return $this->morphMany(CashTransaction::class, 'transactionable');
     }
 
-    public function resellerPayments()
-    {
-        return $this->hasMany(ResellerPayment::class);
-    }
-
     // Accessors
     public function getClientAttribute()
     {
@@ -155,17 +150,6 @@ class Sale extends Model
     public function getRemainingAmountAttribute(): float
     {
         return max(0, $this->total_amount - $this->amount_paid);
-    }
-
-    // Scopes
-    public function scopeForCustomers($query)
-    {
-        return $query->where('client_type', 'customer');
-    }
-
-    public function scopeForResellers($query)
-    {
-        return $query->where('client_type', 'reseller');
     }
 
     public function scopePaid($query)

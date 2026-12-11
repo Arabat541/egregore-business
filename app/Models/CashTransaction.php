@@ -103,11 +103,6 @@ class CashTransaction extends Model
         return $query->where('category', $category);
     }
 
-    public function scopeByPaymentMethod($query, $method)
-    {
-        return $query->where('payment_method', $method);
-    }
-
     public function scopeToday($query)
     {
         return $query->whereDate('created_at', today());

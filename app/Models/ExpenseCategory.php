@@ -58,17 +58,6 @@ class ExpenseCategory extends Model
     }
 
     /**
-     * Vérifier si le budget mensuel est dépassé
-     */
-    public function isBudgetExceeded(): bool
-    {
-        if (!$this->monthly_budget) {
-            return false;
-        }
-        return $this->currentMonthExpenses() > $this->monthly_budget;
-    }
-
-    /**
      * Pourcentage du budget utilisé
      */
     public function budgetUsagePercentage(): float

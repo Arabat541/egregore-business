@@ -106,11 +106,6 @@ class ProductReturn extends Model
         return $query->where('reseller_id', $resellerId);
     }
 
-    public function scopeRestocked($query)
-    {
-        return $query->where('restock', true);
-    }
-
     public function scopeToday($query)
     {
         return $query->whereDate('created_at', today());

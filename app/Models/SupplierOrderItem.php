@@ -43,17 +43,6 @@ class SupplierOrderItem extends Model
         return $this->belongsTo(Product::class);
     }
 
-    // Accessors
-    public function getQuantityPendingAttribute(): int
-    {
-        return max(0, $this->quantity_ordered - $this->quantity_received);
-    }
-
-    public function getIsFullyReceivedAttribute(): bool
-    {
-        return $this->quantity_received >= $this->quantity_ordered;
-    }
-
     // Méthodes
     public function calculateTotal(): void
     {

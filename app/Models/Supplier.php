@@ -68,16 +68,6 @@ class Supplier extends Model
         return $this->hasMany(SupplierPriceHistory::class);
     }
 
-    // Accessors
-    public function getFullContactAttribute(): string
-    {
-        $contact = $this->company_name;
-        if ($this->contact_name) {
-            $contact .= ' - ' . $this->contact_name;
-        }
-        return $contact;
-    }
-
     public function getCategoriesListAttribute(): string
     {
         if (!$this->categories || empty($this->categories)) {
@@ -92,13 +82,4 @@ class Supplier extends Model
         return $query->where('is_active', true);
     }
 
-    public function scopeWithEmail($query)
-    {
-        return $query->whereNotNull('email')->where('email', '!=', '');
-    }
-
-    public function scopeWithWhatsapp($query)
-    {
-        return $query->whereNotNull('whatsapp')->where('whatsapp', '!=', '');
-    }
 }

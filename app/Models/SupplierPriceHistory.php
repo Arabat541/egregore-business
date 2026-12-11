@@ -45,20 +45,10 @@ class SupplierPriceHistory extends Model
         return $this->belongsTo(SupplierOrder::class, 'supplier_order_id');
     }
 
-    public function recordedBy()
-    {
-        return $this->belongsTo(User::class, 'recorded_by');
-    }
-
     // Scopes
     public function scopeForProduct($query, $productId)
     {
         return $query->where('product_id', $productId);
-    }
-
-    public function scopeForSupplier($query, $supplierId)
-    {
-        return $query->where('supplier_id', $supplierId);
     }
 
     public function scopeRecent($query, $days = 90)
@@ -66,15 +56,4 @@ class SupplierPriceHistory extends Model
         return $query->where('recorded_at', '>=', now()->subDays($days));
     }
 
-    /**
-     * Obtenir l'évolution des prix pour un produit
-     */
-    public static function getPriceEvolution($productId, $days = 365)
-    {
-        return static::where('product_id', $productId)
-            ->where('recorded_at', '>=', now()->subDays($days))
-            ->with('supplier:id,company_name')
-            ->orderBy('recorded_at', 'desc')
-            ->get();
-    }
 }

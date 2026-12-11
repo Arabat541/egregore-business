@@ -53,19 +53,4 @@ trait BelongsToShop
         return $query->where('shop_id', $shopId);
     }
 
-    /**
-     * Scope pour ignorer le filtre boutique (admin)
-     */
-    public function scopeWithoutShopScope(Builder $query)
-    {
-        return $query->withoutGlobalScope('shop');
-    }
-
-    /**
-     * Scope pour toutes les boutiques (admin)
-     */
-    public function scopeAllShops(Builder $query)
-    {
-        return $query->withoutGlobalScope('shop');
-    }
 }

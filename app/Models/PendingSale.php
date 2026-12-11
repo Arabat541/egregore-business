@@ -48,11 +48,6 @@ class PendingSale extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function validatedByUser()
-    {
-        return $this->belongsTo(User::class, 'validated_by');
-    }
-
     public function sale()
     {
         return $this->belongsTo(Sale::class);
@@ -89,11 +84,6 @@ class PendingSale extends Model
     public function isPending(): bool
     {
         return $this->status === 'pending';
-    }
-
-    public function isValidated(): bool
-    {
-        return $this->status === 'validated';
     }
 
     /**

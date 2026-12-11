@@ -43,9 +43,4 @@ class PaymentMethod extends Model
         return $query->where('type', $type);
     }
 
-    // Méthodes statiques
-    public static function getActiveList(): array
-    {
-        return self::active()->ordered()->pluck('name', 'code')->toArray();
-    }
 }

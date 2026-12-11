@@ -103,53 +103,6 @@ class Setting extends Model
         }
     }
 
-    /**
-     * Obtenir les paramètres d'un groupe pour une boutique
-     */
-    public static function getGroup(string $group, ?int $shopId = null): array
-    {
-        $query = self::where('group', $group);
-        
-        if ($shopId) {
-            // Récupérer les paramètres de la boutique OU les globaux
-            $query->where(function($q) use ($shopId) {
-                $q->where('shop_id', $shopId)
-                  ->orWhereNull('shop_id')
-                  ->orWhere('is_global', true);
-            });
-        } else {
-            $query->where(function($q) {
-                $q->whereNull('shop_id')->orWhere('is_global', true);
-            });
-        }
-        
-        return $query->get()
-            ->mapWithKeys(function ($setting) {
-                return [$setting->key => self::castValue($setting->value, $setting->type)];
-            })
-            ->toArray();
-    }
-
-    /**
-     * Obtenir tous les paramètres pour une boutique (avec fallback sur global)
-     */
-    public static function getAllForShop(?int $shopId = null)
-    {
-        // Paramètres globaux
-        $global = self::where(function($q) {
-            $q->whereNull('shop_id')->orWhere('is_global', true);
-        })->get()->keyBy('key');
-        
-        // Si boutique spécifiée, récupérer et fusionner
-        if ($shopId) {
-            $shopSettings = self::where('shop_id', $shopId)->get()->keyBy('key');
-            // Les paramètres boutique écrasent les globaux
-            return $global->merge($shopSettings);
-        }
-        
-        return $global;
-    }
-
     protected static function castValue($value, string $type)
     {
         return match($type) {

@@ -77,21 +77,6 @@ class SupplierProductPrice extends Model
         return $query->where('product_id', $productId);
     }
 
-    public function scopeForSupplier($query, $supplierId)
-    {
-        return $query->where('supplier_id', $supplierId);
-    }
-
-    /**
-     * Obtenir le fournisseur le moins cher pour un produit
-     */
-    public static function cheapestForProduct($productId)
-    {
-        return static::where('product_id', $productId)
-            ->orderBy('unit_price', 'asc')
-            ->first();
-    }
-
     /**
      * Mettre à jour le prix et garder l'historique
      */

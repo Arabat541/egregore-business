@@ -115,27 +115,6 @@ class ThermalPrinterService
     }
 
     /**
-     * Formater un montant pour affichage
-     */
-    public function formatAmount(float $amount): string
-    {
-        return number_format($amount, 0, ',', ' ') . ' F';
-    }
-
-    /**
-     * Centrer un texte sur la largeur du papier
-     */
-    public function centerText(string $text): string
-    {
-        $textLength = mb_strlen($text);
-        if ($textLength >= $this->paperWidth) {
-            return $text;
-        }
-        $padding = (int) floor(($this->paperWidth - $textLength) / 2);
-        return str_repeat(' ', $padding) . $text;
-    }
-
-    /**
      * Créer une ligne de séparation
      */
     public function separator(string $char = '-'): string
@@ -143,19 +122,4 @@ class ThermalPrinterService
         return str_repeat($char, $this->paperWidth);
     }
 
-    /**
-     * Formater une ligne avec libellé et valeur alignés
-     */
-    public function formatLine(string $label, string $value, string $separator = '.'): string
-    {
-        $labelLength = mb_strlen($label);
-        $valueLength = mb_strlen($value);
-        $dotsCount = $this->paperWidth - $labelLength - $valueLength - 2;
-        
-        if ($dotsCount < 1) {
-            return $label . ' ' . $value;
-        }
-        
-        return $label . ' ' . str_repeat($separator, $dotsCount) . ' ' . $value;
-    }
 }

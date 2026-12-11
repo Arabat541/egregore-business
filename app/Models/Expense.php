@@ -156,14 +156,6 @@ class Expense extends Model
     }
 
     /**
-     * Vérifier si la dépense est approuvée
-     */
-    public function isApproved(): bool
-    {
-        return $this->status === 'approved';
-    }
-
-    /**
      * Vérifier si la dépense est en attente
      */
     public function isPending(): bool

@@ -176,22 +176,4 @@ class StockMovement extends Model
         ]);
     }
 
-    public static function recordRepairUsage(Product $product, User $user, int $quantity, Repair $repair): self
-    {
-        $product->decrementStock($quantity);
-
-        return self::create([
-            'shop_id'         => $product->shop_id ?? auth()->user()?->shop_id,
-            'product_id'      => $product->id,
-            'user_id'         => $user->id,
-            'type'            => self::TYPE_REPAIR_USAGE,
-            'quantity'        => -$quantity,
-            'quantity_before' => $product->quantity_in_stock + $quantity, // valeur réelle, relue après la sortie atomique
-            'quantity_after'  => $product->quantity_in_stock,
-            'unit_cost'       => $product->purchase_price,
-            'moveable_type'   => Repair::class,
-            'moveable_id'     => $repair->id,
-            'reason'          => "Utilisation pour réparation #{$repair->repair_number}",
-        ]);
-    }
 }

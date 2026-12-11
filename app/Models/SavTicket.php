@@ -124,11 +124,6 @@ class SavTicket extends Model
         return $this->hasMany(SavTicketComment::class)->orderBy('created_at', 'desc');
     }
 
-    public function replacedParts()
-    {
-        return $this->hasMany(SavReplacedPart::class);
-    }
-
     // Accesseurs
     public function getTypeNameAttribute(): string
     {

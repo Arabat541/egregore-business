@@ -54,11 +54,6 @@ class SecurityAlert extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function resolver()
-    {
-        return $this->belongsTo(User::class, 'resolved_by');
-    }
-
     // Scopes
     public function scopeUnresolved($query)
     {
@@ -68,11 +63,6 @@ class SecurityAlert extends Model
     public function scopeResolved($query)
     {
         return $query->where('is_resolved', true);
-    }
-
-    public function scopeBySeverity($query, string $severity)
-    {
-        return $query->where('severity', $severity);
     }
 
     public function scopeByType($query, string $type)
@@ -166,45 +156,6 @@ class SecurityAlert extends Model
             self::TYPE_HIGH_REFUNDS => 'Remboursements Élevés',
             self::TYPE_SUSPICIOUS_SAV => 'S.A.V Suspect',
             default => ucfirst(str_replace('_', ' ', $this->type)),
-        };
-    }
-
-    public function getSeverityLabelAttribute(): string
-    {
-        return match($this->severity) {
-            self::SEVERITY_LOW => 'Faible',
-            self::SEVERITY_MEDIUM => 'Moyenne',
-            self::SEVERITY_HIGH => 'Haute',
-            self::SEVERITY_CRITICAL => 'Critique',
-            default => $this->severity,
-        };
-    }
-
-    public function getSeverityColorAttribute(): string
-    {
-        return match($this->severity) {
-            self::SEVERITY_LOW => 'info',
-            self::SEVERITY_MEDIUM => 'warning',
-            self::SEVERITY_HIGH => 'danger',
-            self::SEVERITY_CRITICAL => 'dark',
-            default => 'secondary',
-        };
-    }
-
-    public function getTypeIconAttribute(): string
-    {
-        return match($this->type) {
-            self::TYPE_BRUTE_FORCE => 'bi-shield-exclamation',
-            self::TYPE_SUSPICIOUS_LOGIN => 'bi-person-exclamation',
-            self::TYPE_MULTIPLE_SESSIONS => 'bi-window-stack',
-            self::TYPE_UNUSUAL_ACTIVITY => 'bi-activity',
-            self::TYPE_ACCOUNT_LOCKED => 'bi-lock-fill',
-            self::TYPE_PASSWORD_CHANGED => 'bi-key',
-            self::TYPE_FAILED_LOGIN => 'bi-x-circle',
-            self::TYPE_IP_BLOCKED => 'bi-ban',
-            self::TYPE_HIGH_REFUNDS => 'bi-cash-coin',
-            self::TYPE_SUSPICIOUS_SAV => 'bi-exclamation-triangle',
-            default => 'bi-bell',
         };
     }
 

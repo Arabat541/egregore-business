@@ -49,11 +49,6 @@ class SavReplacedPart extends Model
         return $this->belongsTo(Repair::class);
     }
 
-    public function originalRepairPart()
-    {
-        return $this->belongsTo(RepairPart::class, 'original_repair_part_id');
-    }
-
     public function defectiveProduct()
     {
         return $this->belongsTo(Product::class, 'defective_product_id');
@@ -72,18 +67,6 @@ class SavReplacedPart extends Model
     public function deductedBy()
     {
         return $this->belongsTo(User::class, 'deducted_by');
-    }
-
-    /**
-     * Marquer la déduction comme appliquée
-     */
-    public function markAsDeducted(?int $userId = null): void
-    {
-        $this->update([
-            'ca_deducted' => true,
-            'deducted_at' => now(),
-            'deducted_by' => $userId ?? auth()->id(),
-        ]);
     }
 
     /**

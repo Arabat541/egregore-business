@@ -74,16 +74,6 @@ class User extends Authenticatable
         return $this->hasMany(Sale::class);
     }
 
-    public function repairsCreated()
-    {
-        return $this->hasMany(Repair::class, 'created_by');
-    }
-
-    public function repairsAssigned()
-    {
-        return $this->hasMany(Repair::class, 'technician_id');
-    }
-
     public function cashRegisters()
     {
         return $this->hasMany(CashRegister::class);
@@ -92,11 +82,6 @@ class User extends Authenticatable
     public function stockMovements()
     {
         return $this->hasMany(StockMovement::class);
-    }
-
-    public function activityLogs()
-    {
-        return $this->hasMany(ActivityLog::class);
     }
 
     // Scopes
@@ -121,16 +106,6 @@ class User extends Authenticatable
         return $this->hasRole('admin');
     }
 
-    public function isCashier(): bool
-    {
-        return $this->hasRole('caissiere');
-    }
-
-    public function isTechnician(): bool
-    {
-        return $this->hasRole('technicien');
-    }
-
     public function getFullNameAttribute(): string
     {
         return $this->name;
@@ -152,11 +127,4 @@ class User extends Authenticatable
         return $query->where('shop_id', $shopId);
     }
 
-    /**
-     * Scope pour les utilisateurs sans boutique (admins)
-     */
-    public function scopeWithoutShop($query)
-    {
-        return $query->whereNull('shop_id');
-    }
 }

@@ -76,14 +76,6 @@ class Reseller extends Model
         return max(0, $this->credit_limit - $this->current_debt);
     }
 
-    public function getCreditUsagePercentageAttribute(): float
-    {
-        if ($this->credit_limit <= 0) {
-            return 0;
-        }
-        return min(100, ($this->current_debt / $this->credit_limit) * 100);
-    }
-
     // Scopes
     public function scopeActive($query)
     {
@@ -93,11 +85,6 @@ class Reseller extends Model
     public function scopeWithDebt($query)
     {
         return $query->where('current_debt', '>', 0);
-    }
-
-    public function scopeCreditAllowed($query)
-    {
-        return $query->where('credit_allowed', true);
     }
 
     public function scopeSearch($query, $search)

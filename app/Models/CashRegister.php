@@ -53,12 +53,6 @@ class CashRegister extends Model
         return $this->hasMany(CashTransaction::class);
     }
 
-    // Accessors
-    public function getIsOpenAttribute(): bool
-    {
-        return $this->status === 'open';
-    }
-
     public function getIsClosedAttribute(): bool
     {
         return $this->status === 'closed';
@@ -124,20 +118,6 @@ class CashRegister extends Model
             ->sum('amount');
     }
 
-    public function getCashExpenseAttribute(): float
-    {
-        if ($this->relationLoaded('transactions')) {
-            return (float) $this->transactions
-                ->where('type', 'expense')
-                ->where('payment_method', 'cash')
-                ->sum('amount');
-        }
-        return (float) $this->transactions()
-            ->where('type', 'expense')
-            ->where('payment_method', 'cash')
-            ->sum('amount');
-    }
-
     public function getCalculatedBalanceAttribute(): float
     {
         return (float) $this->opening_balance + $this->total_income - $this->total_expense;
@@ -193,14 +173,6 @@ class CashRegister extends Model
             ->where('user_id', $userId)
             ->where('status', 'open')
             ->first();
-    }
-
-    public static function existsForUserAndDate(int $userId, $date = null): bool
-    {
-        return self::withoutGlobalScope('shop')
-            ->where('user_id', $userId)
-            ->whereDate('date', $date ?? today())
-            ->exists();
     }
 
     public static function getTodayRegisterForUser(int $userId, ?int $shopId = null): ?self

@@ -72,22 +72,6 @@ class ResellerLoyaltyBonus extends Model
         };
     }
 
-    public function getPaymentTypeLabelAttribute(): string
-    {
-        return match($this->payment_method) {
-            'cash' => 'Espèces',
-            'credit' => 'Crédit sur compte',
-            'discount' => 'Remise sur prochains achats',
-            default => 'Autre',
-        };
-    }
-
-    // Scopes
-    public function scopeForYear($query, int $year)
-    {
-        return $query->where('year', $year);
-    }
-
     public function scopePending($query)
     {
         return $query->where('status', 'pending');

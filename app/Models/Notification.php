@@ -119,22 +119,12 @@ class Notification extends Model
         return $this->created_at->diffForHumans();
     }
 
-    public function getIconClassAttribute(): string
-    {
-        return "bi {$this->icon} text-{$this->color}";
-    }
-
     // Méthodes
     public function markAsRead(): void
     {
         if (!$this->read_at) {
             $this->update(['read_at' => now()]);
         }
-    }
-
-    public function markAsUnread(): void
-    {
-        $this->update(['read_at' => null]);
     }
 
     // Configuration des types de notifications

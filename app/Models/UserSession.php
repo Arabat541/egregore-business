@@ -141,12 +141,4 @@ class UserSession extends Model
         return $this->last_activity_at >= now()->subMinutes(30);
     }
 
-    public function getDeviceIconAttribute(): string
-    {
-        return match($this->device_type) {
-            'mobile' => 'bi-phone',
-            'tablet' => 'bi-tablet',
-            default => 'bi-laptop',
-        };
-    }
 }

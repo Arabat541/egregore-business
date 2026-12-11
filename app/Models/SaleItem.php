@@ -62,8 +62,4 @@ class SaleItem extends Model
         return $this->unit_price * $this->quantity;
     }
 
-    public function getNetTotalAttribute(): float
-    {
-        return $this->subtotal - $this->discount;
-    }
 }

@@ -219,11 +219,6 @@ class Repair extends Model
         return $this->amount_paid > 0 && $this->status !== self::STATUS_PENDING_PAYMENT;
     }
 
-    public function getIsCompletedAttribute(): bool
-    {
-        return in_array($this->status, [self::STATUS_DELIVERED, self::STATUS_CANCELLED]);
-    }
-
     // Scopes
     public function scopeByStatus($query, $status)
     {
@@ -315,15 +310,6 @@ class Repair extends Model
         return in_array($this->status, [
             self::STATUS_PAID_PENDING_DIAGNOSIS,
             self::STATUS_IN_DIAGNOSIS,
-        ]);
-    }
-
-    public function canBeRepaired(): bool
-    {
-        return in_array($this->status, [
-            self::STATUS_IN_DIAGNOSIS,
-            self::STATUS_WAITING_PARTS,
-            self::STATUS_IN_REPAIR,
         ]);
     }
 

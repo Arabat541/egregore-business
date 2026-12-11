@@ -295,21 +295,6 @@ class NotificationService
         }
     }
 
-    /**
-     * Paiement revendeur reçu → notifier admin
-     */
-    public function resellerPaymentReceived(Model $payment): void
-    {
-        $this->notifyRole(
-            'admin',
-            Notification::TYPE_RESELLER_PAYMENT,
-            'Paiement revendeur',
-            "Paiement de " . number_format($payment->amount, 0, ',', ' ') . " F reçu",
-            route('admin.resellers.show', $payment->reseller_id),
-            $payment
-        );
-    }
-
     // ==================== UTILITAIRES ====================
 
     /**

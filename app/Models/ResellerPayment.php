@@ -83,11 +83,6 @@ class ResellerPayment extends Model
         return $this->hasMany(ProductReturn::class, 'reseller_payment_id');
     }
 
-    public function cashTransaction()
-    {
-        return $this->morphOne(CashTransaction::class, 'transactionable');
-    }
-
     // Accessors
     public function getPaymentMethodLabelAttribute(): string
     {
@@ -116,29 +111,6 @@ class ResellerPayment extends Model
     {
         return $query->whereMonth('created_at', now()->month)
                      ->whereYear('created_at', now()->year);
-    }
-
-    // Méthodes statiques
-    public static function recordPayment(Reseller $reseller, User $user, float $amount, string $paymentMethod, ?Sale $sale = null, ?string $notes = null): self
-    {
-        $debtBefore = $reseller->current_debt;
-        
-        // Réduire la dette globale
-        $reseller->reduceDebt($amount);
-
-        // Distribuer le paiement sur les ventes à crédit (les plus anciennes d'abord)
-        self::distributePaymentToSales($reseller, $amount);
-
-        return self::create([
-            'reseller_id' => $reseller->id,
-            'user_id' => $user->id,
-            'sale_id' => $sale?->id,
-            'amount' => $amount,
-            'debt_before' => $debtBefore,
-            'debt_after' => $reseller->fresh()->current_debt,
-            'payment_method' => $paymentMethod,
-            'notes' => $notes,
-        ]);
     }
 
     /**

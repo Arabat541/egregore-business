@@ -50,26 +50,6 @@ class InventoryItem extends Model
         return $query->where('counted', true);
     }
 
-    public function scopeNotCounted($query)
-    {
-        return $query->where('counted', false);
-    }
-
-    public function scopeWithDifference($query)
-    {
-        return $query->where('difference', '!=', 0);
-    }
-
-    public function scopePositiveDifference($query)
-    {
-        return $query->where('difference', '>', 0);
-    }
-
-    public function scopeNegativeDifference($query)
-    {
-        return $query->where('difference', '<', 0);
-    }
-
     // Méthodes
     public function updateCount($physicalQuantity, $notes = null)
     {

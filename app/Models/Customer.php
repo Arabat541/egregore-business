@@ -90,8 +90,4 @@ class Customer extends Model
         return $this->repairs()->count();
     }
 
-    public function getTotalSavTicketsAttribute(): int
-    {
-        return $this->savTickets()->count();
-    }
 }
