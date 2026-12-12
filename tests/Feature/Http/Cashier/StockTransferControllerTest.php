@@ -252,4 +252,46 @@ final class StockTransferControllerTest extends TestCase
         $this->actingAs($this->cashierA)->get(route('cashier.stock-transfers.index'))->assertOk()
             ->assertSee(route('cashier.stock-transfers.show', $transfer), false);
     }
+
+    private function incomingInTransit(): StockTransfer
+    {
+        $product  = Product::factory()->create(['shop_id' => $this->shopB->id, 'name' => 'Batterie J5']);
+        $transfer = StockTransfer::create([
+            'reference' => 'TRF-ENTRANT', 'from_shop_id' => $this->shopB->id, 'to_shop_id' => $this->shopA->id,
+            'user_id' => $this->adminNoShop->id, 'status' => StockTransfer::STATUS_IN_TRANSIT, 'in_transit_at' => now(),
+        ]);
+        StockTransferItem::create(['stock_transfer_id' => $transfer->id, 'product_id' => $product->id, 'quantity' => 4, 'purchase_price' => 1_000]);
+
+        return $transfer;
+    }
+
+    public function test_incoming_transfer_page_names_a_product_deleted_since(): void
+    {
+        $transfer = $this->incomingInTransit();
+        $transfer->items()->first()->product->delete();
+
+        $html = $this->actingAs($this->cashierA)->get(route('cashier.stock-transfers.show', $transfer))->assertOk()->getContent();
+        $this->assertSame(2, substr_count($html, 'Batterie J5'), 'Nom dans la liste des articles et dans la fenêtre de réception');
+        $this->assertStringContainsString('Produit supprimé', $html);
+    }
+
+    public function test_receive_window_does_not_accept_more_than_shipped(): void
+    {
+        $transfer = $this->incomingInTransit();
+
+        $this->actingAs($this->cashierA)->get(route('cashier.stock-transfers.show', $transfer))->assertOk()
+            ->assertSee('max="4"', false);
+    }
+
+    public function test_unexpected_receive_error_does_not_show_technical_details(): void
+    {
+        $transfer = $this->incomingInTransit();
+        // Panne de base de données simulée : l'enregistrement du mouvement de stock échoue (erreur SQLSTATE).
+        \Illuminate\Support\Facades\Schema::drop('stock_movements');
+
+        $this->actingAs($this->cashierA)->from(route('cashier.stock-transfers.show', $transfer))
+            ->post(route('cashier.stock-transfers.receive', $transfer), [
+                'items' => [['item_id' => $transfer->items()->first()->id, 'quantity_received' => 4]],
+            ])->assertSessionHas('error', fn ($msg) => !str_contains($msg, 'SQLSTATE'));
+    }
 }

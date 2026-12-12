@@ -182,7 +182,8 @@ class StockTransferController extends Controller
             'fromShop', 'toShop', 'user', 'sentBy', 'receivedBy',
             'items' => function ($q) {
                 $q->with(['product' => function ($pq) {
-                    $pq->withoutGlobalScope('shop')->with('category');
+                    // withTrashed : un produit supprimé depuis garde son nom sur la fiche.
+                    $pq->withoutGlobalScope('shop')->withTrashed()->with('category');
                 }]);
             },
         ]);
@@ -223,7 +224,8 @@ class StockTransferController extends Controller
         } catch (HasHttpStatus $e) {
             throw $e;
         } catch (\Exception $e) {
-            return back()->with('error', 'Erreur lors de la confirmation : ' . $e->getMessage());
+            // Le détail technique va dans le journal, pas à l'écran de la caissière.
+            return back()->with('error', $this->handleException($e, 'Erreur lors de la confirmation de réception'));
         }
     }
 }
