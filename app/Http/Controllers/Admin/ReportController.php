@@ -758,7 +758,7 @@ class ReportController extends Controller
         return match ($type) {
             'sales'   => $this->exportSales($request, $startDate, $endDate),
             'repairs' => $this->exportRepairs($startDate, $endDate, $request->integer('shop_id') ?: null),
-            'stock'   => $this->exportStock(),
+            'stock'   => $this->exportStock($request->integer('shop_id') ?: null, $request->integer('category_id') ?: null),
             'sav'     => $this->exportSav($startDate, $endDate),
             default   => back()->with('error', 'Type d\'export invalide.'),
         };
@@ -852,7 +852,7 @@ class ReportController extends Controller
         return response()->stream($callback, 200, $headers);
     }
 
-    protected function exportStock()
+    protected function exportStock(?int $shopId = null, ?int $categoryId = null)
     {
         $filename = 'stock_' . date('Y-m-d') . '.csv';
         $headers  = [
@@ -860,16 +860,22 @@ class ReportController extends Controller
             'Content-Disposition' => "attachment; filename=\"$filename\"",
         ];
 
-        $callback = function () {
+        $callback = function () use ($shopId, $categoryId) {
             $file = fopen('php://output', 'w');
             fprintf($file, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
-            Csv::put($file, ['SKU', 'Produit', 'Catégorie', 'Stock', 'Prix Achat', 'Prix Normal', 'Valeur Stock']);
+            Csv::put($file, ['SKU', 'Produit', 'Boutique', 'Catégorie', 'Stock', 'Prix Achat', 'Prix Normal', 'Valeur Stock']);
 
-            Product::with('category')->lazyById()->each(function ($product) use ($file) {
+            // Mêmes filtres que l'écran du rapport
+            Product::withoutGlobalScope('shop')
+                ->with(['category' => fn($q) => $q->withoutGlobalScopes(), 'shop'])
+                ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
+                ->when($categoryId, fn($q) => $q->where('category_id', $categoryId))
+                ->lazyById()->each(function ($product) use ($file) {
                 Csv::put($file, [
                     $product->sku,
                     $product->name,
+                    $product->shop->name ?? '',
                     $product->category->name ?? '',
                     $product->quantity_in_stock,
                     $product->purchase_price,

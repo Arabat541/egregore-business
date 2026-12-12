@@ -102,7 +102,11 @@ final class StockReportService
 
     public function getStockRotation(?int $shopId, ?int $categoryId, int $days = 30, int $limit = 20): Collection
     {
+        // Ventes réelles de la boutique choisie : les ventes annulées ne comptent pas.
         return SaleItem::where('created_at', '>=', Carbon::now()->subDays($days))
+            ->whereHas('sale', fn($s) => $s->withoutGlobalScope('shop')
+                ->where('payment_status', '!=', 'cancelled')
+                ->when($shopId, fn($q) => $q->where('shop_id', $shopId)))
             ->with('product')
             ->when($categoryId, fn($q) => $q->whereHas('product', fn($sq) => $sq->where('category_id', $categoryId)))
             ->select('product_id', DB::raw('SUM(quantity) as sold_qty'))
@@ -118,7 +122,9 @@ final class StockReportService
             ->where('is_active', true)
             ->where('quantity_in_stock', '>', 0)
             ->whereDoesntHave('saleItems', function ($q) use ($days) {
-                $q->where('created_at', '>=', Carbon::now()->subDays($days));
+                // Une vente annulée ne sort pas le produit de la liste des dormants
+                $q->where('created_at', '>=', Carbon::now()->subDays($days))
+                  ->whereHas('sale', fn($s) => $s->withoutGlobalScope('shop')->where('payment_status', '!=', 'cancelled'));
             })
             ->get();
     }
