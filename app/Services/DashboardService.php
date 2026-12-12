@@ -314,7 +314,7 @@ final class DashboardService
             ->orderByDesc('total')
             ->take(5)->get();
 
-        $recentExpenses = Expense::with(['category', 'user', 'shop'])
+        $recentExpenses = Expense::with(['category', 'shop'])
             ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
             ->latest()->take(5)->get();
 

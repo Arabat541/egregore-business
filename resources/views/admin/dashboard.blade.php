@@ -619,7 +619,7 @@
         <div class="card">
             <div class="card-header d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, var(--bs-orange), var(--bs-warning)); color: white;">
                 <span><i class="bi bi-wallet2"></i> Dernières dépenses</span>
-                <a href="{{ route('admin.expenses.index') }}" class="btn btn-sm btn-light">Voir tout</a>
+                <a href="{{ route('admin.expenses.index', array_filter(['shop_id' => $selectedShopId])) }}" class="btn btn-sm btn-light">Voir tout</a>
             </div>
             <div class="card-body">
                 <div class="table-responsive">
@@ -627,34 +627,40 @@
                         <thead>
                             <tr>
                                 <th>Référence</th>
+                                <th>Date</th>
                                 @unless($selectedShopId)<th>Boutique</th>@endunless
                                 <th>Catégorie</th>
-                                <th>Montant</th>
+                                <th class="text-end">Montant</th>
                                 <th>Statut</th>
                             </tr>
                         </thead>
                         <tbody>
                             @forelse($recentExpenses as $expense)
                             <tr>
-                                <td><code>{{ $expense->reference }}</code></td>
+                                <td><a href="{{ route('admin.expenses.show', $expense) }}" class="text-decoration-none"><code>{{ $expense->reference }}</code></a></td>
+                                <td class="text-nowrap small">{{ $expense->expense_date->format('d/m') }}</td>
                                 @unless($selectedShopId)
                                 <td><span class="badge bg-dark">{{ $expense->shop->code ?? '-' }}</span></td>
                                 @endunless
-                                <td>{{ $expense->category->name ?? 'N/A' }}</td>
-                                <td>{{ number_format($expense->amount, 0, ',', ' ') }} F</td>
                                 <td>
-                                    @if($expense->status === 'approved')
-                                        <span class="badge bg-success">Approuvé</span>
-                                    @elseif($expense->status === 'pending')
-                                        <span class="badge bg-warning">En attente</span>
+                                    {{ $expense->category->name ?? '-' }}
+                                    <small class="d-block text-muted">{{ \Illuminate\Support\Str::limit($expense->description, 30) }}</small>
+                                </td>
+                                <td class="text-end text-nowrap">
+                                    @if($expense->status === 'rejected')
+                                        {{-- Dépense rejetée : rien n'est sorti --}}
+                                        <del class="text-muted">{{ number_format($expense->amount, 0, ',', ' ') }} F</del>
                                     @else
-                                        <span class="badge bg-danger">Rejeté</span>
+                                        {{ number_format($expense->amount, 0, ',', ' ') }} F
                                     @endif
+                                </td>
+                                <td>
+                                    <span class="badge bg-{{ $expense->status_color }}{{ $expense->status === 'pending' ? ' text-dark' : '' }}">{{ $expense->status_label }}</span>
                                 </td>
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="{{ $selectedShopId ? 4 : 5 }}"><x-empty-state compact title="Aucune dépense" /></td>
+                                <td colspan="{{ $selectedShopId ? 5 : 6 }}"><x-empty-state compact title="Aucune dépense" /></td>
                             </tr>
                             @endforelse
                         </tbody>

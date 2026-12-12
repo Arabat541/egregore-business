@@ -151,4 +151,53 @@ final class DashboardRecentSalesTest extends TestCase
         $this->assertStringContainsString('>BA</span>', $this->doneRepairsBlock());
         $this->assertStringNotContainsString('>BA</span>', $this->doneRepairsBlock(['shop_id' => $this->shop->id]));
     }
+
+    private function expensesBlock(array $query = []): string
+    {
+        $html = $this->actingAs($this->admin)->get(route('admin.dashboard', $query))->assertOk()->getContent();
+        $start = strpos($html, 'Dernières dépenses');
+        $end = strpos($html, '</table>', $start);
+
+        return substr($html, $start, $end - $start);
+    }
+
+    private function expense(string $status, float $amount = 3_000): \App\Models\Expense
+    {
+        $category = \App\Models\ExpenseCategory::where('shop_id', $this->shop->id)->where('name', 'Transport')->firstOrFail();
+
+        return \App\Models\Expense::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->admin->id, 'expense_category_id' => $category->id,
+            'amount' => $amount, 'description' => 'Taxi livraison client', 'expense_date' => '2026-12-05',
+            'payment_method' => 'cash', 'status' => $status,
+        ]);
+    }
+
+    public function test_recent_expenses_link_to_the_expense_and_show_what_and_when(): void
+    {
+        $expense = $this->expense('pending');
+
+        $block = $this->expensesBlock();
+
+        $this->assertStringContainsString('href="' . route('admin.expenses.show', $expense) . '"', $block);
+        $this->assertStringContainsString('05/12', $block);
+        $this->assertStringContainsString('Taxi livraison client', $block);
+        $this->assertStringContainsString('En attente', $block);
+    }
+
+    public function test_rejected_expense_amount_is_struck_through(): void
+    {
+        $this->expense('rejected', 7_500);
+
+        $block = $this->expensesBlock();
+
+        $this->assertStringContainsString('Rejetée', $block);
+        $this->assertMatchesRegularExpression('#<del[^>]*>\s*7 500 F\s*</del>#', $block);
+    }
+
+    public function test_see_all_link_keeps_the_selected_shop(): void
+    {
+        $block = $this->expensesBlock(['shop_id' => $this->shop->id]);
+
+        $this->assertStringContainsString('href="' . e(route('admin.expenses.index', ['shop_id' => $this->shop->id])) . '"', $block);
+    }
 }
