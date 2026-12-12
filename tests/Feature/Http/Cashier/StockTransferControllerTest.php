@@ -139,4 +139,49 @@ final class StockTransferControllerTest extends TestCase
             ->assertOk()->assertSee('TRF-IN-ANNULE')->getContent();
         $this->assertMatchesRegularExpression('#<option value="cancelled"\s+selected#', $html);
     }
+
+    public function test_cashier_cannot_send_a_transfer_to_her_own_shop(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shopA->id, 'quantity_in_stock' => 10]);
+
+        $this->actingAs($this->cashierA)->post(route('cashier.stock-transfers.store'), [
+            'to_shop_id' => $this->shopA->id,
+            'items'      => [['product_id' => $product->id, 'quantity' => 3]],
+        ])->assertSessionHasErrors('to_shop_id');
+
+        $this->assertSame(0, StockTransfer::count());
+    }
+
+    public function test_store_adds_up_the_same_product_listed_twice_before_checking_stock(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shopA->id, 'quantity_in_stock' => 5]);
+
+        $this->actingAs($this->cashierA)->post(route('cashier.stock-transfers.store'), [
+            'to_shop_id' => $this->shopB->id,
+            'items'      => [['product_id' => $product->id, 'quantity' => 3], ['product_id' => $product->id, 'quantity' => 3]],
+        ])->assertSessionHas('error');
+
+        $this->assertSame(0, StockTransfer::count(), '3 + 3 = 6 pour un stock de 5 : refusé');
+    }
+
+    public function test_store_error_keeps_the_destination_and_the_notes(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shopA->id, 'quantity_in_stock' => 1]);
+
+        $this->actingAs($this->cashierA)->post(route('cashier.stock-transfers.store'), [
+            'to_shop_id' => $this->shopB->id, 'notes' => 'Pour la vitrine',
+            'items'      => [['product_id' => $product->id, 'quantity' => 9]],
+        ])->assertSessionHas('error')
+          ->assertSessionHasInput('to_shop_id', (string) $this->shopB->id)
+          ->assertSessionHasInput('notes', 'Pour la vitrine');
+    }
+
+    public function test_create_page_escapes_product_names(): void
+    {
+        $html = $this->actingAs($this->cashierA)->get(route('cashier.stock-transfers.create'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('function escapeHtml', $html);
+        $this->assertStringNotContainsString('<div class="fw-semibold">${p.name}</div>', $html);
+        $this->assertStringNotContainsString('<div class="fw-semibold">${item.name}</div>', $html);
+    }
 }

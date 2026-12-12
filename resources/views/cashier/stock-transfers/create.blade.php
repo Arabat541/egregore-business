@@ -166,6 +166,11 @@
 let products    = [];
 let selected    = {};   // { productId: { id, name, category, quantity, max } }
 
+// Les noms de produits sont saisis par les utilisateurs : on les échappe avant de les insérer dans la page.
+function escapeHtml(value) {
+    return String(value ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+}
+
 const toShopSelect      = document.getElementById('to_shop_id');
 const productSearch     = document.getElementById('productSearch');
 const productsLoading   = document.getElementById('productsLoading');
@@ -212,10 +217,10 @@ function renderProducts(filter) {
         const stockCls = p.quantity > 5 ? 'bg-success' : p.quantity > 0 ? 'bg-warning text-dark' : 'bg-danger';
         return `<tr class="${inSel ? 'table-success' : ''}">
             <td>
-                <div class="fw-semibold">${p.name}</div>
-                ${p.sku ? `<small class="text-muted">[${p.sku}]</small>` : ''}
+                <div class="fw-semibold">${escapeHtml(p.name)}</div>
+                ${p.sku ? `<small class="text-muted">[${escapeHtml(p.sku)}]</small>` : ''}
             </td>
-            <td><span class="badge bg-secondary">${p.category || '—'}</span></td>
+            <td><span class="badge bg-secondary">${escapeHtml(p.category || '—')}</span></td>
             <td class="text-center"><span class="badge ${stockCls}">${p.quantity}</span></td>
             <td class="text-center">
                 <input type="number" id="qty-${p.id}"
@@ -293,8 +298,8 @@ function renderSummary() {
     tbody.innerHTML = items.map(item => `
         <tr>
             <td class="small">
-                <div class="fw-semibold">${item.name}</div>
-                <small class="text-muted">${item.category || ''}</small>
+                <div class="fw-semibold">${escapeHtml(item.name)}</div>
+                <small class="text-muted">${escapeHtml(item.category || '')}</small>
             </td>
             <td class="text-center">
                 <input type="number" class="form-control form-control-sm text-center"

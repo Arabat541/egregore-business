@@ -14,6 +14,7 @@ use App\Services\NotificationService;
 use App\Services\StockTransferService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 /**
  * Gestion des transferts de stock côté caissière.
@@ -106,28 +107,34 @@ class StockTransferController extends Controller
      */
     public function store(Request $request, NotificationService $notifications)
     {
+        $user   = Auth::user();
+        $shopId = $user->shop_id;
+
         $request->validate([
-            'to_shop_id'             => 'required|exists:shops,id|different:from_shop_id',
+            // La boutique source est celle de la caissière (le formulaire ne l'envoie pas).
+            'to_shop_id'             => ['required', 'exists:shops,id', Rule::notIn([$shopId])],
             'items'                  => 'required|array|min:1',
             'items.*.product_id'     => 'required|exists:products,id',
             'items.*.quantity'       => 'required|integer|min:1',
             'notes'                  => 'nullable|string|max:1000',
+        ], [
+            'to_shop_id.not_in' => 'La boutique destination doit être différente de votre boutique.',
         ]);
 
-        $user   = Auth::user();
-        $shopId = $user->shop_id;
+        // Un même produit sur deux lignes : on contrôle le stock sur la quantité cumulée.
+        $quantities = collect($request->items)->groupBy('product_id')->map(fn ($lines) => $lines->sum('quantity'));
 
-        foreach ($request->items as $item) {
-            $product = Product::where('id', $item['product_id'])
+        foreach ($quantities as $productId => $quantity) {
+            $product = Product::where('id', $productId)
                 ->where('shop_id', $shopId)
                 ->first();
 
             if (!$product) {
-                return back()->with('error', "Un produit sélectionné n'appartient pas à votre boutique.");
+                return back()->withInput()->with('error', "Un produit sélectionné n'appartient pas à votre boutique.");
             }
 
-            if ($product->quantity_in_stock < $item['quantity']) {
-                return back()->with('error', "Stock insuffisant pour {$product->name}. Disponible: {$product->quantity_in_stock}");
+            if ($product->quantity_in_stock < $quantity) {
+                return back()->withInput()->with('error', "Stock insuffisant pour {$product->name}. Disponible: {$product->quantity_in_stock}");
             }
         }
 
@@ -154,7 +161,8 @@ class StockTransferController extends Controller
                 ->with('success', "Demande de transfert {$transfer->reference} envoyée. L'administrateur va valider et expédier.");
 
         } catch (\Exception $e) {
-            return back()->with('error', 'Erreur lors de la création du transfert: ' . $e->getMessage());
+            // Le détail technique va dans le journal, pas à l'écran de la caissière.
+            return back()->withInput()->with('error', $this->handleException($e, 'Erreur lors de la création du transfert'));
         }
     }
 
