@@ -615,6 +615,7 @@ class SupplierController extends Controller
             'shop_id'              => 'required|exists:shops,id',
             'purchase_price'       => 'required|numeric|min:0',
             'normal_price'         => 'required|numeric|min:0',
+            'reseller_price'       => 'nullable|numeric|min:0',
             'semi_wholesale_price' => 'nullable|numeric|min:0',
             'wholesale_price'      => 'nullable|numeric|min:0',
             'quantity_in_stock'    => 'required|integer|min:0',
@@ -623,7 +624,7 @@ class SupplierController extends Controller
             'supplier_id'          => 'nullable|exists:suppliers,id',
         ]);
 
-        if ($validated['sku']) {
+        if (!empty($validated['sku'])) {
             $skuExists = Product::where('sku', $validated['sku'])
                 ->where('shop_id', $validated['shop_id'])
                 ->exists();

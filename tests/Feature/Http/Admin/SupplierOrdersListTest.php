@@ -307,4 +307,29 @@ final class SupplierOrdersListTest extends TestCase
         $this->assertStringContainsString('function goToPrice(', $html, 'Entrée sur la quantité passe au prix');
         $this->assertStringContainsString('addProductRow(pendingProduct.id, qty, price)', $html, 'Le prix saisi est celui de la ligne ajoutée');
     }
+
+    public function test_quick_product_from_new_invoice_saves_the_repairer_price(): void
+    {
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create(['is_active' => true]);
+        $admin->assignRole('admin');
+        $shop     = Shop::create(['name' => 'Boutique', 'code' => 'B1', 'is_active' => true]);
+        $category = \App\Models\Category::create(['name' => 'Écrans', 'slug' => 'ecrans', 'is_active' => true]);
+
+        $post = fn(array $extra) => $this->actingAs($admin)->postJson(route('admin.suppliers.orders.quick-product'), array_merge([
+            'name' => 'Écran test', 'category_id' => $category->id, 'shop_id' => $shop->id, 'type' => 'spare_part',
+            'purchase_price' => 5000, 'normal_price' => 9000, 'quantity_in_stock' => 0,
+        ], $extra))->assertOk()->json('product.id');
+
+        $withPrice = $post(['reseller_price' => 7500]);
+        $this->assertSame('7500.00', (string) \App\Models\Product::withoutGlobalScopes()->find($withPrice)->reseller_price);
+
+        $withZero = $post(['name' => 'Écran sans prix réparateur', 'reseller_price' => 0]);
+        $this->assertNull(\App\Models\Product::withoutGlobalScopes()->find($withZero)->reseller_price, '0 ou vide = pas de prix réparateur');
+
+        $this->actingAs($admin)->postJson(route('admin.suppliers.orders.quick-product'), [
+            'name' => 'Écran négatif', 'category_id' => $category->id, 'shop_id' => $shop->id, 'type' => 'spare_part',
+            'purchase_price' => 5000, 'normal_price' => 9000, 'quantity_in_stock' => 0, 'reseller_price' => -1,
+        ])->assertStatus(422)->assertJsonValidationErrors('reseller_price');
+    }
 }

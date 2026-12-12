@@ -163,12 +163,14 @@ final class SupplierOrderService
             $product = Product::create([
                 'shop_id'               => $validated['shop_id'],
                 'name'                  => $validated['name'],
-                'sku'                   => $validated['sku'] ?: null,
+                'sku'                   => ($validated['sku'] ?? null) ?: null,
                 'category_id'           => $validated['category_id'],
                 'purchase_price'        => $validated['purchase_price'],
                 'normal_price'          => $validated['normal_price'],
-                'semi_wholesale_price'  => $validated['semi_wholesale_price'] ?: $validated['normal_price'],
-                'wholesale_price'       => $validated['wholesale_price'] ?: $validated['normal_price'],
+                // 0 ou vide = pas de prix réparateur (la vente à un réparateur exige ce prix)
+                'reseller_price'        => ($validated['reseller_price'] ?? null) ?: null,
+                'semi_wholesale_price'  => ($validated['semi_wholesale_price'] ?? null) ?: $validated['normal_price'],
+                'wholesale_price'       => ($validated['wholesale_price'] ?? null) ?: $validated['normal_price'],
                 'quantity_in_stock'     => $validated['quantity_in_stock'],
                 'stock_alert_threshold' => 5,
                 'brand'                 => $validated['brand'] ?? null,
