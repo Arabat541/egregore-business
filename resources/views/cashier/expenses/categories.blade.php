@@ -76,7 +76,8 @@
                             @if($category->monthly_budget)
                                 <div class="progress" style="height: 8px">
                                     @php
-                                        $percentage = $category->budgetUsagePercentage();
+                                        // Pourcentage réel : un budget dépassé affiche 150 %, pas 100 %.
+                                        $percentage = (float) $category->month_total / (float) $category->monthly_budget * 100;
                                         $color = $percentage >= 100 ? 'danger' : ($percentage >= 80 ? 'warning' : 'success');
                                     @endphp
                                     <div class="progress-bar bg-{{ $color }}" 
@@ -163,6 +164,8 @@
                                     </label>
                                 </div>
                                 <div class="form-check">
+                                    {{-- Une case décochée n'est pas envoyée : ce champ envoie 0 à la place --}}
+                                    <input type="hidden" name="is_active" value="0">
                                     <input type="checkbox" name="is_active" value="1" class="form-check-input"
                                            id="is_active_{{ $category->id }}"
                                            {{ $category->is_active ? 'checked' : '' }}>

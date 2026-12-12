@@ -146,7 +146,7 @@
                     @if($expense->approver)
                         <div class="mb-3">
                             <label class="text-muted small">
-                                {{ $expense->status === 'approved' ? 'Approuvée par' : 'Traitée par' }}
+                                {{ $expense->status === 'rejected' ? 'Rejetée par' : 'Approuvée par' }}
                             </label>
                             <p class="mb-0 fw-bold">{{ $expense->approver->name }}</p>
                             @if($expense->approved_at)
@@ -158,7 +158,11 @@
                     @if($expense->cashRegister)
                         <div class="mb-0">
                             <label class="text-muted small">Caisse</label>
-                            <p class="mb-0">Session #{{ $expense->cashRegister->id }}</p>
+                            <p class="mb-0">Caisse de {{ $expense->cashRegister->user->name ?? '?' }}</p>
+                            <small class="text-muted">
+                                du {{ $expense->cashRegister->date?->format('d/m/Y') }}
+                                · {{ $expense->cashRegister->status === 'open' ? 'ouverte' : 'clôturée' }}
+                            </small>
                         </div>
                     @endif
                 </div>

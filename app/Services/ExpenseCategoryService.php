@@ -23,7 +23,7 @@ final class ExpenseCategoryService
         return ExpenseCategory::create([
             'shop_id'           => $shopId,
             'name'              => $validated['name'],
-            'icon'              => $validated['icon'] ?? 'fa-tag',
+            'icon'              => $validated['icon'] ?? 'bi-tag', // police Bootstrap Icons chargée par le layout
             'color'             => $validated['color'],
             'description'       => $validated['description'] ?? null,
             'monthly_budget'    => $validated['monthly_budget'] ?? null,

@@ -193,4 +193,69 @@ final class ExpenseControllerTest extends TestCase
         ]))->assertSessionHasNoErrors();
         $this->assertNotNull(Expense::latest('id')->first()->receipt_image);
     }
+
+    public function test_update_refuses_category_of_another_shop(): void
+    {
+        $other = Shop::create(['name' => 'Autre', 'code' => 'AUT', 'is_active' => true]);
+        $foreign = ExpenseCategory::where('shop_id', $other->id)->where('name', 'Divers')->firstOrFail();
+        $expense = Expense::create($this->payload([
+            'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id,
+            'expense_category_id' => $this->requiresApprovalCategory->id, 'status' => 'pending',
+        ]));
+
+        $this->actingAs($this->cashier)
+            ->put(route('cashier.expenses.update', $expense), $this->payload(['expense_category_id' => $foreign->id]))
+            ->assertSessionHasErrors('expense_category_id');
+
+        $this->assertSame($this->requiresApprovalCategory->id, $expense->fresh()->expense_category_id);
+    }
+
+    public function test_new_category_gets_a_displayable_default_icon(): void
+    {
+        $this->actingAs($this->cashier)->post(route('cashier.expenses.categories.store'), [
+            'name' => 'Nettoyage', 'color' => '#123456',
+        ]);
+
+        $this->assertSame('bi-tag', ExpenseCategory::where('name', 'Nettoyage')->value('icon'));
+    }
+
+    public function test_category_edit_form_can_deactivate_a_category(): void
+    {
+        $html = $this->actingAs($this->cashier)->get(route('cashier.expenses.categories'))->assertOk()->getContent();
+
+        // Une case décochée n'est pas envoyée : sans ce champ caché, « Active » ne se décoche jamais.
+        $this->assertStringContainsString('<input type="hidden" name="is_active" value="0">', $html);
+    }
+
+    public function test_categories_page_shows_real_budget_overrun_on_approved_expenses(): void
+    {
+        $this->autoApprovedCategory->update(['monthly_budget' => 1_000]);
+        foreach ([[1_500, 'approved'], [9_000, 'rejected']] as [$amount, $status]) {
+            Expense::create($this->payload([
+                'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id,
+                'amount' => $amount, 'status' => $status,
+            ]));
+        }
+
+        $response = $this->actingAs($this->cashier)->get(route('cashier.expenses.categories'));
+
+        $response->assertOk()->assertSee('150% utilisé');
+    }
+
+    public function test_show_names_the_cash_register_owner(): void
+    {
+        $register = CashRegister::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id, 'date' => '2026-12-01',
+            'opening_balance' => 0, 'status' => 'closed', 'opened_at' => now(),
+        ]);
+        $expense = Expense::create($this->payload([
+            'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id, 'status' => 'approved',
+            'payment_method' => 'cash', 'cash_register_id' => $register->id,
+        ]));
+
+        $this->actingAs($this->cashier)->get(route('cashier.expenses.show', $expense))
+            ->assertOk()
+            ->assertSee('Caisse de ' . $this->cashier->name)
+            ->assertSee('01/12/2026');
+    }
 }

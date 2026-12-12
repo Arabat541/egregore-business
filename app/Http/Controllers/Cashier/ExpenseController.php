@@ -13,6 +13,7 @@ use App\Services\ExpenseCategoryService;
 use App\Services\ExpenseService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Validation\Rule;
 
 class ExpenseController extends Controller
 {
@@ -163,7 +164,7 @@ class ExpenseController extends Controller
             abort(403, 'Accès non autorisé.');
         }
 
-        $expense->load(['category', 'user', 'approver', 'cashRegister']);
+        $expense->load(['category', 'user', 'approver', 'cashRegister.user']);
 
         return view('cashier.expenses.show', compact('expense'));
     }
@@ -198,7 +199,8 @@ class ExpenseController extends Controller
         }
 
         $validated = $request->validate([
-            'expense_category_id' => 'required|exists:expense_categories,id',
+            // Seulement une catégorie de sa boutique (comme à la création)
+            'expense_category_id' => ['required', Rule::exists('expense_categories', 'id')->where('shop_id', Auth::user()->shop_id)],
             'amount' => 'required|numeric|min:0.01',
             'description' => 'required|string|max:255',
             'notes' => 'nullable|string|max:1000',
@@ -255,15 +257,14 @@ class ExpenseController extends Controller
     {
         $shopId = Auth::user()->shop_id;
 
+        // Dépenses du mois : approuvées seulement, comme le budget (une requête pour toutes les catégories).
         $categories = ExpenseCategory::where('shop_id', $shopId)
             ->withCount('expenses')
+            ->withSum(['expenses as month_total' => fn($q) => $q->where('status', 'approved')
+                ->whereMonth('expense_date', now()->month)
+                ->whereYear('expense_date', now()->year)], 'amount')
             ->orderBy('name')
             ->get();
-
-        // Calculer les dépenses du mois pour chaque catégorie
-        foreach ($categories as $category) {
-            $category->month_total = $category->currentMonthExpenses();
-        }
 
         return view('cashier.expenses.categories', compact('categories'));
     }

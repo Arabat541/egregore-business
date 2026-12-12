@@ -59,16 +59,6 @@ class ExpenseCategory extends Model
             ->sum('amount');
     }
 
-    /**
-     * Pourcentage du budget utilisé
-     */
-    public function budgetUsagePercentage(): float
-    {
-        if (!$this->monthly_budget || $this->monthly_budget == 0) {
-            return 0;
-        }
-        return min(100, ($this->currentMonthExpenses() / $this->monthly_budget) * 100);
-    }
 
     /**
      * Scope pour les catégories actives
