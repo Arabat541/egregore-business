@@ -41,7 +41,16 @@ class RepairController extends Controller
             $query->pending();
         }
 
-        $repairs = $query->latest()->paginate(20);
+        // Recherche : n° de réparation, appareil, ou client (nom, prénom, téléphone).
+        if ($request->filled('q')) {
+            $q = trim((string) $request->q);
+            $query->where(fn($w) => $w->where('repair_number', 'like', "%{$q}%")
+                ->orWhere('device_brand', 'like', "%{$q}%")
+                ->orWhere('device_model', 'like', "%{$q}%")
+                ->orWhereHas('customer', fn($c) => $c->withoutGlobalScopes()->search($q)));
+        }
+
+        $repairs = $query->latest()->paginate(20)->withQueryString();
         $statuses = Repair::getStatuses();
 
         return view('technician.repairs.index', compact('repairs', 'statuses'));

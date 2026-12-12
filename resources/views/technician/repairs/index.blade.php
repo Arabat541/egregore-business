@@ -15,7 +15,7 @@
 <div class="mb-4">
     <div class="btn-group">
         <a href="{{ route('technician.repairs.index') }}" class="btn btn-outline-secondary {{ !request('status') ? 'active' : '' }}">
-            Toutes ({{ $repairs->count() }})
+            Actives{{ !request('status') ? ' (' . $repairs->total() . ')' : '' }}
         </a>
         <a href="{{ route('technician.repairs.index', ['status' => 'pending']) }}" class="btn btn-outline-warning {{ request('status') === 'pending' ? 'active' : '' }}">
             En attente
@@ -32,7 +32,16 @@
         <a href="{{ route('technician.repairs.index', ['status' => 'repaired']) }}" class="btn btn-outline-success {{ request('status') === 'repaired' ? 'active' : '' }}">
             Terminées
         </a>
+        <a href="{{ route('technician.repairs.index', ['status' => 'delivered']) }}" class="btn btn-outline-dark {{ request('status') === 'delivered' ? 'active' : '' }}">
+            Livrées
+        </a>
     </div>
+    <form method="GET" action="{{ route('technician.repairs.index') }}" class="d-flex gap-2 mt-3" style="max-width:480px">
+        @if(request('status'))<input type="hidden" name="status" value="{{ request('status') }}">@endif
+        <input type="search" name="q" value="{{ request('q') }}" class="form-control"
+               placeholder="N° réparation, appareil, client ou téléphone" aria-label="Rechercher une réparation">
+        <button class="btn btn-primary" type="submit" aria-label="Rechercher"><i class="bi bi-search"></i></button>
+    </form>
 </div>
 
 <div class="row">
@@ -82,5 +91,5 @@
     @endforelse
 </div>
 
-{{ $repairs->appends(request()->query())->links() }}
+{{ $repairs->links() }}
 @endsection

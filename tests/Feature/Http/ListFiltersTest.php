@@ -261,4 +261,29 @@ final class ListFiltersTest extends TestCase
         $this->assertStringContainsString('Boutique B', $block[0]);
         $this->assertStringContainsString('Espèces 1 000 + retours 3 000', $block[0]);
     }
+
+    public function test_technician_list_counts_all_shows_delivered_history_and_searches(): void
+    {
+        $tech = User::factory()->create(['shop_id' => $this->shop->id, 'is_active' => true]);
+        $tech->assignRole('technicien');
+        $customer = Customer::factory()->create(['shop_id' => $this->shop->id, 'first_name' => 'Awa', 'last_name' => 'Koné', 'phone' => '0711223344']);
+        $other    = Customer::factory()->create(['shop_id' => $this->shop->id, 'first_name' => 'Yao', 'last_name' => 'Brou', 'phone' => '0799000000']);
+        $make = fn(string $status, string $model, Customer $c) => Repair::create([
+            'shop_id' => $this->shop->id, 'customer_id' => $c->id, 'created_by' => $this->admin->id, 'technician_id' => $tech->id,
+            'device_type' => 'phone', 'device_brand' => 'Samsung', 'device_model' => $model, 'reported_issue' => 'Écran', 'status' => $status,
+        ]);
+        for ($i = 1; $i <= 25; $i++) {
+            $make(Repair::STATUS_IN_REPAIR, "MODELE-EC$i", $other);
+        }
+        $make(Repair::STATUS_DELIVERED, 'MODELE-LIVRE', $customer);
+
+        $this->actingAs($tech)->get(route('technician.repairs.index'))
+            ->assertOk()->assertSee('Actives (25)')->assertDontSee('MODELE-LIVRE');
+        $this->actingAs($tech)->get(route('technician.repairs.index', ['status' => 'delivered']))
+            ->assertOk()->assertSee('MODELE-LIVRE')->assertDontSee('MODELE-EC1<');
+        $this->actingAs($tech)->get(route('technician.repairs.index', ['q' => 'awa', 'status' => 'delivered']))
+            ->assertOk()->assertSee('MODELE-LIVRE')->assertDontSee('MODELE-EC');
+        $this->actingAs($tech)->get(route('technician.repairs.index', ['q' => 'EC7']))
+            ->assertOk()->assertSee('MODELE-EC7')->assertDontSee('MODELE-EC8');
+    }
 }
