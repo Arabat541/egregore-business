@@ -82,6 +82,7 @@ class CashTransaction extends Model
         return match($this->payment_method) {
             'cash' => 'Espèces',
             'mobile_money' => 'Mobile Money',
+            'wave' => 'Wave', // anciennes ventes (avril-mai 2026)
             'card' => 'Carte',
             default => 'Autre',
         };

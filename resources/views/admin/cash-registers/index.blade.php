@@ -311,7 +311,7 @@
                                                 title="Réouvrir">
                                             <i class="bi bi-unlock"></i>
                                         </button>
-                                    @else
+                                    @elseif($cr->status === 'open')
                                         <button type="button" class="btn btn-outline-danger btn-sm"
                                                 data-bs-toggle="modal" data-bs-target="#forceCloseModal{{ $cr->id }}"
                                                 title="Forcer fermeture">

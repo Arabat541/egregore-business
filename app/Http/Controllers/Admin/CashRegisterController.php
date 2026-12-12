@@ -132,7 +132,10 @@ class CashRegisterController extends Controller
      */
     public function show(CashRegister $cashRegister)
     {
-        $cashRegister->load(['user', 'transactions', 'shop']);
+        // Pièces liées chargées en une fois (vente, réparation, paiement revendeur…)
+        $cashRegister->load(['user', 'shop', 'transactions.transactionable' => function ($morphTo) {
+            $morphTo->morphWith([\App\Models\ResellerPayment::class => ['reseller']]);
+        }]);
 
         return view('admin.cash-registers.show', compact('cashRegister'));
     }
@@ -303,7 +306,7 @@ class CashRegisterController extends Controller
     {
         $this->applyPeriodShortcut($request);
 
-        $query = CashRegister::withoutGlobalScope('shop')->with(['user', 'transactions']);
+        $query = CashRegister::withoutGlobalScope('shop')->with(['user', 'transactions', 'shop']);
 
         if ($request->filled('shop_id')) {
             $query->where('shop_id', $request->shop_id);
@@ -336,6 +339,7 @@ class CashRegisterController extends Controller
 
             Csv::put($file, [
                 'Date',
+                'Boutique',
                 'Caissière',
                 'Ouverture',
                 'Fermeture',
@@ -348,16 +352,19 @@ class CashRegisterController extends Controller
             ], ';');
 
             foreach ($cashRegisters as $cr) {
+                $isOpen = $cr->status === 'open';
                 Csv::put($file, [
                     $cr->date->format('d/m/Y'),
+                    $cr->shop?->name ?? '-',
                     $cr->user?->name ?? 'N/A',
                     $cr->opened_at?->format('H:i') ?? '-',
                     $cr->closed_at?->format('H:i') ?? '-',
                     // Nombres bruts : « -1 500 » serait du texte dans Excel (ni somme ni tri).
                     round((float) $cr->opening_balance),
-                    round((float) ($cr->expected_balance ?? 0)),
-                    round((float) ($cr->closing_balance ?? 0)),
-                    round((float) ($cr->difference ?? 0)),
+                    // Caisse ouverte : solde attendu en cours ; pas encore de comptage ni d'écart.
+                    round($isOpen ? $cr->calculated_balance : (float) $cr->expected_balance),
+                    $isOpen ? '' : round((float) $cr->closing_balance),
+                    $isOpen ? '' : round((float) $cr->difference),
                     $cr->status === 'open' ? 'Ouverte' : 'Fermée',
                     $cr->transactions->count(),
                 ], ';');

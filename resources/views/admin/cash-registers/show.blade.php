@@ -167,59 +167,46 @@
                                         @endif
                                     </td>
                                     <td>
-                                        @switch($transaction->category)
-                                            @case('sale')
-                                                <i class="bi bi-cart text-primary me-1"></i>Vente
-                                                @break
-                                            @case('repair')
-                                                <i class="bi bi-tools text-info me-1"></i>Réparation
-                                                @break
-                                            @case('reseller_payment')
-                                                <i class="bi bi-building text-success me-1"></i>Paiement revendeur
-                                                @break
-                                            @case('expense')
-                                                <i class="bi bi-cash-coin text-warning me-1"></i>Dépense
-                                                @break
-                                            @case('cash_in')
-                                                <i class="bi bi-box-arrow-in-down text-success me-1"></i>Entrée caisse
-                                                @break
-                                            @case('cash_out')
-                                                <i class="bi bi-box-arrow-up text-danger me-1"></i>Sortie caisse
-                                                @break
-                                            @default
-                                                {{ $transaction->category }}
-                                        @endswitch
+                                        @php
+                                            $icon = [
+                                                'sale' => 'bi-cart text-primary', 'repair' => 'bi-tools text-info',
+                                                'debt_payment' => 'bi-building text-success', 'expense' => 'bi-cash-coin text-warning',
+                                                'adjustment' => 'bi-arrow-left-right text-secondary',
+                                                'sav_refund' => 'bi-arrow-counterclockwise text-danger', 'repair_refund' => 'bi-arrow-counterclockwise text-danger',
+                                            ][$transaction->category] ?? 'bi-dot';
+                                        @endphp
+                                        <i class="bi {{ $icon }} me-1"></i>{{ $transaction->category_label }}
                                     </td>
                                     <td>
                                         {{ $transaction->description ?? '-' }}
                                         @if($transaction->transactionable)
                                             <br>
                                             <small class="text-muted">
-                                                @if($transaction->transactionable_type === 'App\Models\Sale')
-                                                    Vente #{{ $transaction->transactionable->reference }}
-                                                @elseif($transaction->transactionable_type === 'App\Models\Repair')
-                                                    Réparation #{{ $transaction->transactionable->reference }}
-                                                @endif
+                                                @switch($transaction->transactionable_type)
+                                                    @case(\App\Models\Sale::class)
+                                                        Vente {{ $transaction->transactionable->reference }}
+                                                        @break
+                                                    @case(\App\Models\Repair::class)
+                                                        Réparation {{ $transaction->transactionable->reference }}
+                                                        @break
+                                                    @case(\App\Models\ResellerPayment::class)
+                                                        Revendeur : {{ $transaction->transactionable->reseller->name ?? '?' }}
+                                                        @break
+                                                    @case(\App\Models\SavTicket::class)
+                                                        Ticket SAV {{ $transaction->transactionable->ticket_number }}
+                                                        @break
+                                                    @case(\App\Models\Expense::class)
+                                                        Dépense {{ $transaction->transactionable->reference }}
+                                                        @break
+                                                @endswitch
                                             </small>
                                         @endif
                                     </td>
                                     <td>
-                                        @switch($transaction->payment_method)
-                                            @case('cash')
-                                                <i class="bi bi-cash text-success me-1"></i>Espèces
-                                                @break
-                                            @case('mobile_money')
-                                                <i class="bi bi-phone text-warning me-1"></i>Mobile Money
-                                                @break
-                                            @case('card')
-                                                <i class="bi bi-credit-card text-info me-1"></i>Carte
-                                                @break
-                                            @case('credit')
-                                                <i class="bi bi-clock text-secondary me-1"></i>Crédit
-                                                @break
-                                            @default
-                                                {{ $transaction->payment_method }}
-                                        @endswitch
+                                        @php
+                                            $pmIcon = ['cash' => 'bi-cash text-success', 'mobile_money' => 'bi-phone text-warning', 'wave' => 'bi-phone text-info', 'card' => 'bi-credit-card text-info'][$transaction->payment_method] ?? 'bi-question-circle text-muted';
+                                        @endphp
+                                        <i class="bi {{ $pmIcon }} me-1"></i>{{ $transaction->payment_method_label }}
                                     </td>
                                     <td class="text-end">
                                         @if($transaction->type === 'income')

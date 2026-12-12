@@ -57,4 +57,49 @@ final class CashRegisterControllerTest extends TestCase
             ->assertSee('Mobile Money (entrées − sorties) : 20 000 F', false)
             ->assertSee('value="35000"', false);
     }
+
+    public function test_index_offers_force_close_only_on_open_registers(): void
+    {
+        $old = CashRegister::create([
+            'shop_id' => $this->register->shop_id, 'user_id' => $this->register->user_id, 'date' => today()->subDays(3),
+            'opening_balance' => 0, 'status' => 'closed', 'opened_at' => now()->subDays(3), 'closed_at' => now()->subDays(3),
+            'expected_balance' => 0, 'closing_balance' => 0, 'difference' => 0,
+        ]);
+
+        $html = $this->actingAs($this->admin)->get(route('admin.cash-registers.index'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-bs-target="#forceCloseModal' . $this->register->id . '"', $html);
+        $this->assertStringNotContainsString('data-bs-target="#forceCloseModal' . $old->id . '"', $html);
+    }
+
+    public function test_show_labels_every_transaction_category_in_french(): void
+    {
+        $this->register->addTransaction(CashTransaction::TYPE_INCOME, CashTransaction::CATEGORY_DEBT_PAYMENT, 3_000, 'cash');
+        $this->register->addTransaction(CashTransaction::TYPE_EXPENSE, CashTransaction::CATEGORY_ADJUSTMENT, 1_000, 'cash');
+        $this->register->addTransaction(CashTransaction::TYPE_EXPENSE, CashTransaction::CATEGORY_SAV_REFUND, 500, 'cash');
+
+        $html = $this->actingAs($this->admin)->get(route('admin.cash-registers.show', $this->register))->assertOk()->getContent();
+
+        $this->assertStringContainsString('Paiement créance', $html);
+        $this->assertStringContainsString('Ajustement', $html);
+        $this->assertStringContainsString('Remboursement SAV', $html);
+        $this->assertDoesNotMatchRegularExpression('/>\s*(debt_payment|adjustment|sav_refund)\s*</', $html);
+    }
+
+    public function test_wave_payments_are_labelled(): void
+    {
+        $tx = new CashTransaction(['payment_method' => 'wave']);
+
+        $this->assertSame('Wave', $tx->payment_method_label);
+    }
+
+    public function test_csv_has_shop_and_expected_balance_of_open_register(): void
+    {
+        $csv = $this->actingAs($this->admin)->get(route('admin.cash-registers.export'))->streamedContent();
+
+        $this->assertStringContainsString('Boutique', $csv);
+        $this->assertStringContainsString('"Boutique Test"', $csv);
+        // Caisse ouverte : solde attendu en cours (35 000), pas 0 ; ni solde de fermeture ni écart.
+        $this->assertMatchesRegularExpression('/;10000;35000;;;Ouverte;/', $csv);
+    }
 }
