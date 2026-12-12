@@ -141,6 +141,7 @@
                             <th>Vers</th>
                             <th class="text-center">Articles</th>
                             <th>Statut</th>
+                            <th class="text-center">Action</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -157,6 +158,11 @@
                                     <span class="badge bg-{{ $out->status_color }}">
                                         {{ $out->status_label }}
                                     </span>
+                                </td>
+                                <td class="text-center">
+                                    <a href="{{ route('cashier.stock-transfers.show', $out) }}" class="btn btn-sm btn-outline-primary">
+                                        <i class="bi bi-eye"></i> Voir
+                                    </a>
                                 </td>
                             </tr>
                         @endforeach

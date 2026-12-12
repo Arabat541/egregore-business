@@ -78,8 +78,10 @@ final class StockTransferControllerTest extends TestCase
             'reference' => 'TRF-OTH1', 'from_shop_id' => $this->shopB->id, 'to_shop_id' => $this->shopA->id,
             'user_id' => $this->adminNoShop->id, 'status' => StockTransfer::STATUS_IN_TRANSIT,
         ]);
-        // Transfert destiné à une autre boutique que celle du caissier connecté.
-        $foreignCashier = User::factory()->create(['shop_id' => $this->shopB->id, 'is_active' => true]);
+        // Caissière d'une boutique qui n'est ni l'origine ni la destination du transfert.
+        // (La boutique d'origine peut désormais consulter sa demande, en lecture seule.)
+        $shopC = Shop::create(['name' => 'Boutique C', 'code' => 'SHC', 'is_active' => true]);
+        $foreignCashier = User::factory()->create(['shop_id' => $shopC->id, 'is_active' => true]);
         $foreignCashier->assignRole('caissiere');
 
         $response = $this->actingAs($foreignCashier)->get(route('cashier.stock-transfers.show', $transfer));
@@ -183,5 +185,71 @@ final class StockTransferControllerTest extends TestCase
         $this->assertStringContainsString('function escapeHtml', $html);
         $this->assertStringNotContainsString('<div class="fw-semibold">${p.name}</div>', $html);
         $this->assertStringNotContainsString('<div class="fw-semibold">${item.name}</div>', $html);
+    }
+
+    private function outgoing(string $status, array $extra = []): StockTransfer
+    {
+        $product  = Product::factory()->create(['shop_id' => $this->shopA->id, 'name' => 'Écran A10']);
+        $transfer = StockTransfer::create(array_merge([
+            'reference' => 'TRF-SORTANT', 'from_shop_id' => $this->shopA->id, 'to_shop_id' => $this->shopB->id,
+            'user_id' => $this->cashierA->id, 'status' => $status,
+        ], $extra));
+        \App\Models\StockTransferItem::create(['stock_transfer_id' => $transfer->id, 'product_id' => $product->id, 'quantity' => 3, 'purchase_price' => 1_000]);
+
+        return $transfer;
+    }
+
+    public function test_cashier_can_open_her_pending_outgoing_request(): void
+    {
+        $transfer = $this->outgoing(StockTransfer::STATUS_PENDING);
+
+        $this->actingAs($this->cashierA)->get(route('cashier.stock-transfers.show', $transfer))->assertOk()
+            ->assertSee('Écran A10')
+            ->assertSee("En attente de validation par l'administrateur", false)
+            ->assertDontSee('Transfert annulé')
+            ->assertDontSee(route('cashier.stock-transfers.receive', $transfer), false);
+    }
+
+    public function test_cashier_sees_her_outgoing_transfer_in_transit_without_the_receive_form(): void
+    {
+        $transfer = $this->outgoing(StockTransfer::STATUS_IN_TRANSIT, ['in_transit_at' => now()]);
+
+        $this->actingAs($this->cashierA)->get(route('cashier.stock-transfers.show', $transfer))->assertOk()
+            ->assertSee('En attente de réception par Boutique B')
+            ->assertDontSee('id="receiveModal"', false)
+            ->assertDontSee(route('cashier.stock-transfers.receive', $transfer), false);
+
+        // La réception reste réservée à la boutique destination.
+        $this->actingAs($this->cashierA)->post(route('cashier.stock-transfers.receive', $transfer), [
+            'items' => [['item_id' => $transfer->items()->first()->id, 'quantity_received' => 3]],
+        ])->assertForbidden();
+        $this->assertSame(StockTransfer::STATUS_IN_TRANSIT, $transfer->fresh()->status);
+    }
+
+    public function test_cashier_sees_why_her_outgoing_request_was_cancelled(): void
+    {
+        $transfer = $this->outgoing(StockTransfer::STATUS_CANCELLED, ['notes' => "Pour la vitrine\n\n[ANNULÉ] Stock déjà envoyé hier"]);
+
+        $this->actingAs($this->cashierA)->get(route('cashier.stock-transfers.show', $transfer))->assertOk()
+            ->assertSee('Transfert annulé')
+            ->assertSee('[ANNULÉ] Stock déjà envoyé hier');
+    }
+
+    public function test_a_cashier_of_another_shop_still_cannot_open_the_transfer(): void
+    {
+        $transfer = $this->outgoing(StockTransfer::STATUS_PENDING);
+        $shopC    = Shop::create(['name' => 'Boutique C', 'code' => 'SHC', 'is_active' => true]);
+        $cashierC = User::factory()->create(['shop_id' => $shopC->id, 'is_active' => true]);
+        $cashierC->assignRole('caissiere');
+
+        $this->actingAs($cashierC)->get(route('cashier.stock-transfers.show', $transfer))->assertForbidden();
+    }
+
+    public function test_outgoing_requests_list_links_to_their_page(): void
+    {
+        $transfer = $this->outgoing(StockTransfer::STATUS_PENDING);
+
+        $this->actingAs($this->cashierA)->get(route('cashier.stock-transfers.index'))->assertOk()
+            ->assertSee(route('cashier.stock-transfers.show', $transfer), false);
     }
 }

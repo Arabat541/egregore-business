@@ -167,12 +167,14 @@ class StockTransferController extends Controller
     }
 
     /**
-     * Détail d'un transfert entrant
+     * Détail d'un transfert : entrant (avec la réception) ou sortant demandé par la boutique (lecture seule)
      */
     public function show(StockTransfer $stockTransfer)
     {
-        // Vérifier que ce transfert est bien destiné à la boutique de la caissière
-        if ($stockTransfer->to_shop_id !== Auth::user()->shop_id) {
+        $shopId     = Auth::user()->shop_id;
+        $isOutgoing = $stockTransfer->from_shop_id === $shopId;
+
+        if ($stockTransfer->to_shop_id !== $shopId && !$isOutgoing) {
             abort(403, 'Ce transfert ne concerne pas votre boutique.');
         }
 
@@ -185,7 +187,7 @@ class StockTransferController extends Controller
             },
         ]);
 
-        return view('cashier.stock-transfers.show', compact('stockTransfer'));
+        return view('cashier.stock-transfers.show', compact('stockTransfer', 'isOutgoing'));
     }
 
     /**

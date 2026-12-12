@@ -20,8 +20,16 @@
     </a>
 </div>
 
+{{-- Demande sortante de la boutique : lecture seule --}}
+@if($isOutgoing)
+<div class="alert alert-info mb-4">
+    <i class="bi bi-box-arrow-right me-1"></i>
+    Demande de transfert de votre boutique vers <strong>{{ $stockTransfer->toShop->name }}</strong>.
+</div>
+@endif
+
 {{-- Alerte : en transit, en attente de confirmation --}}
-@if($stockTransfer->status === 'in_transit')
+@if($stockTransfer->status === 'in_transit' && !$isOutgoing)
 <div class="alert alert-warning border-warning mb-4">
     <div class="d-flex align-items-center">
         <i class="bi bi-truck fs-3 me-3 text-warning flex-shrink-0"></i>
@@ -141,7 +149,21 @@
                 <i class="bi bi-lightning"></i> Action
             </div>
             <div class="card-body">
-                @if($stockTransfer->status === 'in_transit')
+                @if($stockTransfer->status === 'pending')
+                    <div class="text-center py-3">
+                        <i class="bi bi-hourglass-split display-4 text-warning"></i>
+                        <p class="mt-2 mb-1 fw-bold">En attente de validation par l'administrateur</p>
+                        <small class="text-muted">Le stock n'a pas encore quitté votre boutique.</small>
+                    </div>
+
+                @elseif($stockTransfer->status === 'in_transit' && $isOutgoing)
+                    <div class="text-center py-3">
+                        <i class="bi bi-truck display-4 text-info"></i>
+                        <p class="mt-2 mb-1 fw-bold">En attente de réception par {{ $stockTransfer->toShop->name }}</p>
+                        <small class="text-muted">Expédié le {{ $stockTransfer->in_transit_at?->format('d/m/Y à H:i') }}</small>
+                    </div>
+
+                @elseif($stockTransfer->status === 'in_transit')
                     <button type="button" class="btn btn-success w-100 btn-lg"
                             data-bs-toggle="modal" data-bs-target="#receiveModal">
                         <i class="bi bi-box-arrow-in-down me-2"></i>Confirmer la réception
@@ -201,6 +223,10 @@
                         <td><i class="bi bi-shop text-primary"></i> {{ $stockTransfer->fromShop->name }}</td>
                     </tr>
                     <tr>
+                        <th>Vers</th>
+                        <td><i class="bi bi-shop text-success"></i> {{ $stockTransfer->toShop->name }}</td>
+                    </tr>
+                    <tr>
                         <th>Créé par</th>
                         <td>{{ $stockTransfer->user->name ?? '-' }}</td>
                     </tr>
@@ -221,6 +247,11 @@
                     </tr>
                     @endif
                 </table></div>
+                {{-- Notes du transfert (dont le motif d'annulation) ; déjà affichées dans l'alerte d'un transfert entrant en transit --}}
+                @if($stockTransfer->notes && !($stockTransfer->status === 'in_transit' && !$isOutgoing))
+                    <div class="mt-2 p-2 bg-light rounded" style="white-space: pre-line"><strong><i class="bi bi-sticky me-1"></i>Notes du transfert :</strong>
+{{ trim($stockTransfer->notes) }}</div>
+                @endif
                 @if($stockTransfer->reception_notes)
                     <div class="mt-2 p-2 bg-light rounded">
                         <strong><i class="bi bi-chat-text me-1"></i>Notes :</strong>
@@ -232,8 +263,8 @@
     </div>
 </div>
 
-{{-- Modal de confirmation de réception --}}
-@if($stockTransfer->status === 'in_transit')
+{{-- Modal de confirmation de réception (boutique destination uniquement) --}}
+@if($stockTransfer->status === 'in_transit' && !$isOutgoing)
 <div class="modal fade" id="receiveModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
