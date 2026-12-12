@@ -100,6 +100,7 @@
 
 <div class="card">
     <div class="card-body">
+        <p class="text-muted small mb-2">{{ $products->total() }} {{ $products->total() > 1 ? 'produits' : 'produit' }}</p>
         <div class="table-responsive">
             <table class="table table-hover">
                 <thead>

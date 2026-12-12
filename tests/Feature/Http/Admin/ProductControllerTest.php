@@ -271,4 +271,35 @@ final class ProductControllerTest extends TestCase
         $response->assertOk()->assertSee('Fournisseur Pas Cher');
         $this->assertLessThan(20, $queries, "Requêtes : {$queries}");
     }
+
+    private function stockProduct(string $name, int $qty, int $threshold = 5): \App\Models\Product
+    {
+        return \App\Models\Product::factory()->create([
+            'shop_id' => $this->shop->id, 'category_id' => $this->category->id,
+            'name' => $name, 'quantity_in_stock' => $qty, 'stock_alert_threshold' => $threshold,
+        ]);
+    }
+
+    public function test_low_stock_filter_excludes_products_out_of_stock(): void
+    {
+        $this->stockProduct('Produit-Faible', 3);
+        $this->stockProduct('Produit-Rupture', 0);
+        $this->stockProduct('Produit-Ok', 50);
+
+        $this->actingAs($this->admin)->get(route('admin.products.index', ['stock_status' => 'low_stock']))->assertOk()
+            ->assertSee('Produit-Faible')->assertDontSee('Produit-Rupture')->assertDontSee('Produit-Ok');
+
+        $this->actingAs($this->admin)->get(route('admin.products.index', ['stock_status' => 'out_of_stock']))->assertOk()
+            ->assertSee('Produit-Rupture')->assertDontSee('Produit-Faible');
+    }
+
+    public function test_products_list_shows_how_many_products_match(): void
+    {
+        foreach (range(1, 23) as $i) {
+            $this->stockProduct("Produit-$i", 50);
+        }
+
+        $this->actingAs($this->admin)->get(route('admin.products.index'))->assertOk()
+            ->assertSee('23 produits');
+    }
 }

@@ -47,8 +47,8 @@ class ProductController extends Controller
 
         if ($request->filled('stock_status')) {
             match ($request->stock_status) {
-                'low' => $query->lowStock(),
-                'low_stock' => $query->lowStock(),
+                // « Stock faible » : il en reste, mais sous le seuil. Les ruptures ont leur propre filtre.
+                'low', 'low_stock' => $query->lowStock()->where('quantity_in_stock', '>', 0),
                 'out' => $query->outOfStock(),
                 'out_of_stock' => $query->outOfStock(),
                 'in_stock' => $query->inStock(),
