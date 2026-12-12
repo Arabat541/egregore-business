@@ -147,6 +147,8 @@ final class ExpenseService
             }
 
             $expense->approve($user->id);
+
+            ActivityLog::log('expense', $expense, ['status' => 'pending'], ['status' => 'approved'], "Dépense approuvée: {$expense->reference}");
         });
     }
 
@@ -165,6 +167,8 @@ final class ExpenseService
             }
 
             $expense->reject($user->id);
+
+            ActivityLog::log('expense', $expense, ['status' => 'pending'], ['status' => 'rejected'], "Dépense rejetée: {$expense->reference}");
         });
     }
 }

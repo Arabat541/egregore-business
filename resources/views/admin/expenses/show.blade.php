@@ -14,18 +14,23 @@
             <h1 class="h3 mb-0">{{ $expense->reference }}</h1>
             <p class="text-muted mb-0">Détails de la dépense</p>
         </div>
-        <div class="d-flex gap-2">
+        <div class="d-flex gap-2 d-print-none">
             <a href="{{ route('admin.expenses.index') }}" class="btn btn-outline-secondary">
                 <i class="bi bi-arrow-left me-1"></i> Retour
             </a>
+            <button type="button" class="btn btn-outline-primary" onclick="window.print()">
+                <i class="bi bi-printer me-1"></i> Imprimer
+            </button>
             @if($expense->status === 'pending')
-                <form action="{{ route('admin.expenses.approve', $expense) }}" method="POST" class="d-inline">
+                <form action="{{ route('admin.expenses.approve', $expense) }}" method="POST" class="d-inline"
+                      data-confirm="Approuver cette dépense de {{ number_format($expense->amount, 0, ',', ' ') }} FCFA ?{{ $expense->payment_method === 'cash' ? ' Payée en espèces : le montant sort de la caisse.' : '' }}" data-confirm-ok="Approuver la dépense" data-confirm-cancel="Revenir">
                     @csrf
                     <button type="submit" class="btn btn-success">
                         <i class="bi bi-check-lg me-1"></i> Approuver
                     </button>
                 </form>
-                <form action="{{ route('admin.expenses.reject', $expense) }}" method="POST" class="d-inline">
+                <form action="{{ route('admin.expenses.reject', $expense) }}" method="POST" class="d-inline"
+                      data-confirm="Rejeter cette dépense de {{ number_format($expense->amount, 0, ',', ' ') }} FCFA ?" data-confirm-ok="Rejeter la dépense" data-confirm-cancel="Revenir" data-confirm-danger>
                     @csrf
                     <button type="submit" class="btn btn-danger">
                         <i class="bi bi-x-lg me-1"></i> Rejeter
@@ -163,7 +168,7 @@
                     @if($expense->approver)
                         <div class="mb-3">
                             <label class="text-muted small">
-                                {{ $expense->status === 'approved' ? 'Approuvée par' : 'Traitée par' }}
+                                {{ $expense->status === 'rejected' ? 'Rejetée par' : 'Approuvée par' }}
                             </label>
                             <p class="mb-0 fw-bold">{{ $expense->approver->name }}</p>
                             @if($expense->approved_at)
@@ -175,38 +180,16 @@
                     @if($expense->cashRegister)
                         <div class="mb-0">
                             <label class="text-muted small">Caisse</label>
-                            <p class="mb-0">Session #{{ $expense->cashRegister->id }}</p>
+                            <p class="mb-0">Caisse de {{ $expense->cashRegister->user->name ?? '?' }}</p>
+                            <small class="text-muted">
+                                du {{ $expense->cashRegister->date?->format('d/m/Y') }}
+                                · {{ $expense->cashRegister->status === 'open' ? 'ouverte' : 'clôturée' }}
+                            </small>
                         </div>
                     @endif
                 </div>
             </div>
 
-            <!-- Actions -->
-            <div class="card shadow-sm">
-                <div class="card-header">
-                    <h6 class="mb-0"><i class="bi bi-gear me-2"></i>Actions</h6>
-                </div>
-                <div class="card-body">
-                    @if($expense->status === 'pending')
-                        <form action="{{ route('admin.expenses.approve', $expense) }}" method="POST" class="mb-2">
-                            @csrf
-                            <button type="submit" class="btn btn-success w-100">
-                                <i class="bi bi-check-lg me-1"></i> Approuver
-                            </button>
-                        </form>
-                        <form action="{{ route('admin.expenses.reject', $expense) }}" method="POST" class="mb-2">
-                            @csrf
-                            <button type="submit" class="btn btn-danger w-100">
-                                <i class="bi bi-x-lg me-1"></i> Rejeter
-                            </button>
-                        </form>
-                    @endif
-
-                    <button type="button" class="btn btn-outline-primary w-100" onclick="window.print()">
-                        <i class="bi bi-printer me-1"></i> Imprimer
-                    </button>
-                </div>
-            </div>
         </div>
     </div>
 </div>

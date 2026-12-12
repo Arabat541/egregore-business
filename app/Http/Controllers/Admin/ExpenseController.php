@@ -121,7 +121,7 @@ class ExpenseController extends Controller
             abort(403);
         }
 
-        $expense->load(['category', 'user', 'approver', 'cashRegister', 'shop']);
+        $expense->load(['category', 'user', 'approver', 'cashRegister.user', 'shop']);
 
         return view('admin.expenses.show', compact('expense'));
     }

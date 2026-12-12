@@ -362,4 +362,46 @@ final class ExpenseControllerTest extends TestCase
             $this->assertDoesNotMatchRegularExpression('/class="fa[srb]? /', $html, $url);
         }
     }
+
+    public function test_show_page_asks_confirmation_before_approve_and_reject(): void
+    {
+        $expense = $this->approvedOn($this->shop, 'Divers', 2_500, today()->toDateString(), 'pending');
+
+        $html = $this->actingAs($this->admin)->get(route('admin.expenses.show', $expense))->assertOk()->getContent();
+
+        $approveForms = preg_match_all('#<form[^>]*expenses/' . $expense->id . '/approve"[^>]*data-confirm=#', $html);
+        $rejectForms  = preg_match_all('#<form[^>]*expenses/' . $expense->id . '/reject"[^>]*data-confirm=#', $html);
+        $allForms     = preg_match_all('#<form[^>]*expenses/' . $expense->id . '/(approve|reject)"#', $html);
+
+        $this->assertGreaterThan(0, $allForms);
+        $this->assertSame($allForms, $approveForms + $rejectForms);
+    }
+
+    public function test_show_page_names_the_cash_register_owner(): void
+    {
+        $cashier = User::factory()->create(['name' => 'Awa Caisse', 'shop_id' => $this->shop->id]);
+        $register = CashRegister::create([
+            'shop_id' => $this->shop->id, 'user_id' => $cashier->id, 'date' => '2026-12-01',
+            'opening_balance' => 0, 'status' => 'closed', 'opened_at' => now(),
+        ]);
+        $expense = $this->approvedOn($this->shop, 'Divers', 2_500, today()->toDateString());
+        $expense->update(['cash_register_id' => $register->id, 'payment_method' => 'cash']);
+
+        $this->actingAs($this->admin)->get(route('admin.expenses.show', $expense))
+            ->assertOk()
+            ->assertSee('Caisse de Awa Caisse')
+            ->assertSee('01/12/2026');
+    }
+
+    public function test_approve_and_reject_are_written_to_activity_log(): void
+    {
+        $a = $this->approvedOn($this->shop, 'Divers', 1_000, today()->toDateString(), 'pending');
+        $b = $this->approvedOn($this->shop, 'Divers', 2_000, today()->toDateString(), 'pending');
+
+        $this->actingAs($this->admin)->post(route('admin.expenses.approve', $a));
+        $this->actingAs($this->admin)->post(route('admin.expenses.reject', $b));
+
+        $this->assertDatabaseHas('activity_logs', ['model_id' => $a->id, 'model_type' => Expense::class, 'description' => "Dépense approuvée: {$a->reference}"]);
+        $this->assertDatabaseHas('activity_logs', ['model_id' => $b->id, 'model_type' => Expense::class, 'description' => "Dépense rejetée: {$b->reference}"]);
+    }
 }
