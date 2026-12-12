@@ -30,7 +30,6 @@ class CashRegisterController extends Controller
         // Historique des caisses
         $history = CashRegister::withoutGlobalScope('shop')
             ->where('user_id', $user->id)
-            ->with('transactions')
             ->latest()
             ->paginate(10);
 
@@ -57,16 +56,7 @@ class CashRegisterController extends Controller
                 ->with('error', 'Une caisse a déjà été fermée aujourd\'hui. Vous ne pouvez pas en ouvrir une nouvelle.');
         }
 
-        // Récupérer le solde de la dernière clôture
-        $lastRegister = CashRegister::withoutGlobalScope('shop')
-            ->where('user_id', $user->id)
-            ->closed()
-            ->latest()
-            ->first();
-
-        $suggestedBalance = $lastRegister?->closing_balance ?? 0;
-
-        return view('cashier.cash-register.open', compact('suggestedBalance'));
+        return view('cashier.cash-register.open');
     }
 
     /**

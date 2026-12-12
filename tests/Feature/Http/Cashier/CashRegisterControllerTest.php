@@ -180,4 +180,54 @@ final class CashRegisterControllerTest extends TestCase
         $response->assertForbidden();
         $this->assertSame(0, CashTransaction::where('category', CashTransaction::CATEGORY_ADJUSTMENT)->count());
     }
+
+    private function openRegister(): CashRegister
+    {
+        return CashRegister::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id, 'date' => today(),
+            'opening_balance' => 10_000, 'status' => 'open', 'opened_at' => now(),
+        ]);
+    }
+
+    public function test_index_shows_outflows_as_outflows(): void
+    {
+        $register = $this->openRegister();
+        $register->addTransaction(CashTransaction::TYPE_INCOME, CashTransaction::CATEGORY_SALE, 5_000, 'mobile_money', null, 'Vente VNT-1');
+        $register->addTransaction(CashTransaction::TYPE_EXPENSE, CashTransaction::CATEGORY_EXPENSE, 2_000, 'cash', null, 'Ampoules');
+
+        $html = $this->actingAs($this->cashier)->get(route('cashier.cash-register.index'))->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('>expense<', $html);
+        $this->assertStringNotContainsString('>income<', $html);
+        $this->assertMatchesRegularExpression('#bg-danger">Sortie</span>#', $html);
+        $this->assertMatchesRegularExpression('#bg-success">Entrée</span>#', $html);
+        $this->assertStringContainsString('- 2 000', $html);
+        $this->assertStringContainsString('Mobile Money', $html);
+    }
+
+    public function test_index_sends_closing_to_full_close_page(): void
+    {
+        $this->openRegister();
+
+        $html = $this->actingAs($this->cashier)->get(route('cashier.cash-register.index'))->assertOk()->getContent();
+
+        // Une seule façon de clôturer : la page qui détaille espèces + Mobile Money et demande confirmation.
+        $this->assertStringNotContainsString('action="' . route('cashier.cash-register.close') . '"', $html);
+        $this->assertStringContainsString('href="' . route('cashier.cash-register.close-form') . '"', $html);
+    }
+
+    public function test_history_shows_expected_balance_and_difference(): void
+    {
+        CashRegister::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id, 'date' => today()->subDay(),
+            'opening_balance' => 0, 'status' => 'closed', 'opened_at' => now()->subDay(), 'closed_at' => now()->subDay(),
+            'expected_balance' => 25_000, 'closing_balance' => 0, 'difference' => -25_000,
+        ]);
+
+        $this->actingAs($this->cashier)->get(route('cashier.cash-register.index'))
+            ->assertOk()
+            ->assertSee('Écart')
+            ->assertSee('25 000')
+            ->assertSee('-25 000');
+    }
 }
