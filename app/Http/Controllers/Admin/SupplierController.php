@@ -107,16 +107,39 @@ class SupplierController extends Controller
      */
     public function show(Supplier $supplier)
     {
-        $supplier->load(['orders' => fn($q) => $q->latest()->take(10), 'orders.items']);
+        // 10 dernières factures, dans le même ordre que la liste des factures
+        $recentOrders = $supplier->orders()
+            ->with('shop')
+            ->withCount('items')
+            ->latest('order_date')->latest('id')
+            ->take(10)
+            ->get();
 
         // Statistiques sur toutes les factures du fournisseur (la liste ci-dessous n'en montre que 10)
         $orderStats = $supplier->orders()->toBase()->selectRaw("
             COUNT(*) AS total,
             SUM(CASE WHEN status = 'received' THEN 1 ELSE 0 END) AS received,
-            SUM(CASE WHEN status IN ('draft', 'sent', 'confirmed') THEN 1 ELSE 0 END) AS pending
+            SUM(CASE WHEN status IN ('draft', 'sent', 'confirmed') THEN 1 ELSE 0 END) AS pending,
+            SUM(CASE WHEN status = 'received' THEN total_amount ELSE 0 END) AS received_amount,
+            MAX(order_date) AS last_order_date
         ")->first();
 
-        return view('admin.suppliers.show', compact('supplier', 'orderStats'));
+        // Produits fournis : les produits supprimés ne sont ni affichés ni comptés
+        $productPrices = $supplier->productPrices()
+            ->whereHas('product', fn($q) => $q->withoutGlobalScope('shop'))
+            ->with(['product' => fn($q) => $q->withoutGlobalScope('shop')->with('category')])
+            ->orderByDesc('updated_at')
+            ->get();
+
+        // Produits pouvant être associés (toutes boutiques), avec leur boutique pour les distinguer
+        $availableProducts = Product::withoutGlobalScope('shop')
+            ->whereNotIn('id', $supplier->productPrices()->pluck('product_id'))
+            ->where('is_active', true)
+            ->with(['category', 'shop'])
+            ->orderBy('name')
+            ->get();
+
+        return view('admin.suppliers.show', compact('supplier', 'orderStats', 'recentOrders', 'productPrices', 'availableProducts'));
     }
 
     /**

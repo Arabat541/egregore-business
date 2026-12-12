@@ -69,9 +69,13 @@
                     <tr>
                         <td class="text-muted">Adresse</td>
                         <td>
-                            {{ $supplier->address ?? '-' }}
-                            @if($supplier->city)
-                                <br>{{ $supplier->city }}, {{ $supplier->country }}
+                            @php $place = implode(', ', array_filter([$supplier->city, $supplier->country])); @endphp
+                            @if($supplier->address || $place)
+                                {{ $supplier->address }}
+                                @if($supplier->address && $place)<br>@endif
+                                {{ $place }}
+                            @else
+                                -
                             @endif
                         </td>
                     </tr>
@@ -94,7 +98,7 @@
                 @if($supplier->notes)
                     <div class="alert alert-info mb-0">
                         <h6 class="alert-heading"><i class="bi bi-info-circle me-1"></i>Notes</h6>
-                        {{ $supplier->notes }}
+                        <div style="white-space: pre-line;">{{ $supplier->notes }}</div>
                     </div>
                 @endif
             </div>
@@ -112,19 +116,37 @@
                     <div class="col-4">
                         <div class="border rounded p-3">
                             <h3 class="text-primary mb-0">{{ (int) $orderStats->total }}</h3>
-                            <small class="text-muted">Commandes</small>
+                            <small class="text-muted">Factures</small>
                         </div>
                     </div>
                     <div class="col-4">
                         <div class="border rounded p-3">
                             <h3 class="text-success mb-0">{{ (int) $orderStats->received }}</h3>
-                            <small class="text-muted">Reçues</small>
+                            <small class="text-muted">Réceptionnées</small>
                         </div>
                     </div>
                     <div class="col-4">
                         <div class="border rounded p-3">
                             <h3 class="text-warning mb-0">{{ (int) $orderStats->pending }}</h3>
                             <small class="text-muted">En cours</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="row text-center mt-3 g-3">
+                    <div class="col-7">
+                        <div class="border rounded p-3">
+                            <div class="fs-4 fw-bold text-primary text-nowrap" id="totalBought">
+                                {{ number_format((float) $orderStats->received_amount, 0, ',', ' ') }} F
+                            </div>
+                            <small class="text-muted">Total acheté (factures réceptionnées)</small>
+                        </div>
+                    </div>
+                    <div class="col-5">
+                        <div class="border rounded p-3">
+                            <div class="fs-4 fw-bold" id="lastInvoiceDate">
+                                {{ $orderStats->last_order_date ? \Illuminate\Support\Carbon::parse($orderStats->last_order_date)->format('d/m/Y') : '-' }}
+                            </div>
+                            <small class="text-muted">Dernière facture</small>
                         </div>
                     </div>
                 </div>
@@ -138,8 +160,11 @@
             </div>
             <div class="card-body">
                 <div class="d-grid gap-2">
-                    <a href="{{ route('admin.suppliers.low-stock') }}" class="btn btn-warning">
-                        <i class="bi bi-cart-plus me-2"></i>Créer une commande
+                    <a href="{{ route('admin.suppliers.orders.create', ['supplier_id' => $supplier->id]) }}" class="btn btn-primary">
+                        <i class="bi bi-file-earmark-plus me-2"></i>Nouvelle facture de ce fournisseur
+                    </a>
+                    <a href="{{ route('admin.suppliers.low-stock') }}" class="btn btn-outline-warning">
+                        <i class="bi bi-cart-plus me-2"></i>Produits à commander
                     </a>
                     @if($supplier->whatsapp)
                         <a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $supplier->whatsapp) }}?text=Bonjour, je souhaite passer une commande." 
@@ -161,7 +186,7 @@
 <!-- Dernières commandes -->
 <div class="card border-0 shadow-sm mt-4">
     <div class="card-header bg-white d-flex justify-content-between align-items-center">
-        <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Dernières commandes</h5>
+        <h5 class="mb-0"><i class="bi bi-clock-history me-2"></i>Dernières factures</h5>
         <a href="{{ route('admin.suppliers.orders', ['supplier_id' => $supplier->id]) }}" class="btn btn-sm btn-outline-primary">
             Voir tout
         </a>
@@ -173,23 +198,35 @@
                     <tr>
                         <th>Référence</th>
                         <th>Date</th>
+                        <th>Boutique</th>
                         <th class="text-center">Articles</th>
+                        <th class="text-end">Montant</th>
                         <th class="text-center">Statut</th>
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse($supplier->orders as $order)
+                    @forelse($recentOrders as $order)
                         <tr>
-                            <td><strong>{{ $order->reference }}</strong></td>
+                            <td>
+                                <a href="{{ route('admin.suppliers.orders.show', $order) }}" class="fw-bold text-decoration-none">{{ $order->reference }}</a>
+                            </td>
                             <td>{{ $order->order_date->format('d/m/Y') }}</td>
-                            <td class="text-center">{{ $order->items->count() }}</td>
+                            <td>{{ $order->shop?->name ?? '-' }}</td>
+                            <td class="text-center">{{ $order->items_count }}</td>
+                            <td class="text-end text-nowrap">
+                                @if($order->status === 'cancelled')
+                                    <del class="text-muted">{{ number_format((float) $order->total_amount, 0, ',', ' ') }} F</del>
+                                @else
+                                    {{ number_format((float) $order->total_amount, 0, ',', ' ') }} F
+                                @endif
+                            </td>
                             <td class="text-center">
                                 <span class="badge bg-{{ $order->status_color }}">{{ $order->status_label }}</span>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="4"><x-empty-state compact title="Aucune commande passée" /></td>
+                            <td colspan="6"><x-empty-state compact title="Aucune facture enregistrée" /></td>
                         </tr>
                     @endforelse
                 </tbody>
@@ -203,7 +240,7 @@
     <div class="card-header bg-white d-flex justify-content-between align-items-center">
         <h5 class="mb-0">
             <i class="bi bi-box-seam me-2"></i>Produits fournis
-            <span class="badge bg-primary ms-2">{{ $supplier->productPrices->count() }}</span>
+            <span class="badge bg-primary ms-2">{{ $productPrices->count() }}</span>
         </h5>
         <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#addProductModal">
             <i class="bi bi-plus-lg me-1"></i>Associer un produit
@@ -223,7 +260,7 @@
                     </tr>
                 </thead>
                 <tbody>
-                    @forelse($supplier->productPrices()->with('product.category')->orderBy('updated_at', 'desc')->get() as $priceInfo)
+                    @forelse($productPrices as $priceInfo)
                         @if($priceInfo->product)
                             <tr>
                                 <td>
@@ -307,27 +344,20 @@
                 </div>
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label for="productSelect" class="form-label">Rechercher un produit <span class="text-danger">*</span></label>
-                        <select name="product_id" class="form-select" id="productSelect" required>
-                            <option value="">Sélectionner un produit...</option>
-                            @php
-                                // Récupérer les produits non encore associés à ce fournisseur
-                                $associatedIds = $supplier->productPrices->pluck('product_id')->toArray();
-                                $availableProducts = \App\Models\Product::whereNotIn('id', $associatedIds)
-                                    ->where('is_active', true)
-                                    ->with('category')
-                                    ->orderBy('name')
-                                    ->get();
-                            @endphp
+                        <label for="productFilter" class="form-label">Rechercher un produit <span class="text-danger">*</span></label>
+                        <input type="search" id="productFilter" class="form-control mb-2" autocomplete="off"
+                               placeholder="Nom, référence ou boutique...">
+                        <select name="product_id" class="form-select" id="productSelect" size="8" required aria-label="Produit à associer">
                             @foreach($availableProducts as $product)
                                 <option value="{{ $product->id }}" data-price="{{ $product->purchase_price }}">
                                     {{ $product->name }}
                                     @if($product->sku) ({{ $product->sku }}) @endif
                                     @if($product->category) - {{ $product->category->name }} @endif
+                                    — {{ $product->shop?->name ?? 'Sans boutique' }}
                                 </option>
                             @endforeach
                         </select>
-                        <small class="text-muted">{{ $availableProducts->count() }} produit(s) disponible(s)</small>
+                        <small class="text-muted"><span id="productFilterCount">{{ $availableProducts->count() }}</span> produit(s) disponible(s)</small>
                     </div>
                     
                     <div class="row">
@@ -369,6 +399,20 @@
 
 @push('scripts')
 <script>
+// Recherche dans la liste des produits à associer (nom, référence, catégorie, boutique)
+document.getElementById('productFilter').addEventListener('input', function() {
+    const words = this.value.toLowerCase().trim().split(/\s+/).filter(Boolean);
+    const select = document.getElementById('productSelect');
+    let shown = 0;
+    for (const opt of select.options) {
+        const match = words.every(w => opt.textContent.toLowerCase().includes(w));
+        opt.hidden = !match;
+        if (match) shown++;
+        if (!match && opt.selected) opt.selected = false;
+    }
+    document.getElementById('productFilterCount').textContent = shown;
+});
+
 document.getElementById('productSelect').addEventListener('change', function() {
     const selected = this.options[this.selectedIndex];
     const purchasePrice = selected.dataset.price;
