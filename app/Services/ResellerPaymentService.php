@@ -230,7 +230,9 @@ final class ResellerPaymentService
                 'reseller_id'       => $reseller->id,
                 'user_id'           => $userId,
                 'shop_id'           => $shopId,
-                'sale_id'           => $validated['sale_id'] ?? null,
+                // Réparti sur les plus anciennes factures : aucune facture attachée, sinon
+                // l'annulation remettrait la dette sur une facture que ce paiement n'a pas payée.
+                'sale_id'           => null,
                 'amount'            => $totalPayment,
                 'cash_amount'       => $cashAmount,
                 'return_amount'     => $returnAmount,

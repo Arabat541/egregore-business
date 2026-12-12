@@ -374,4 +374,49 @@ final class ResellerPaymentControllerTest extends TestCase
         $this->actingAs($this->cashier)->get(route('cashier.reseller-payments.index', ['search' => '0712000007']))
             ->assertOk()->assertSee('Ets Dette 7')->assertDontSee('Ets Dette 8');
     }
+
+    public function test_paying_a_chosen_invoice_from_debt_page_settles_that_invoice_and_cancel_restores_it(): void
+    {
+        // Le setUp a déjà une facture de 20 000 (la plus ancienne). On en ajoute une plus récente.
+        $recent = Sale::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id, 'reseller_id' => $this->reseller->id, 'client_type' => 'reseller',
+            'subtotal' => 8_000, 'discount_amount' => 0, 'tax_amount' => 0, 'total_amount' => 8_000,
+            'amount_paid' => 0, 'amount_given' => 0, 'amount_due' => 8_000, 'payment_status' => 'credit', 'payment_method' => 'cash',
+        ]);
+        $this->reseller->update(['current_debt' => 28_000]);
+        $this->sale->forceFill(['created_at' => now()->subDays(5)])->save();
+
+        // Bouton « Payer » de la facture récente, comme la fenêtre de l'écran Créances l'envoie.
+        $this->actingAs($this->cashier)->post(route('cashier.reseller-payments.store', $this->reseller), [
+            'sale_id' => $recent->id, 'cash_amount' => 8_000, 'payment_method_id' => $this->paymentMethod->id,
+        ])->assertSessionHas('success');
+
+        $this->assertSame(0.0, (float) $recent->fresh()->amount_due, 'La facture choisie doit être soldée.');
+        $this->assertSame(20_000.0, (float) $this->sale->fresh()->amount_due, 'La plus ancienne ne doit pas bouger.');
+        $this->assertSame(20_000.0, (float) $this->reseller->fresh()->current_debt);
+
+        $this->actingAs($this->cashier)->get(route('cashier.reseller-payments.show', $this->reseller))
+            ->assertOk()->assertDontSee('data-sale-id="' . $recent->id . '"', false);
+
+        // Annuler ce paiement remet la dette sur la même facture.
+        $payment = \App\Models\ResellerPayment::latest('id')->first();
+        $this->cancelAs($this->cashier, $this->reseller, $payment);
+        $this->assertSame(8_000.0, (float) $recent->fresh()->amount_due);
+        $this->assertSame(20_000.0, (float) $this->sale->fresh()->amount_due);
+    }
+
+    public function test_general_payment_never_keeps_an_invoice_it_did_not_pay(): void
+    {
+        // Paiement général (avec retour) : réparti sur les plus anciennes factures, donc sans facture attachée,
+        // sinon son annulation remettrait la dette sur la mauvaise facture.
+        $product  = Product::factory()->create(['shop_id' => $this->shop->id]);
+        $saleItem = SaleItem::create(['sale_id' => $this->sale->id, 'product_id' => $product->id, 'quantity' => 1, 'unit_price' => 2_000, 'total_price' => 2_000]);
+
+        $this->actingAs($this->cashier)->post(route('cashier.reseller-payments.store', $this->reseller), [
+            'sale_id' => $this->sale->id, 'cash_amount' => 1_000, 'payment_method_id' => $this->paymentMethod->id,
+            'returns' => [['product_id' => $product->id, 'quantity' => 1, 'unit_price' => 2_000, 'condition' => 'good', 'sale_id' => $this->sale->id, 'sale_item_id' => $saleItem->id]],
+        ])->assertSessionHas('success');
+
+        $this->assertNull(\App\Models\ResellerPayment::latest('id')->first()->sale_id);
+    }
 }

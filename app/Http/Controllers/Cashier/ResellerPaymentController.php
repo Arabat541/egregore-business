@@ -178,7 +178,9 @@ class ResellerPaymentController extends Controller
      */
     public function storePayment(Request $request, Reseller $reseller)
     {
-        if ($request->get('payment_type') === 'invoice_partial' && $request->filled('sale_id')) {
+        // Une facture désignée sans retour de marchandise = paiement de CETTE facture
+        // (bouton « Payer » de l'écran Créances, page de paiement d'une facture).
+        if ($request->filled('sale_id') && empty($request->input('returns'))) {
             return $this->storeInvoicePartialPayment($request, $reseller);
         }
 
