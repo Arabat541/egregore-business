@@ -307,7 +307,7 @@ class ReportController extends Controller
 
         [
             'totalRefunds'        => $totalRefunds,
-        ] = $this->savService->getFinancialImpact($startDate, $endDate, $shopId);
+        ] = $this->savService->getFinancialImpact($startDate, $endDate, $shopId, $savType, $customerType);
 
         $ticketsByType     = $this->savService->getByType($startDate, $endDate, $shopId, $savType, $customerType);
         $ticketsByStatus   = $this->savService->getByStatus($startDate, $endDate, $shopId, $savType, $customerType);
@@ -329,7 +329,7 @@ class ReportController extends Controller
             'previousRefunds'      => $previousRefunds,
             'ticketGrowth'         => $ticketGrowth,
             'refundGrowth'         => $refundGrowth,
-        ] = $this->savService->getPreviousPeriod($startDate, $endDate, $shopId, $totalTickets, $totalRefunds);
+        ] = $this->savService->getPreviousPeriod($startDate, $endDate, $shopId, $totalTickets, $totalRefunds, $savType, $customerType);
 
         return view('admin.reports.sav', compact(
             'startDate', 'endDate', 'shops', 'shopId', 'savType', 'customerType',
@@ -654,7 +654,7 @@ class ReportController extends Controller
 
         [
             'totalRefunds'        => $totalRefunds,
-        ] = $this->savService->getFinancialImpact($startDate, $endDate, $shopId);
+        ] = $this->savService->getFinancialImpact($startDate, $endDate, $shopId, $savType, $customerType);
 
         $ticketsByType   = $this->savService->getByType($startDate, $endDate, $shopId, $savType, $customerType);
         $ticketsByStatus = $this->savService->getByStatus($startDate, $endDate, $shopId, $savType, $customerType);

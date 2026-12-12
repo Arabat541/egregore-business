@@ -74,14 +74,17 @@ final class SavReportService
      *   totalRefunds:float,
      * }
      */
-    public function getFinancialImpact(string $start, string $end, ?int $shopId): array
-    {
-        $q = SavTicket::withoutGlobalScope('shop')
-            ->whereBetween('created_at', [$start, $end . ' 23:59:59'])
-            ->whereIn('status', ['resolved', 'closed']);
-        if ($shopId) $q->where('shop_id', $shopId);
-
-        $totalRefunds = (float) (clone $q)->sum('refund_amount');
+    public function getFinancialImpact(
+        string $start,
+        string $end,
+        ?int $shopId,
+        ?string $savType = null,
+        ?string $customerType = null,
+    ): array {
+        // Mêmes filtres que le nombre de tickets ; seul l'argent réellement rendu compte (tickets résolus).
+        $totalRefunds = (float) $this->baseQuery($start, $end, $shopId, $savType, $customerType)
+            ->whereIn('status', ['resolved', 'closed'])
+            ->sum('refund_amount');
 
         return compact('totalRefunds');
     }
@@ -217,24 +220,40 @@ final class SavReportService
             ->get();
     }
 
+    /**
+     * Clients (particuliers ET revendeurs) avec au moins 2 tickets sur la période.
+     * Le client d'un ticket est celui de SavTicket::client() : fiche client, sinon revendeur
+     * de la vente, sinon client de la réparation.
+     */
     public function getCustomersWithMostSav(string $start, string $end, ?int $shopId, int $limit = 15): Collection
     {
-        $q = SavTicket::withoutGlobalScope('shop')
+        return SavTicket::withoutGlobalScope('shop')
             ->whereBetween('created_at', [$start, $end . ' 23:59:59'])
-            ->whereNotNull('customer_id');
-        if ($shopId) $q->where('shop_id', $shopId);
+            ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
+            ->with(['customer', 'sale.reseller', 'repair.customer'])
+            ->get(['id', 'customer_id', 'sale_id', 'repair_id', 'refund_amount'])
+            ->groupBy(function (SavTicket $t) {
+                if ($t->customer_id)          return 'c' . $t->customer_id;
+                if ($t->sale?->reseller_id)   return 'r' . $t->sale->reseller_id;
+                if ($t->repair?->customer_id) return 'c' . $t->repair->customer_id;
+                return null;
+            })
+            ->forget('')
+            ->filter(fn($tickets) => $tickets->count() >= 2)
+            ->map(function ($tickets) {
+                $client = $tickets->first()->client();
 
-        return $q->with('customer')
-            ->select(
-                'customer_id',
-                DB::raw('COUNT(*) as sav_count'),
-                DB::raw('SUM(COALESCE(refund_amount, 0)) as total_refunds'),
-            )
-            ->groupBy('customer_id')
-            ->having('sav_count', '>=', 2)
-            ->orderByDesc('sav_count')
-            ->limit($limit)
-            ->get();
+                return (object) [
+                    'name'          => $client['name'] ?? 'Client supprimé',
+                    'phone'         => $client['phone'] ?? null,
+                    'reseller'      => (bool) ($client['reseller'] ?? false),
+                    'sav_count'     => $tickets->count(),
+                    'total_refunds' => (float) $tickets->sum('refund_amount'),
+                ];
+            })
+            ->sortByDesc('sav_count')
+            ->take($limit)
+            ->values();
     }
 
     public function getSuspiciousRefunds(string $start, string $end, ?int $shopId): Collection
@@ -365,17 +384,18 @@ final class SavReportService
         ?int $shopId,
         int $totalTickets,
         float $totalRefunds,
+        ?string $savType = null,
+        ?string $customerType = null,
     ): array {
         $daysDiff      = Carbon::parse($start)->diffInDays(Carbon::parse($end)) + 1;
         $previousStart = Carbon::parse($start)->subDays($daysDiff)->format('Y-m-d');
         $previousEnd   = Carbon::parse($start)->subDay()->format('Y-m-d');
 
-        $q = SavTicket::withoutGlobalScope('shop')
-            ->whereBetween('created_at', [$previousStart, $previousEnd . ' 23:59:59']);
-        if ($shopId) $q->where('shop_id', $shopId);
+        // Même périmètre que la période affichée : mêmes filtres, remboursements des tickets résolus.
+        $q = $this->baseQuery($previousStart, $previousEnd, $shopId, $savType, $customerType);
 
         $previousTotalTickets = (clone $q)->count();
-        $previousRefunds      = (float) (clone $q)->sum('refund_amount');
+        $previousRefunds      = (float) (clone $q)->whereIn('status', ['resolved', 'closed'])->sum('refund_amount');
 
         $ticketGrowth = $previousTotalTickets > 0
             ? round((($totalTickets - $previousTotalTickets) / $previousTotalTickets) * 100, 1)

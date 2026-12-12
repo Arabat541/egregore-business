@@ -522,11 +522,12 @@
                                 @forelse($customersWithMostSav as $customer)
                                 <tr class="{{ $customer->sav_count >= 5 ? 'table-danger' : '' }}">
                                     <td>
-                                        @if($customer->customer)
-                                            <strong>{{ $customer->customer->full_name }}</strong>
-                                            <br><small class="text-muted">{{ $customer->customer->phone }}</small>
-                                        @else
-                                            <span class="text-muted">Client supprimé</span>
+                                        <strong>{{ $customer->name }}</strong>
+                                        @if($customer->reseller)
+                                            <span class="badge bg-info ms-1">Revendeur</span>
+                                        @endif
+                                        @if($customer->phone)
+                                            <br><small class="text-muted">{{ $customer->phone }}</small>
                                         @endif
                                     </td>
                                     <td class="text-center">
