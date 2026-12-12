@@ -257,4 +257,22 @@ final class SupplierOrdersListTest extends TestCase
         $this->assertCount(1, $statsSql);
         $this->assertStringNotContainsString('items_count', $statsSql[0]);
     }
+
+    public function test_invoice_page_shows_each_message_once(): void
+    {
+        [$admin, $shopA, , $mk] = $this->ordersSetup();
+        $order = $mk($shopA, 'FF-BROU', 'draft', 1_000, '2026-12-05');
+
+        $html = $this->actingAs($admin)->followingRedirects()
+            ->from(route('admin.suppliers.orders.show', $order))
+            ->post(route('admin.suppliers.orders.mark-sent', $order))
+            ->assertOk()->getContent();
+        $this->assertSame(1, substr_count($html, 'Commande marquée comme envoyée.'), 'Le message était affiché par la mise en page ET par la fiche');
+
+        $html = $this->actingAs($admin)->followingRedirects()
+            ->from(route('admin.suppliers.orders.show', $order))
+            ->delete(route('admin.suppliers.orders.destroy', $order))
+            ->assertOk()->getContent();
+        $this->assertSame(1, substr_count($html, 'Seules les commandes en brouillon peuvent être supprimées.'));
+    }
 }
