@@ -28,7 +28,7 @@ class SaleController extends Controller
 
     public function index(Request $request)
     {
-        $query = $this->filteredSales($request)->with(['customer', 'reseller', 'user']);
+        $query = $this->filteredSales($request)->with(['customer', 'reseller', 'user'])->withCount('items');
 
         $perPage = in_array((int) $request->input('per_page'), [10, 20, 50, 100]) ? (int) $request->input('per_page') : 20;
         $sales = $query->latest()->paginate($perPage)->withQueryString();
@@ -76,20 +76,33 @@ class SaleController extends Controller
      */
     public function exportPdf(Request $request)
     {
-        $query = $this->filteredSales($request)->with(['customer', 'reseller', 'user', 'items']);
+        // Les totaux portent sur toutes les ventes filtrées ; seule la liste est limitée à 500 lignes.
+        $t = $this->filteredSales($request)->toBase()->selectRaw("
+            COUNT(*) AS total_count,
+            SUM(CASE WHEN payment_status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled_count,
+            SUM(CASE WHEN payment_status <> 'cancelled' THEN total_amount ELSE 0 END) AS revenue,
+            SUM(CASE WHEN payment_status <> 'cancelled' THEN amount_paid ELSE 0 END) AS paid,
+            SUM(CASE WHEN payment_status = 'credit' THEN amount_due ELSE 0 END) AS credit,
+            SUM(CASE WHEN payment_status <> 'cancelled' THEN discount_amount ELSE 0 END) AS discount
+        ")->first();
 
-        $sales = $query->latest()->limit(500)->get();
+        $totalCount     = (int) $t->total_count;
+        $cancelledCount = (int) $t->cancelled_count;
+        $activeCount    = $totalCount - $cancelledCount;
+        $totalRevenue   = (float) $t->revenue;
+        $totalPaid      = (float) $t->paid;
+        $totalCredit    = (float) $t->credit; // ce qui reste dû, pas le montant des ventes à crédit
+        $totalDiscount  = (float) $t->discount;
+        $dateFrom       = $request->date_from;
+        $dateTo         = $request->date_to;
 
-        $activeSales   = $sales->where('payment_status', '!=', 'cancelled');
-        $totalRevenue  = $activeSales->sum('total_amount');
-        $totalPaid     = $activeSales->sum('amount_paid');
-        $totalCredit   = $activeSales->where('payment_status', 'credit')->sum('total_amount');
-        $totalDiscount = $activeSales->sum('discount_amount');
-        $dateFrom      = $request->date_from;
-        $dateTo        = $request->date_to;
+        $sales = $this->filteredSales($request)
+            ->with(['customer', 'reseller', 'user', 'items.product'])
+            ->latest()->limit(500)->get();
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('cashier.sales.pdf', compact(
-            'sales', 'totalRevenue', 'totalPaid', 'totalCredit', 'totalDiscount', 'dateFrom', 'dateTo'
+            'sales', 'totalRevenue', 'totalPaid', 'totalCredit', 'totalDiscount', 'dateFrom', 'dateTo',
+            'totalCount', 'activeCount', 'cancelledCount'
         ))->setPaper('a4', 'landscape');
 
         return $pdf->download('ventes_' . date('Y-m-d') . '.pdf');

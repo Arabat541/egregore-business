@@ -88,7 +88,7 @@
                                 <span class="badge bg-info">Réparateur</span>
                             @endif
                         </td>
-                        <td>{{ $sale->items->count() }} articles</td>
+                        <td>{{ $sale->items_count }} articles</td>
                         <td class="fw-bold">{{ number_format($sale->total_amount, 0, ',', ' ') }} FCFA</td>
                         <td>{{ number_format($sale->amount_paid, 0, ',', ' ') }} FCFA</td>
                         <td>
@@ -159,7 +159,7 @@
                                 title="Aucune vente trouvée"
                                 :message="request()->hasAny(['search','client_type','payment_status','date_from','date_to'])
                                     ? 'Aucun résultat pour ces filtres. Modifiez ou supprimez les critères.'
-                                    : 'Il n\'y a pas encore de vente enregistrée aujourd\'hui.'"
+                                    : 'Aucune vente enregistrée pour le moment.'"
                                 :action-url="route('cashier.sales.create')"
                                 action-label="Nouvelle vente"
                             />

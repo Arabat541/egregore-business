@@ -56,14 +56,18 @@ tfoot td.num { text-align: right; }
         @else
         <div class="badge">Toutes les dates</div><br>
         @endif
-        <div class="badge">{{ $sales->where('payment_status','!=','cancelled')->count() }} vente(s) active(s){{ $sales->where('payment_status','cancelled')->count() > 0 ? ' · ' . $sales->where('payment_status','cancelled')->count() . ' annulée(s)' : '' }}</div><br>
+        <div class="badge">{{ $activeCount }} vente(s) active(s){{ $cancelledCount > 0 ? ' · ' . $cancelledCount . ' annulée(s)' : '' }}</div><br>
         <div class="badge">Généré le {{ now()->format('d/m/Y à H:i') }}</div>
     </div>
 </div>
 
+@if($totalCount > $sales->count())
+<p style="color:#b45309;font-size:9px;margin:4px 0">Liste limitée aux {{ $sales->count() }} ventes les plus récentes sur {{ $totalCount }}. Les totaux portent sur les {{ $totalCount }} ventes. Réduisez la période pour tout voir.</p>
+@endif
+
 <div class="kpi-bar">
     <div class="kpi kpi-blue">
-        <div class="kpi-value">{{ $sales->where('payment_status','!=','cancelled')->count() }}</div>
+        <div class="kpi-value">{{ $activeCount }}</div>
         <div class="kpi-label">Ventes actives</div>
     </div>
     <div class="kpi kpi-blue">
@@ -76,7 +80,7 @@ tfoot td.num { text-align: right; }
     </div>
     <div class="kpi kpi-red">
         <div class="kpi-value">{{ number_format($totalCredit, 0, ',', ' ') }} F</div>
-        <div class="kpi-label">Créances</div>
+        <div class="kpi-label">Reste dû (crédit)</div>
     </div>
     <div class="kpi kpi-orange">
         <div class="kpi-value">{{ number_format($totalDiscount, 0, ',', ' ') }} F</div>
@@ -146,7 +150,7 @@ tfoot td.num { text-align: right; }
     </tbody>
     <tfoot>
         <tr>
-            <td colspan="5">TOTAL — {{ $sales->where('payment_status','!=','cancelled')->count() }} ventes actives</td>
+            <td colspan="5">TOTAL — {{ $activeCount }} ventes actives{{ $totalCount > $sales->count() ? ' (toutes les ventes filtrées)' : '' }}</td>
             <td class="num">{{ number_format($totalRevenue + $totalDiscount, 0, ',', ' ') }}</td>
             <td class="num">{{ number_format($totalDiscount, 0, ',', ' ') }}</td>
             <td class="num">{{ number_format($totalRevenue, 0, ',', ' ') }}</td>

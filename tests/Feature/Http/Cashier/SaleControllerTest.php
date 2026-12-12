@@ -593,4 +593,61 @@ final class SaleControllerTest extends TestCase
         $list($filters + ['page' => 2])->assertSee('FAC-P15')->assertSee('FAC-P06')->assertDontSee('FAC-P25')->assertDontSee('FAC-P05');
         $list($filters + ['page' => 3])->assertSee('FAC-P05')->assertSee('FAC-P01')->assertDontSee('FAC-P06')->assertDontSee('FAC-COMPTOIR');
     }
+
+    public function test_pdf_export_totals_count_what_is_still_due_and_cover_every_filtered_sale(): void
+    {
+        $reseller = Reseller::create(['company_name' => 'Ets Bamba', 'contact_name' => 'Moussa', 'phone' => '0799887766', 'credit_limit' => 0, 'current_debt' => 0]);
+        $row = fn(string $invoice, array $extra = []) => array_merge([
+            'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id, 'invoice_number' => $invoice,
+            'client_type' => 'customer', 'subtotal' => 1_000, 'discount_amount' => 0, 'tax_amount' => 0,
+            'total_amount' => 1_000, 'amount_paid' => 1_000, 'amount_given' => 1_000, 'amount_due' => 0,
+            'payment_status' => 'paid', 'payment_method' => 'cash',
+            'reseller_id' => null, 'created_at' => '2026-12-10 10:00:00', 'updated_at' => '2026-12-10 10:00:00',
+        ], $extra);
+
+        // Vente à crédit de 100 000 dont 60 000 déjà payés : il reste 40 000 dû.
+        $rows = [$row('FAC-CREDIT', ['client_type' => 'reseller', 'reseller_id' => $reseller->id, 'subtotal' => 100_000,
+            'total_amount' => 100_000, 'amount_paid' => 60_000, 'amount_given' => 60_000, 'amount_due' => 40_000, 'payment_status' => 'credit'])];
+        $rows[] = $row('FAC-ANNULEE', ['payment_status' => 'cancelled']);
+        for ($i = 1; $i <= 520; $i++) {
+            $rows[] = $row(sprintf('FAC-%04d', $i), ['created_at' => '2026-12-09 10:00:00']);
+        }
+        foreach (array_chunk($rows, 100) as $chunk) {
+            Sale::insert($chunk);
+        }
+
+        $data = null;
+        \Illuminate\Support\Facades\View::composer('cashier.sales.pdf', function ($view) use (&$data) { $data = $view->getData(); });
+
+        $this->actingAs($this->cashier)->get(route('cashier.sales.export-pdf', ['date_from' => '2026-12-01']))->assertOk();
+
+        $this->assertNotNull($data);
+        $this->assertEquals(40_000, $data['totalCredit'], 'Créances = ce qui reste dû, pas le total des ventes à crédit');
+        $this->assertEquals(100_000 + 520 * 1_000, $data['totalRevenue'], 'Le CA porte sur toutes les ventes filtrées, pas seulement les 500 listées');
+        $this->assertEquals(60_000 + 520 * 1_000, $data['totalPaid']);
+        $this->assertSame(521, (int) $data['activeCount']);
+        $this->assertSame(1, (int) $data['cancelledCount']);
+        $this->assertSame(522, (int) $data['totalCount']);
+        $this->assertCount(500, $data['sales']);
+    }
+
+    public function test_history_list_does_not_load_items_sale_by_sale(): void
+    {
+        for ($i = 1; $i <= 15; $i++) {
+            Sale::create([
+                'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id, 'invoice_number' => sprintf('FAC-Q%02d', $i),
+                'client_type' => 'customer', 'subtotal' => 1_000, 'discount_amount' => 0, 'tax_amount' => 0,
+                'total_amount' => 1_000, 'amount_paid' => 1_000, 'amount_given' => 1_000, 'amount_due' => 0,
+                'payment_status' => 'paid', 'payment_method' => 'cash',
+            ]);
+        }
+        $itemQueries = 0;
+        \Illuminate\Support\Facades\DB::listen(function ($q) use (&$itemQueries) {
+            if (preg_match('/from [`"]?sale_items[`"]?/i', $q->sql) && !str_contains(strtolower($q->sql), 'count(')) {
+                $itemQueries++;
+            }
+        });
+        $this->actingAs($this->cashier)->get(route('cashier.sales.index'))->assertOk()->assertSee('0 articles');
+        $this->assertSame(0, $itemQueries, 'Le nombre d\'articles doit venir d\'un comptage, pas d\'une requête par vente');
+    }
 }
