@@ -9,7 +9,6 @@ use App\Models\CashTransaction;
 use App\Models\Expense;
 use App\Models\ProductReturn;
 use App\Models\Repair;
-use App\Models\Reseller;
 use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SavTicket;
@@ -244,12 +243,14 @@ final class FinancialReportService
 
         $salesCredit = (float) $creditQuery->sum(DB::raw('total_amount - amount_paid'));
 
-        $resellerQuery = Reseller::query();
-        if ($shopId) {
-            $resellerQuery->whereHas('sales', fn($q) => $q->withoutGlobalScope('shop')->where('shop_id', $shopId));
-        }
-
-        $resellerDebt = (float) $resellerQuery->sum('current_debt');
+        // Dette revendeurs en cours (toutes dates) : ce qui reste dû sur leurs ventes à crédit,
+        // dans la boutique choisie. La dette totale d'un revendeur (current_debt) couvre toutes
+        // les boutiques et ne peut pas servir pour le rapport d'une seule boutique.
+        $resellerDebt = (float) Sale::withoutGlobalScope('shop')
+            ->whereNotNull('reseller_id')
+            ->where('payment_status', 'credit')
+            ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
+            ->sum('amount_due');
 
         return compact('salesCredit', 'resellerDebt');
     }
@@ -299,9 +300,12 @@ final class FinancialReportService
 
     public function getDailyBreakdown(string $start, string $end, ?int $shopId): Collection
     {
+        // Même périmètre que getRevenue() : sans les ventes annulées ni supprimées.
         $revenueByDay = DB::table('sales')
             ->whereBetween('created_at', [$start, $end . ' 23:59:59'])
             ->where('is_repair_parts', false)
+            ->where('payment_status', '!=', 'cancelled')
+            ->whereNull('deleted_at')
             ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
             ->select(DB::raw('DATE(created_at) as date'), DB::raw('SUM(total_amount) as sales'))
             ->groupBy('date')->get()->keyBy('date');

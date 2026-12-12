@@ -121,4 +121,47 @@ final class FinancialReportServiceTest extends TestCase
         $this->assertSame(10_000.0, $margin['technicianCommission']); // 50 % de la main d'œuvre livrée
         $this->assertSame(0.0, $service->getRevenue('2026-02-01', '2026-02-28', null)['repairsRevenue']);
     }
+
+    public function test_daily_breakdown_ignores_cancelled_sales_and_matches_the_revenue(): void
+    {
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $shop = Shop::create(['name' => 'Boutique', 'code' => 'B1', 'is_active' => true]);
+        $user = \App\Models\User::factory()->create(['shop_id' => $shop->id]);
+        foreach (['paid' => 10_000, 'cancelled' => 4_000] as $status => $amount) {
+            \App\Models\Sale::withoutGlobalScopes()->create([
+                'shop_id' => $shop->id, 'user_id' => $user->id, 'client_type' => 'customer',
+                'subtotal' => $amount, 'discount_amount' => 0, 'tax_amount' => 0, 'total_amount' => $amount,
+                'amount_paid' => $amount, 'amount_given' => $amount, 'amount_due' => 0,
+                'payment_status' => $status, 'payment_method' => 'cash',
+            ]);
+        }
+        $today   = today()->toDateString();
+        $service = app(FinancialReportService::class);
+
+        $daily = $service->getDailyBreakdown($today, $today, $shop->id);
+        $this->assertEquals(10_000, $daily->sum('sales'), 'Une vente annulée n\'est pas un chiffre d\'affaires du jour');
+        $this->assertEquals($service->getRevenue($today, $today, $shop->id)['salesRevenue'], $daily->sum('sales'));
+    }
+
+    public function test_reseller_debt_of_a_shop_is_what_is_still_due_in_that_shop(): void
+    {
+        \Spatie\Permission\Models\Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $shopA = Shop::create(['name' => 'A', 'code' => 'A1', 'is_active' => true]);
+        $shopB = Shop::create(['name' => 'B', 'code' => 'B1', 'is_active' => true]);
+        $user  = \App\Models\User::factory()->create(['shop_id' => $shopA->id]);
+        $reseller = Reseller::create(['company_name' => 'ACME', 'contact_name' => 'Jean', 'phone' => '0700000000', 'credit_limit' => 0, 'current_debt' => 50_000]);
+        foreach ([[$shopA, 30_000], [$shopB, 20_000]] as [$shop, $due]) {
+            \App\Models\Sale::withoutGlobalScopes()->create([
+                'shop_id' => $shop->id, 'user_id' => $user->id, 'client_type' => 'reseller', 'reseller_id' => $reseller->id,
+                'subtotal' => $due, 'discount_amount' => 0, 'tax_amount' => 0, 'total_amount' => $due,
+                'amount_paid' => 0, 'amount_given' => 0, 'amount_due' => $due,
+                'payment_status' => 'credit', 'payment_method' => 'cash',
+            ]);
+        }
+        $today   = today()->toDateString();
+        $service = app(FinancialReportService::class);
+
+        $this->assertEquals(50_000, $service->getCredit($today, $today, null)['resellerDebt']);
+        $this->assertEquals(30_000, $service->getCredit($today, $today, $shopA->id)['resellerDebt'], 'Seulement la dette contractée dans la boutique A');
+    }
 }
