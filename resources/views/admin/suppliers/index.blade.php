@@ -24,8 +24,8 @@
     <div class="card-body">
         <form method="GET" class="row g-3">
             <div class="col-md-4">
-                <input type="text" name="search" class="form-control" 
-                       placeholder="Rechercher..." value="{{ request('search') }}">
+                <input type="text" name="search" class="form-control" aria-label="Rechercher un fournisseur"
+                       placeholder="Nom, contact, téléphone, e-mail ou ville" value="{{ request('search') }}">
             </div>
             <div class="col-md-3">
                 <select name="shop_id" class="form-select">
@@ -61,10 +61,12 @@
                 <thead class="bg-light">
                     <tr>
                         <th>Fournisseur</th>
+                        <th>Boutique</th>
                         <th>Contact</th>
                         <th>Téléphone</th>
                         <th>Email</th>
-                        <th class="text-center">Commandes</th>
+                        <th class="text-center">Factures</th>
+                        <th class="text-end">Total acheté</th>
                         <th class="text-center">Statut</th>
                         <th class="text-end">Actions</th>
                     </tr>
@@ -73,9 +75,16 @@
                     @forelse($suppliers as $supplier)
                         <tr>
                             <td>
-                                <strong>{{ $supplier->company_name }}</strong>
+                                <a href="{{ route('admin.suppliers.show', $supplier) }}" class="fw-bold text-decoration-none">{{ $supplier->company_name }}</a>
                                 @if($supplier->city)
                                     <br><small class="text-muted">{{ $supplier->city }}</small>
+                                @endif
+                            </td>
+                            <td>
+                                @if($supplier->shop)
+                                    {{ $supplier->shop->name }}
+                                @else
+                                    <span class="text-muted">Toutes boutiques</span>
                                 @endif
                             </td>
                             <td>{{ $supplier->contact_name ?? '-' }}</td>
@@ -99,6 +108,9 @@
                             <td class="text-center">
                                 <span class="badge bg-secondary">{{ $supplier->orders_count }}</span>
                             </td>
+                            <td class="text-end text-nowrap">
+                                {{ number_format((float) $supplier->received_total, 0, ',', ' ') }} F
+                            </td>
                             <td class="text-center">
                                 @if($supplier->is_active)
                                     <span class="badge bg-success">Actif</span>
@@ -115,22 +127,32 @@
                                    class="btn btn-sm btn-outline-secondary" title="Modifier">
                                     <i class="bi bi-pencil"></i>
                                 </a>
+                                {{-- Suppression possible seulement sans facture ni prix enregistré ; sinon on désactive --}}
+                                @if(!$supplier->orders_count && !$supplier->product_prices_count && !$supplier->price_history_count)
                                 <form action="{{ route('admin.suppliers.destroy', $supplier) }}" 
                                       method="POST" class="d-inline"
                                       data-confirm="Supprimer ce fournisseur ? Cette suppression est définitive." data-confirm-ok="Supprimer définitivement" data-confirm-cancel="Garder" data-confirm-danger>
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Supprimer" aria-label="Supprimer {{ $supplier->company_name }}">
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>
+                                @endif
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center py-5 text-muted">
+                            <td colspan="9" class="text-center py-5 text-muted">
                                 <i class="bi bi-truck fs-1 d-block mb-2"></i>
-                                Aucun fournisseur enregistré
+                                @if(request()->filled('search') || request()->filled('shop_id') || request()->filled('status'))
+                                    Aucun fournisseur ne correspond à ces filtres.
+                                    <div class="mt-2">
+                                        <a href="{{ route('admin.suppliers.index') }}" class="btn btn-sm btn-outline-secondary">Effacer les filtres</a>
+                                    </div>
+                                @else
+                                    Aucun fournisseur enregistré
+                                @endif
                             </td>
                         </tr>
                     @endforelse

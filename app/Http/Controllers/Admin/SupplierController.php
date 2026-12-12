@@ -50,11 +50,14 @@ class SupplierController extends Controller
                 $q->where('company_name', 'like', "%{$search}%")
                   ->orWhere('contact_name', 'like', "%{$search}%")
                   ->orWhere('phone', 'like', "%{$search}%")
-                  ->orWhere('email', 'like', "%{$search}%");
+                  ->orWhere('email', 'like', "%{$search}%")
+                  ->orWhere('city', 'like', "%{$search}%");
             });
         }
 
-        $suppliers = $query->withCount('orders')
+        $suppliers = $query->with('shop')
+            ->withCount(['orders', 'productPrices', 'priceHistory'])
+            ->withSum(['orders as received_total' => fn($q) => $q->where('status', 'received')], 'total_amount')
             ->orderBy('company_name')
             ->paginate(20)
             ->withQueryString();
@@ -186,8 +189,21 @@ class SupplierController extends Controller
      */
     public function destroy(Supplier $supplier)
     {
-        if ($supplier->orders()->exists()) {
-            return back()->with('error', 'Impossible de supprimer ce fournisseur car il a des commandes associées.');
+        // Un fournisseur qui a des factures ou des prix enregistrés n'est jamais supprimé :
+        // la suppression effacerait aussi ses prix et leur historique. On le désactive.
+        $invoices = $supplier->orders()->count();
+        $prices   = $supplier->productPrices()->count();
+        $history  = $supplier->priceHistory()->count();
+
+        if ($invoices || $prices || $history) {
+            $reasons = array_filter([
+                $invoices ? "{$invoices} facture(s)" : null,
+                $prices ? "{$prices} prix enregistré(s)" : null,
+                $history ? "{$history} entrée(s) d'historique de prix" : null,
+            ]);
+
+            return back()->with('error', 'Impossible de supprimer ce fournisseur : il a ' . implode(', ', $reasons)
+                . '. Désactivez-le plutôt (Modifier, puis décocher « Fournisseur actif ») : il ne sera plus proposé et rien ne sera perdu.');
         }
 
         $supplier->delete();
