@@ -85,6 +85,11 @@
                     <label for="qtyInput" class="mb-0 fw-semibold text-muted">Qté</label>
                     <input type="number" id="qtyInput" class="form-control form-control-lg text-center"
                            value="1" min="1" style="width:90px;">
+                    <span class="d-none align-items-center gap-2" id="priceGroup">
+                        <label for="priceInput" class="mb-0 fw-semibold text-muted text-nowrap">Prix unitaire</label>
+                        <input type="number" id="priceInput" class="form-control form-control-lg text-end"
+                               min="0" step="1" style="width:150px;">
+                    </span>
                     <button type="button" class="btn btn-primary btn-lg d-none" id="qtyAddBtn" title="Ajouter à la facture (Entrée)">
                         <i class="bi bi-plus-lg"></i> Ajouter
                     </button>
@@ -245,38 +250,70 @@ function showAlert(msg) {
 
     // Produit choisi dans la liste : le curseur passe à la quantité ; Entrée (ou « Ajouter »)
     // l'ajoute à la facture puis revient à la recherche. Échap annule.
-    const qtyEl  = document.getElementById('qtyInput');
-    const addBtn = document.getElementById('qtyAddBtn');
+    const qtyEl      = document.getElementById('qtyInput');
+    const priceEl    = document.getElementById('priceInput');
+    const priceGroup = document.getElementById('priceGroup');
+    const addBtn     = document.getElementById('qtyAddBtn');
     let pendingProduct = null;
+
+    function showPendingControls(show) {
+        addBtn.classList.toggle('d-none', !show);
+        priceGroup.classList.toggle('d-none', !show);
+        priceGroup.classList.toggle('d-flex', show);
+    }
 
     function choosePendingProduct(product) {
         pendingProduct = product;
         searchEl.value = product.name;
         dropdown.style.display = 'none';
-        addBtn.classList.remove('d-none');
+        // Prix proposé : celui déjà saisi sur la facture pour ce produit, sinon son prix d'achat
+        const rowPrice = document.querySelector(`#row-${product.id} .price-input`);
+        priceEl.value = rowPrice ? rowPrice.value : (product.purchase_price ?? 0);
+        showPendingControls(true);
         // mousedown : attendre la fin du clic pour que le curseur reste dans la quantité
         setTimeout(() => { qtyEl.focus(); qtyEl.select(); }, 0);
     }
 
     function resetPending() {
         pendingProduct = null;
-        addBtn.classList.add('d-none');
+        showPendingControls(false);
         qtyEl.value = 1;
+        priceEl.value = '';
         searchEl.value = '';
         searchEl.focus();
     }
 
+    function goToPrice() {
+        if (!pendingProduct) return;
+        priceEl.focus();
+        priceEl.select();
+    }
+
     function addPendingProduct() {
         if (!pendingProduct) return;
-        addProductRow(pendingProduct.id, Math.max(1, parseInt(qtyEl.value) || 1));
+        const qty   = Math.max(1, parseInt(qtyEl.value) || 1);
+        const price = Math.max(0, parseFloat(priceEl.value) || 0);
+        addProductRow(pendingProduct.id, qty, price);
         resetPending();
     }
 
     addBtn.addEventListener('click', addPendingProduct);
 
+    // Quantité : Entrée passe au prix unitaire. Prix : Entrée ajoute l'article. Échap annule.
+    // Entrée n'envoie jamais la facture.
     qtyEl.addEventListener('keydown', function(e) {
         if (e.key === 'Enter') {
-            e.preventDefault(); // Entrée ajoute l'article, jamais l'envoi de la facture
+            e.preventDefault();
+            goToPrice();
+        } else if (e.key === 'Escape' && pendingProduct) {
+            e.preventDefault();
+            resetPending();
+        }
+    });
+
+    priceEl.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
             addPendingProduct();
         } else if (e.key === 'Escape' && pendingProduct) {
             e.preventDefault();
@@ -286,7 +323,7 @@ function showAlert(msg) {
 
     // Changement de boutique : le produit choisi n'est peut-être plus valable
     document.getElementById('shopSelect').addEventListener('change', () => {
-        if (pendingProduct) { pendingProduct = null; addBtn.classList.add('d-none'); qtyEl.value = 1; searchEl.value = ''; }
+        if (pendingProduct) { pendingProduct = null; showPendingControls(false); qtyEl.value = 1; priceEl.value = ''; searchEl.value = ''; }
     });
 
     function filterProducts(q) {
@@ -298,7 +335,7 @@ function showAlert(msg) {
     }
 
     searchEl.addEventListener('input', function() {
-        if (pendingProduct) { pendingProduct = null; addBtn.classList.add('d-none'); } // il retape : nouveau choix
+        if (pendingProduct) { pendingProduct = null; showPendingControls(false); } // il retape : nouveau choix
         const q = this.value.toLowerCase().trim();
         if (!q) { dropdown.style.display = 'none'; return; }
         renderDropdown(filterProducts(q));
@@ -318,9 +355,10 @@ function showAlert(msg) {
 })();
 
 /* ── Ajouter / supprimer une ligne ───────────────────────── */
-function addProductRow(productId, qty = 1) {
+function addProductRow(productId, qty = 1, price = null) {
     const product = products.find(p => p.id === productId);
     if (!product) return;
+    const unitPrice = price ?? product.purchase_price;
 
     const shopId = parseInt(document.getElementById('shopSelect').value);
     if (shopId && parseInt(product.shop_id) !== shopId) {
@@ -330,11 +368,11 @@ function addProductRow(productId, qty = 1) {
 
     if (document.getElementById(`row-${productId}`)) {
         // Incrémenter la quantité si déjà présent
-        const qtyInput = document.querySelector(`#row-${productId} .quantity-input`);
-        if (qtyInput) {
-            qtyInput.value = parseInt(qtyInput.value) + qty;
-            qtyInput.dispatchEvent(new Event('change'));
-        }
+        const qtyInput   = document.querySelector(`#row-${productId} .quantity-input`);
+        const priceInput = document.querySelector(`#row-${productId} .price-input`);
+        if (qtyInput) qtyInput.value = parseInt(qtyInput.value) + qty;
+        if (priceInput && price !== null) priceInput.value = price;
+        updateLineTotal(productId);
         return;
     }
 
@@ -362,11 +400,11 @@ function addProductRow(productId, qty = 1) {
         <td class="text-end" style="padding:.75rem 1rem;">
             <input type="number" name="items[${productId}][unit_price]"
                    class="form-control form-control-lg text-end price-input"
-                   value="${product.purchase_price}" min="0" step="1" required onchange="updateTotals()"
+                   value="${unitPrice}" min="0" step="1" required onchange="updateTotals()"
                    style="min-width:140px;">
         </td>
         <td class="text-end fw-bold text-nowrap" id="line-total-${productId}" style="padding:.75rem 1rem;">
-            ${fmt(qty * product.purchase_price)} FCFA
+            ${fmt(qty * unitPrice)} FCFA
         </td>
         <td class="text-center" style="padding:.75rem 1rem;">
             <button type="button" class="btn btn-sm btn-outline-danger" onclick="removeRow(${productId})" title="Retirer de la commande" aria-label="Retirer de la commande">

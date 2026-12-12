@@ -292,4 +292,19 @@ final class SupplierOrdersListTest extends TestCase
         $this->assertStringContainsString("e.key === 'Escape'", $html, 'Échap annule le choix');
         $this->assertStringNotContainsString('addProductRow(pid, qty)', $html, 'Plus d\'ajout direct au clic dans la liste');
     }
+
+    public function test_new_invoice_page_asks_unit_price_right_after_the_quantity(): void
+    {
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create(['is_active' => true]);
+        $admin->assignRole('admin');
+        Shop::create(['name' => 'Boutique', 'code' => 'B1', 'is_active' => true]);
+        Supplier::create(['company_name' => 'ACME Pièces', 'phone' => '0700000001', 'is_active' => true]);
+
+        $html = $this->actingAs($admin)->get(route('admin.suppliers.orders.create'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('id="priceInput"', $html, 'Champ « Prix unitaire » à côté de la quantité');
+        $this->assertStringContainsString('function goToPrice(', $html, 'Entrée sur la quantité passe au prix');
+        $this->assertStringContainsString('addProductRow(pendingProduct.id, qty, price)', $html, 'Le prix saisi est celui de la ligne ajoutée');
+    }
 }
