@@ -568,6 +568,8 @@
                         <thead>
                             <tr>
                                 <th>N° Réparation</th>
+                                <th>Date</th>
+                                @unless($selectedShopId)<th>Boutique</th>@endunless
                                 <th>Client</th>
                                 <th>Technicien</th>
                                 <th>Main d'œuvre</th>
@@ -579,6 +581,18 @@
                             @forelse($deliveredRepairs as $repair)
                             <tr>
                                 <td><code>{{ $repair->repair_number }}</code></td>
+                                <td class="text-nowrap small">
+                                    @if($repair->delivered_at)
+                                        Livrée {{ $repair->delivered_at->format('d/m H:i') }}
+                                    @elseif($repair->repaired_at)
+                                        Réparée {{ $repair->repaired_at->format('d/m H:i') }}
+                                    @else
+                                        -
+                                    @endif
+                                </td>
+                                @unless($selectedShopId)
+                                <td><span class="badge bg-dark">{{ $repair->shop->code ?? '-' }}</span></td>
+                                @endunless
                                 <td>{{ $repair->customer->full_name ?? '-' }}</td>
                                 <td>{{ $repair->technician->name ?? '-' }}</td>
                                 <td>{{ number_format($repair->labor_cost, 0, ',', ' ') }} F</td>
@@ -591,7 +605,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="6"><x-empty-state compact title="Aucune réparation terminée" /></td>
+                                <td colspan="{{ $selectedShopId ? 7 : 8 }}"><x-empty-state compact title="Aucune réparation terminée" /></td>
                             </tr>
                             @endforelse
                         </tbody>

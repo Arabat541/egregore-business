@@ -324,8 +324,11 @@ final class DashboardService
                 Repair::STATUS_READY_FOR_PICKUP,
             ])
             ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
-            ->with(['customer', 'technician'])
-            ->latest('repaired_at')->take(10)->get();
+            ->with(['customer', 'technician', 'shop'])
+            // Dernier événement : la livraison si elle a eu lieu, sinon la fin de réparation
+            // (une réparation terminée il y a 10 jours et livrée ce matin doit remonter).
+            ->orderByRaw('COALESCE(delivered_at, repaired_at) DESC')
+            ->take(10)->get();
 
         return [
             $recentSales, $recentRepairs, $lowStockProducts, $urgentSavTickets,

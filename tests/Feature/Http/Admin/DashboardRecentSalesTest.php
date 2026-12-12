@@ -110,4 +110,45 @@ final class DashboardRecentSalesTest extends TestCase
 
         $this->assertStringContainsString($repair->repair_number, $this->recentRepairsBlock());
     }
+
+    private function doneRepairsBlock(array $query = []): string
+    {
+        $html = $this->actingAs($this->admin)->get(route('admin.dashboard', $query))->assertOk()->getContent();
+        $start = strpos($html, 'Réparations terminées');
+        $end = strpos($html, '</table>', $start);
+
+        return substr($html, $start, $end - $start);
+    }
+
+    public function test_done_repairs_are_ordered_by_last_event_delivery_included(): void
+    {
+        $oldButJustDelivered = $this->repair();
+        $oldButJustDelivered->forceFill([
+            'status' => \App\Models\Repair::STATUS_DELIVERED,
+            'repaired_at' => now()->subDays(9), 'delivered_at' => now()->subHour(),
+        ])->save();
+        $repairedYesterday = $this->repair();
+        $repairedYesterday->forceFill([
+            'status' => \App\Models\Repair::STATUS_REPAIRED, 'repaired_at' => now()->subDay(),
+        ])->save();
+
+        $block = $this->doneRepairsBlock();
+
+        $this->assertLessThan(
+            strpos($block, $repairedYesterday->repair_number),
+            strpos($block, $oldButJustDelivered->repair_number),
+            'Une réparation livrée il y a une heure passe avant une réparation terminée hier.'
+        );
+        $this->assertStringContainsString('Livrée ' . now()->subHour()->format('d/m H:i'), $block);
+        $this->assertStringContainsString('Réparée ' . now()->subDay()->format('d/m H:i'), $block);
+    }
+
+    public function test_done_repairs_show_shop_when_all_shops_are_listed(): void
+    {
+        $repair = $this->repair();
+        $repair->forceFill(['status' => \App\Models\Repair::STATUS_REPAIRED, 'repaired_at' => now()])->save();
+
+        $this->assertStringContainsString('>BA</span>', $this->doneRepairsBlock());
+        $this->assertStringNotContainsString('>BA</span>', $this->doneRepairsBlock(['shop_id' => $this->shop->id]));
+    }
 }
