@@ -238,4 +238,23 @@ final class SupplierOrdersListTest extends TestCase
         $this->actingAs($admin)->get(route('admin.suppliers.orders.show', $order))->assertOk()
             ->assertSee("location.hash === '#receive'", false);
     }
+
+    public function test_summary_cards_query_does_not_mix_the_per_invoice_item_count(): void
+    {
+        // MySQL refuse une requête d'agrégats (SUM) qui contient aussi le sous-comptage des articles
+        // par facture : la liste plantait en production (erreur 1140) alors que SQLite l'accepte.
+        [$admin, $shopA, , $mk] = $this->ordersSetup();
+        $mk($shopA, 'FF-1', 'received', 1_000, '2026-12-01');
+
+        $statsSql = [];
+        \Illuminate\Support\Facades\DB::listen(function ($q) use (&$statsSql) {
+            if (str_contains($q->sql, 'draft_count')) {
+                $statsSql[] = $q->sql;
+            }
+        });
+        $this->actingAs($admin)->get(route('admin.suppliers.orders'))->assertOk();
+
+        $this->assertCount(1, $statsSql);
+        $this->assertStringNotContainsString('items_count', $statsSql[0]);
+    }
 }

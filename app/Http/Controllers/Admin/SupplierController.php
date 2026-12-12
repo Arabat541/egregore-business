@@ -326,8 +326,7 @@ class SupplierController extends Controller
     public function orders(Request $request)
     {
         $query = SupplierOrder::withoutGlobalScope('shop')
-            ->with(['supplier', 'user', 'shop'])
-            ->withCount('items');
+            ->with(['supplier', 'user', 'shop']);
 
         if ($request->filled('shop_id')) {
             $query->where('shop_id', $request->shop_id);
@@ -349,7 +348,8 @@ class SupplierController extends Controller
             SUM(CASE WHEN status = 'received' THEN total_amount ELSE 0 END) AS received_total
         ")->first();
 
-        $orders    = $query->latest('order_date')->latest('id')->paginate(20)->withQueryString();
+        // withCount après les cartes : MySQL refuse le sous-comptage mêlé aux SUM (erreur 1140).
+        $orders    = $query->withCount('items')->latest('order_date')->latest('id')->paginate(20)->withQueryString();
         $suppliers = Supplier::orderBy('company_name')->get();
         $shops     = Shop::orderBy('name')->get();
 
