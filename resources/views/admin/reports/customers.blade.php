@@ -88,6 +88,7 @@
         </div>
     </div>
 
+    @if(($customerType ?? null) !== 'reseller')
     <!-- KPIs Clients Particuliers -->
     <div class="row g-4 mb-4">
         <div class="col-12">
@@ -321,6 +322,9 @@
         </div>
     </div>
 
+    @endif
+
+    @if(($customerType ?? null) !== 'customer')
     <!-- Section Revendeurs -->
     <hr class="my-5">
 
@@ -484,13 +488,14 @@
                                 <strong>{{ number_format($totalResellerDebt, 0, ',', ' ') }} FCFA</strong> de créances.
                             </p>
                         </div>
-                        <a href="{{ route('cashier.reseller-payments.index') }}" class="btn btn-danger">
-                            <i class="bi bi-cash me-2"></i>Gérer les paiements
+                        <a href="{{ route('admin.resellers.index', ['status' => 'with_debt']) }}" class="btn btn-danger">
+                            <i class="bi bi-people me-2"></i>Voir les revendeurs avec dette
                         </a>
                     </div>
                 </div>
             </div>
         </div>
+    @endif
     @endif
 </div>
 
@@ -500,6 +505,8 @@
 document.addEventListener('DOMContentLoaded', function() {
     const acquisitionData = @json($customersByDay);
 
+    // Le graphique est absent quand le filtre n'affiche que les revendeurs
+    if (!document.getElementById('acquisitionChart')) return;
     new Chart(document.getElementById('acquisitionChart'), {
         type: 'bar',
         data: {

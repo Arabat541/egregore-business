@@ -355,45 +355,38 @@ class ReportController extends Controller
         $customerType = $request->get('customer_type');
         $shops        = Shop::active()->orderBy('name')->get();
 
+        // Ventes comptées : celles de la période (et de la boutique), sans les annulées.
+        $periodSales = $this->customerReportSales($startDate, $endDate, $shopId);
+
         $customerQuery = Customer::withoutGlobalScope('shop');
         if ($shopId) $customerQuery->where('shop_id', $shopId);
 
         $totalCustomers  = (clone $customerQuery)->count();
         $newCustomers    = (clone $customerQuery)->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])->count();
-        $activeCustomers = (clone $customerQuery)->whereHas('sales', function ($q) use ($startDate, $endDate, $shopId) {
-            $q->withoutGlobalScope('shop')->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59']);
-            if ($shopId) $q->where('shop_id', $shopId);
-        })->count();
+        $activeCustomers = (clone $customerQuery)->whereHas('sales', $periodSales)->count();
 
         $topCustomersByRevenue = Customer::withoutGlobalScope('shop')
             ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
-            ->withSum(['sales' => function ($q) use ($startDate, $endDate, $shopId) {
-                $q->withoutGlobalScope('shop')->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59']);
-                if ($shopId) $q->where('shop_id', $shopId);
-            }], 'total_amount')
-            ->withCount(['sales' => function ($q) use ($startDate, $endDate, $shopId) {
-                $q->withoutGlobalScope('shop')->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59']);
-                if ($shopId) $q->where('shop_id', $shopId);
-            }])
+            ->whereHas('sales', $periodSales)
+            ->withSum(['sales' => $periodSales], 'total_amount')
+            ->withCount(['sales' => $periodSales])
             ->orderByDesc('sales_sum_total_amount')
             ->limit(20)->get();
 
         $loyalCustomers = Customer::withoutGlobalScope('shop')
             ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
-            ->withCount(['sales' => function ($q) use ($startDate, $endDate, $shopId) {
-                $q->withoutGlobalScope('shop')->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59']);
-                if ($shopId) $q->where('shop_id', $shopId);
-            }])
-            ->having('sales_count', '>=', 3)
+            ->whereHas('sales', $periodSales, '>=', 3)
+            ->withCount(['sales' => $periodSales])
             ->orderByDesc('sales_count')->get();
 
+        $periodRepairs = function ($q) use ($startDate, $endDate, $shopId) {
+            $q->withoutGlobalScope('shop')->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59']);
+            if ($shopId) $q->where('shop_id', $shopId);
+        };
         $customersWithRepairs = Customer::withoutGlobalScope('shop')
             ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
-            ->withCount(['repairs' => function ($q) use ($startDate, $endDate, $shopId) {
-                $q->withoutGlobalScope('shop')->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59']);
-                if ($shopId) $q->where('shop_id', $shopId);
-            }])
-            ->having('repairs_count', '>', 0)
+            ->whereHas('repairs', $periodRepairs)
+            ->withCount(['repairs' => $periodRepairs])
             ->orderByDesc('repairs_count')->limit(20)->get();
 
         $customersByDay = Customer::withoutGlobalScope('shop')
@@ -407,20 +400,13 @@ class ReportController extends Controller
             $resellerQuery->whereHas('sales', fn($q) => $q->withoutGlobalScope('shop')->where('shop_id', $shopId));
         }
 
-        $totalResellers    = (clone $resellerQuery)->count();
-        $resellersWithDebt = (clone $resellerQuery)->where('current_debt', '>', 0)->count();
-        $totalResellerDebt = (clone $resellerQuery)->sum('current_debt');
+        $totalResellers = (clone $resellerQuery)->count();
+        ['count' => $resellersWithDebt, 'total' => $totalResellerDebt] = $this->resellerDebtInShop($shopId);
 
         $topResellers = Reseller::query()
-            ->when($shopId, fn($q) => $q->whereHas('sales', fn($sq) => $sq->withoutGlobalScope('shop')->where('shop_id', $shopId)))
-            ->withSum(['sales' => function ($q) use ($startDate, $endDate, $shopId) {
-                $q->withoutGlobalScope('shop')->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59']);
-                if ($shopId) $q->where('shop_id', $shopId);
-            }], 'total_amount')
-            ->withCount(['sales' => function ($q) use ($startDate, $endDate, $shopId) {
-                $q->withoutGlobalScope('shop')->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59']);
-                if ($shopId) $q->where('shop_id', $shopId);
-            }])
+            ->whereHas('sales', $periodSales)
+            ->withSum(['sales' => $periodSales], 'total_amount')
+            ->withCount(['sales' => $periodSales])
             ->orderByDesc('sales_sum_total_amount')->limit(10)->get();
 
         return view('admin.reports.customers', compact(
@@ -593,6 +579,37 @@ class ReportController extends Controller
         return $pdf->download('rapport_financier_' . $startDate . '_' . $endDate . '.pdf');
     }
 
+    /** Filtre des ventes du rapport clients : période, boutique, sans les ventes annulées. */
+    private function customerReportSales(string $startDate, string $endDate, ?int $shopId): \Closure
+    {
+        return function ($q) use ($startDate, $endDate, $shopId) {
+            $q->withoutGlobalScope('shop')
+              ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
+              ->where('payment_status', '!=', 'cancelled');
+            if ($shopId) $q->where('shop_id', $shopId);
+        };
+    }
+
+    /**
+     * Dette revendeurs en cours dans une boutique : reste dû des ventes à crédit.
+     * (current_debt couvre toutes les boutiques et ne convient pas au rapport d'une boutique.)
+     *
+     * @return array{count:int,total:float}
+     */
+    private function resellerDebtInShop(?int $shopId): array
+    {
+        $row = Sale::withoutGlobalScope('shop')
+            ->whereNotNull('reseller_id')
+            ->where('payment_status', 'credit')
+            ->where('amount_due', '>', 0)
+            ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
+            ->toBase()
+            ->selectRaw('COUNT(DISTINCT reseller_id) AS n, COALESCE(SUM(amount_due), 0) AS total')
+            ->first();
+
+        return ['count' => (int) $row->n, 'total' => (float) $row->total];
+    }
+
     public function customersPdf(Request $request)
     {
         $startDate    = $request->get('start_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
@@ -601,33 +618,24 @@ class ReportController extends Controller
         $customerType = $request->get('customer_type');
         $shop         = $shopId ? Shop::find($shopId) : null;
 
+        $periodSales = $this->customerReportSales($startDate, $endDate, $shopId);
+
         $topCustomersByRevenue = Customer::withoutGlobalScope('shop')
             ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
-            ->withSum(['sales' => fn($q) =>
-                $q->withoutGlobalScope('shop')->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
-                  ->when($shopId, fn($r) => $r->where('shop_id', $shopId))
-            ], 'total_amount')
-            ->withCount(['sales' => fn($q) =>
-                $q->withoutGlobalScope('shop')->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
-                  ->when($shopId, fn($r) => $r->where('shop_id', $shopId))
-            ])
+            ->whereHas('sales', $periodSales)
+            ->withSum(['sales' => $periodSales], 'total_amount')
+            ->withCount(['sales' => $periodSales])
             ->orderByDesc('sales_sum_total_amount')->limit(20)->get();
 
         $topResellers = Reseller::query()
-            ->when($shopId, fn($q) => $q->whereHas('sales', fn($sq) => $sq->withoutGlobalScope('shop')->where('shop_id', $shopId)))
-            ->withSum(['sales' => fn($q) =>
-                $q->withoutGlobalScope('shop')->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
-                  ->when($shopId, fn($r) => $r->where('shop_id', $shopId))
-            ], 'total_amount')
-            ->withCount(['sales' => fn($q) =>
-                $q->withoutGlobalScope('shop')->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
-                  ->when($shopId, fn($r) => $r->where('shop_id', $shopId))
-            ])
+            ->whereHas('sales', $periodSales)
+            ->withSum(['sales' => $periodSales], 'total_amount')
+            ->withCount(['sales' => $periodSales])
             ->orderByDesc('sales_sum_total_amount')->limit(10)->get();
 
         $totalCustomers    = Customer::withoutGlobalScope('shop')->when($shopId, fn($q) => $q->where('shop_id', $shopId))->count();
         $totalResellers    = Reseller::when($shopId, fn($q) => $q->whereHas('sales', fn($sq) => $sq->withoutGlobalScope('shop')->where('shop_id', $shopId)))->count();
-        $totalResellerDebt = Reseller::when($shopId, fn($q) => $q->whereHas('sales', fn($sq) => $sq->withoutGlobalScope('shop')->where('shop_id', $shopId)))->sum('current_debt');
+        $totalResellerDebt = $this->resellerDebtInShop($shopId)['total'];
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.reports.customers-pdf', compact(
             'startDate', 'endDate', 'shop', 'customerType',
