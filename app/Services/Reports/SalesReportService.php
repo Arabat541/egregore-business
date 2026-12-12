@@ -44,6 +44,15 @@ final class SalesReportService
         return $q;
     }
 
+    /**
+     * Les pièces des réparations ne sont rattachées ni à un revendeur, ni à une catégorie,
+     * ni à un produit : on ne les ajoute que quand aucun de ces filtres n'est actif.
+     */
+    private function includesRepairParts(?int $customerId, ?int $categoryId, ?int $productId, ?int $resellerId): bool
+    {
+        return !$customerId && !$categoryId && !$productId && !$resellerId;
+    }
+
     // ──────────────────────────────────────────────────────────────
     //  KPIs
     // ──────────────────────────────────────────────────────────────
@@ -63,23 +72,30 @@ final class SalesReportService
         $salesOnlyRevenue = (float) (clone $q)->sum('total_amount');
         $totalPaid        = (clone $q)->sum('amount_paid');
 
+        $withParts = $this->includesRepairParts($customerId, $categoryId, $productId, $resellerId);
+
         // Ajouter les pièces réparations au CA (workflow caissier)
-        $repairParts = Repair::withoutGlobalScope('shop')
-            ->whereBetween('created_at', [$start, $end . ' 23:59:59'])
-            ->where('status', '!=', Repair::STATUS_CANCELLED)
-            ->when($shopId, fn($r) => $r->where('shop_id', $shopId))
-            ->sum('parts_cost');
-        $totalRevenue = $salesOnlyRevenue + (float) $repairParts;
+        $repairParts  = $withParts ? $this->repairPartsRevenue($start, $end, $shopId) : 0.0;
+        $totalRevenue = $salesOnlyRevenue + $repairParts;
 
         // Encaissé réel sur les pièces : amount_paid des ventes is_repair_parts
         // (soldées à la livraison), pas le parts_cost théorique.
-        $partsSalesPaid = (float) Sale::withoutGlobalScope('shop')
+        $partsSalesPaid = $withParts ? (float) Sale::withoutGlobalScope('shop')
             ->where('payment_status', '!=', 'cancelled')
             ->where('is_repair_parts', true)
             ->whereBetween('created_at', [$start, $end . ' 23:59:59'])
             ->when($shopId, fn($sq) => $sq->where('shop_id', $shopId))
-            ->sum('amount_paid');
+            ->sum('amount_paid') : 0.0;
         $totalPaid = (float) $totalPaid + $partsSalesPaid;
+
+        // Créances en cours (toutes dates) : ce qui reste dû sur les ventes à crédit,
+        // dans la boutique choisie et pour le client choisi.
+        $totalCredit = (float) Sale::withoutGlobalScope('shop')
+            ->where('payment_status', 'credit')
+            ->when($shopId, fn($sq) => $sq->where('shop_id', $shopId))
+            ->when($customerId, fn($sq) => $sq->where('customer_id', $customerId))
+            ->when($resellerId, fn($sq) => $sq->where('reseller_id', $resellerId))
+            ->sum('amount_due');
 
         $globalDiscount = (float) (clone $q)->sum('discount_amount');
         $itemDiscount   = (float) SaleItem::whereIn('sale_id', (clone $q)->select('id'))->sum('discount');
@@ -89,7 +105,7 @@ final class SalesReportService
             'totalRevenue'     => $totalRevenue,
             'salesOnlyRevenue' => $salesOnlyRevenue,
             'totalPaid'        => $totalPaid,
-            'totalCredit'      => (float) \App\Models\Reseller::when($shopId, fn($r) => $r->whereHas('sales', fn($sq) => $sq->withoutGlobalScope('shop')->where('shop_id', $shopId)))->sum('current_debt'),
+            'totalCredit'      => $totalCredit,
             'totalDiscount'    => $globalDiscount + $itemDiscount,
         ];
     }
@@ -118,6 +134,10 @@ final class SalesReportService
             ->groupBy('date')
             ->orderBy('date')
             ->get();
+
+        if (!$this->includesRepairParts($customerId, $categoryId, $productId, $resellerId)) {
+            return $salesByDay;
+        }
 
         // Ajouter pièces réparation (par jour)
         $repairPartsBase = Repair::withoutGlobalScope('shop')
@@ -163,6 +183,10 @@ final class SalesReportService
             ->groupBy('payment_method')
             ->get();
 
+        if (!$this->includesRepairParts($customerId, $categoryId, $productId, $resellerId)) {
+            return $byPayment;
+        }
+
         // Ajouter pièces réparation aux modes de paiement
         $repairsBase = Repair::withoutGlobalScope('shop')
             ->whereBetween('created_at', [$start, $end . ' 23:59:59'])
@@ -203,6 +227,10 @@ final class SalesReportService
             ->groupBy('client_type')
             ->get();
 
+        if (!$this->includesRepairParts($customerId, $categoryId, $productId, $resellerId)) {
+            return $byType;
+        }
+
         // Les pièces réparation appartiennent toujours au type 'customer'
         $repairsBase = Repair::withoutGlobalScope('shop')
             ->whereBetween('created_at', [$start, $end . ' 23:59:59'])
@@ -224,18 +252,25 @@ final class SalesReportService
         return $byType;
     }
 
-    public function getByUser(string $start, string $end, ?int $shopId): Collection
-    {
-        $q = Sale::withoutGlobalScope('shop')
-            ->where('payment_status', '!=', 'cancelled')
-            ->where('is_repair_parts', false)
-            ->whereBetween('created_at', [$start, $end . ' 23:59:59']);
-        if ($shopId) $q->where('shop_id', $shopId);
+    public function getByUser(
+        string $start,
+        string $end,
+        ?int $shopId,
+        ?int $customerId = null,
+        ?int $categoryId = null,
+        ?int $productId  = null,
+        ?int $resellerId = null,
+    ): Collection {
+        $q = $this->baseQuery($start, $end, $shopId, $customerId, $categoryId, $productId, $resellerId);
 
         $byUser = $q->with('user')
             ->select('user_id', DB::raw('COUNT(*) as count'), DB::raw('SUM(total_amount) as total'))
             ->groupBy('user_id')
             ->get();
+
+        if (!$this->includesRepairParts($customerId, $categoryId, $productId, $resellerId)) {
+            return $byUser;
+        }
 
         // Ajouter pièces réparation par créateur
         $repairsBase = Repair::withoutGlobalScope('shop')
@@ -297,13 +332,17 @@ final class SalesReportService
             ->get();
     }
 
-    public function getTopCustomers(string $start, string $end, ?int $shopId, int $limit = 10): Collection
-    {
-        $q = Sale::withoutGlobalScope('shop')
-            ->where('payment_status', '!=', 'cancelled')
-            ->where('is_repair_parts', false)
-            ->whereBetween('created_at', [$start, $end . ' 23:59:59']);
-        if ($shopId) $q->where('shop_id', $shopId);
+    public function getTopCustomers(
+        string $start,
+        string $end,
+        ?int $shopId,
+        int $limit = 10,
+        ?int $customerId = null,
+        ?int $categoryId = null,
+        ?int $productId  = null,
+        ?int $resellerId = null,
+    ): Collection {
+        $q = $this->baseQuery($start, $end, $shopId, $customerId, $categoryId, $productId, $resellerId);
 
         return $q->whereNotNull('customer_id')
             ->with(['customer' => fn($cq) => $cq->withoutGlobalScope('shop')])
@@ -314,13 +353,17 @@ final class SalesReportService
             ->get();
     }
 
-    public function getTopResellers(string $start, string $end, ?int $shopId, int $limit = 10): Collection
-    {
-        $q = Sale::withoutGlobalScope('shop')
-            ->where('payment_status', '!=', 'cancelled')
-            ->where('is_repair_parts', false)
-            ->whereBetween('created_at', [$start, $end . ' 23:59:59']);
-        if ($shopId) $q->where('shop_id', $shopId);
+    public function getTopResellers(
+        string $start,
+        string $end,
+        ?int $shopId,
+        int $limit = 10,
+        ?int $customerId = null,
+        ?int $categoryId = null,
+        ?int $productId  = null,
+        ?int $resellerId = null,
+    ): Collection {
+        $q = $this->baseQuery($start, $end, $shopId, $customerId, $categoryId, $productId, $resellerId);
 
         return $q->whereNotNull('reseller_id')
             ->with('reseller')
@@ -336,21 +379,26 @@ final class SalesReportService
     // ──────────────────────────────────────────────────────────────
 
     /** @return array{previousRevenue:float,previousSales:int,revenueGrowth:float} */
-    public function getPreviousPeriod(string $start, string $end, ?int $shopId, float $totalRevenue): array
-    {
+    public function getPreviousPeriod(
+        string $start,
+        string $end,
+        ?int $shopId,
+        float $totalRevenue,
+        ?int $customerId = null,
+        ?int $categoryId = null,
+        ?int $productId  = null,
+        ?int $resellerId = null,
+    ): array {
         $daysDiff      = Carbon::parse($start)->diffInDays(Carbon::parse($end)) + 1;
         $previousStart = Carbon::parse($start)->subDays($daysDiff)->format('Y-m-d');
         $previousEnd   = Carbon::parse($start)->subDay()->format('Y-m-d');
 
-        // Même périmètre que totalRevenue : ventes hors pièces + parts_cost
-        $q = Sale::withoutGlobalScope('shop')
-            ->where('payment_status', '!=', 'cancelled')
-            ->where('is_repair_parts', false)
-            ->whereBetween('created_at', [$previousStart, $previousEnd . ' 23:59:59']);
-        if ($shopId) $q->where('shop_id', $shopId);
+        // Même périmètre que totalRevenue : mêmes filtres, pièces seulement sans filtre
+        $q = $this->baseQuery($previousStart, $previousEnd, $shopId, $customerId, $categoryId, $productId, $resellerId);
 
         $previousRevenue = (float) (clone $q)->sum('total_amount')
-            + $this->repairPartsRevenue($previousStart, $previousEnd, $shopId);
+            + ($this->includesRepairParts($customerId, $categoryId, $productId, $resellerId)
+                ? $this->repairPartsRevenue($previousStart, $previousEnd, $shopId) : 0.0);
         $previousSales   = (clone $q)->count();
         $revenueGrowth   = $previousRevenue > 0
             ? round((($totalRevenue - $previousRevenue) / $previousRevenue) * 100, 1)
@@ -360,20 +408,25 @@ final class SalesReportService
     }
 
     /** @return array{n1Revenue:float,n1Sales:int,n1Growth:float|null} */
-    public function getN1(string $start, string $end, ?int $shopId, float $totalRevenue): array
-    {
+    public function getN1(
+        string $start,
+        string $end,
+        ?int $shopId,
+        float $totalRevenue,
+        ?int $customerId = null,
+        ?int $categoryId = null,
+        ?int $productId  = null,
+        ?int $resellerId = null,
+    ): array {
         $n1Start = Carbon::parse($start)->subYear()->format('Y-m-d');
         $n1End   = Carbon::parse($end)->subYear()->format('Y-m-d');
 
-        // Même périmètre que totalRevenue : ventes hors pièces + parts_cost
-        $q = Sale::withoutGlobalScope('shop')
-            ->where('payment_status', '!=', 'cancelled')
-            ->where('is_repair_parts', false)
-            ->whereBetween('created_at', [$n1Start, $n1End . ' 23:59:59']);
-        if ($shopId) $q->where('shop_id', $shopId);
+        // Même périmètre que totalRevenue : mêmes filtres, pièces seulement sans filtre
+        $q = $this->baseQuery($n1Start, $n1End, $shopId, $customerId, $categoryId, $productId, $resellerId);
 
         $n1Revenue = (float) (clone $q)->sum('total_amount')
-            + $this->repairPartsRevenue($n1Start, $n1End, $shopId);
+            + ($this->includesRepairParts($customerId, $categoryId, $productId, $resellerId)
+                ? $this->repairPartsRevenue($n1Start, $n1End, $shopId) : 0.0);
         $n1Sales   = (clone $q)->count();
         $n1Growth  = $n1Revenue > 0
             ? round((($totalRevenue - $n1Revenue) / $n1Revenue) * 100, 1)

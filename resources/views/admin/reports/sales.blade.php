@@ -26,7 +26,7 @@
                class="btn btn-outline-success">
                 <i class="bi bi-download me-2"></i>Exporter CSV
             </a>
-            <a href="{{ route('admin.reports.sales.products-pdf', ['start_date' => $startDate, 'end_date' => $endDate, 'shop_id' => $shopId, 'customer_id' => $customerId, 'category_id' => $categoryId, 'product_id' => $productId]) }}"
+            <a href="{{ route('admin.reports.sales.products-pdf', ['start_date' => $startDate, 'end_date' => $endDate, 'shop_id' => $shopId, 'client_filter' => $clientFilter, 'category_id' => $categoryId, 'product_id' => $productId]) }}"
                class="btn btn-outline-danger" target="_blank">
                 <i class="bi bi-file-earmark-pdf me-2"></i>PDF produits
             </a>

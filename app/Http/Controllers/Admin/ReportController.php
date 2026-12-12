@@ -96,22 +96,22 @@ class ReportController extends Controller
         $salesByDay        = $this->salesService->getByDay($startDate, $endDate, $shopId, $customerId, $categoryId, $productId, $resellerId);
         $salesByClientType = $this->salesService->getByClientType($startDate, $endDate, $shopId, $customerId, $categoryId, $productId, $resellerId);
         $salesByPayment    = $this->salesService->getByPayment($startDate, $endDate, $shopId, $customerId, $categoryId, $productId, $resellerId);
-        $salesByUser       = $this->salesService->getByUser($startDate, $endDate, $shopId);
+        $salesByUser       = $this->salesService->getByUser($startDate, $endDate, $shopId, $customerId, $categoryId, $productId, $resellerId);
         $topProducts       = $this->salesService->getTopProducts($startDate, $endDate, $shopId, $customerId, $categoryId, $productId, 10, $resellerId);
-        $topCustomers      = $this->salesService->getTopCustomers($startDate, $endDate, $shopId);
-        $topResellers      = $this->salesService->getTopResellers($startDate, $endDate, $shopId);
+        $topCustomers      = $this->salesService->getTopCustomers($startDate, $endDate, $shopId, 10, $customerId, $categoryId, $productId, $resellerId);
+        $topResellers      = $this->salesService->getTopResellers($startDate, $endDate, $shopId, 10, $customerId, $categoryId, $productId, $resellerId);
 
         [
             'previousRevenue' => $previousRevenue,
             'previousSales'   => $previousSales,
             'revenueGrowth'   => $revenueGrowth,
-        ] = $this->salesService->getPreviousPeriod($startDate, $endDate, $shopId, $totalRevenue);
+        ] = $this->salesService->getPreviousPeriod($startDate, $endDate, $shopId, $totalRevenue, $customerId, $categoryId, $productId, $resellerId);
 
         [
             'n1Revenue' => $n1Revenue,
             'n1Sales'   => $n1Sales,
             'n1Growth'  => $n1Growth,
-        ] = $this->salesService->getN1($startDate, $endDate, $shopId, $totalRevenue);
+        ] = $this->salesService->getN1($startDate, $endDate, $shopId, $totalRevenue, $customerId, $categoryId, $productId, $resellerId);
 
         return view('admin.reports.sales', compact(
             'startDate', 'endDate', 'shops', 'shopId',
@@ -657,10 +657,15 @@ class ReportController extends Controller
         $startDate  = $request->get('start_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
         $endDate    = $request->get('end_date', Carbon::now()->format('Y-m-d'));
         $shopId     = $request->get('shop_id') ? (int) $request->get('shop_id') : null;
-        $customerId = $request->get('customer_id') ? (int) $request->get('customer_id') : null;
         $categoryId = $request->get('category_id') ? (int) $request->get('category_id') : null;
         $productId  = $request->get('product_id') ? (int) $request->get('product_id') : null;
         $shop       = $shopId ? Shop::find($shopId) : null;
+
+        // Même filtre client que l'écran : "c_{id}" = particulier, "r_{id}" = revendeur
+        $clientFilter = (string) $request->get('client_filter', '');
+        $customerId = str_starts_with($clientFilter, 'c_') ? ((int) substr($clientFilter, 2) ?: null)
+            : ($request->get('customer_id') ? (int) $request->get('customer_id') : null);
+        $resellerId = str_starts_with($clientFilter, 'r_') ? ((int) substr($clientFilter, 2) ?: null) : null;
 
         $itemsQuery = SaleItem::query()
             ->join('products', 'sale_items.product_id', '=', 'products.id')
@@ -671,6 +676,7 @@ class ReportController extends Controller
 
         if ($shopId)     $itemsQuery->where('sales.shop_id', $shopId);
         if ($customerId) $itemsQuery->where('sales.customer_id', $customerId);
+        if ($resellerId) $itemsQuery->where('sales.reseller_id', $resellerId);
         if ($categoryId) $itemsQuery->where('products.category_id', $categoryId);
         if ($productId)  $itemsQuery->where('sale_items.product_id', $productId);
 
