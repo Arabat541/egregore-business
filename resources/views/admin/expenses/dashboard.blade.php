@@ -18,7 +18,7 @@
             <a href="{{ route('admin.expenses.index') }}" class="btn btn-outline-secondary">
                 <i class="fas fa-list me-1"></i> Liste
             </a>
-            <a href="{{ route('admin.expenses.export', request()->all()) }}" class="btn btn-success">
+            <a href="{{ route('admin.expenses.export', array_filter(['shop_id' => $shopId, 'status' => 'approved', 'date_from' => $startDate, 'date_to' => $endDate])) }}" class="btn btn-success">
                 <i class="fas fa-file-excel me-1"></i> Exporter
             </a>
         </div>
@@ -80,8 +80,8 @@
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
-                            <h6 class="text-white-50 mb-1">Mois précédent</h6>
-                            <h2 class="mb-0">{{ number_format($previousMonthTotal, 0, ',', ' ') }} F</h2>
+                            <h6 class="text-white-50 mb-1">Période précédente ({{ $previousStart->format('d/m') }} – {{ $previousEnd->format('d/m/Y') }})</h6>
+                            <h2 class="mb-0">{{ number_format($previousTotal, 0, ',', ' ') }} F</h2>
                         </div>
                         <div class="fs-1 opacity-50">
                             <i class="fas fa-history"></i>
@@ -91,17 +91,21 @@
             </div>
         </div>
         <div class="col-md-4">
-            <div class="card border-0 shadow-sm {{ $monthVariation >= 0 ? 'bg-warning' : 'bg-success' }} text-white">
+            <div class="card border-0 shadow-sm {{ $variation === null ? 'bg-secondary' : ($variation >= 0 ? 'bg-warning' : 'bg-success') }} text-white">
                 <div class="card-body">
                     <div class="d-flex justify-content-between align-items-center">
                         <div>
                             <h6 class="text-white-50 mb-1">Variation</h6>
                             <h2 class="mb-0">
-                                {{ $monthVariation >= 0 ? '+' : '' }}{{ number_format($monthVariation, 1) }}%
+                                @if($variation === null)
+                                    —
+                                @else
+                                    {{ $variation >= 0 ? '+' : '' }}{{ number_format($variation, 1, ',', ' ') }}%
+                                @endif
                             </h2>
                         </div>
                         <div class="fs-1 opacity-50">
-                            <i class="fas fa-{{ $monthVariation >= 0 ? 'arrow-up' : 'arrow-down' }}"></i>
+                            <i class="fas fa-{{ $variation === null ? 'minus' : ($variation >= 0 ? 'arrow-up' : 'arrow-down') }}"></i>
                         </div>
                     </div>
                 </div>
@@ -143,7 +147,7 @@
         <div class="col-lg-6 mb-4">
             <div class="card shadow-sm h-100">
                 <div class="card-header">
-                    <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Suivi des budgets mensuels</h5>
+                    <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Suivi des budgets mensuels <small class="text-muted">(mois en cours)</small></h5>
                 </div>
                 <div class="card-body">
                     @if($categoriesWithBudget->isEmpty())

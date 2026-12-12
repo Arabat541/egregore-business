@@ -172,7 +172,8 @@ class ExpenseController extends Controller
     public function dashboard(Request $request)
     {
         $user = Auth::user();
-        $shopId = $request->get('shop_id', $user->shop_id);
+        // Un admin rattaché à une boutique reste sur sa boutique, quel que soit le paramètre.
+        $shopId = $user->shop_id ?: $request->get('shop_id');
 
         // Boutiques pour le filtre
         $shops = $user->shop_id ? collect() : Shop::orderBy('name')->get();
@@ -189,20 +190,25 @@ class ExpenseController extends Controller
         // Total des dépenses
         $totalExpenses = (clone $query)->sum('amount');
 
-        // Dépenses par catégorie
+        // Dépenses par catégorie : chaque boutique a sa propre « Divers », « Loyer »…
+        // on regroupe par nom pour ne pas afficher la même catégorie une fois par boutique.
         $expensesByCategory = (clone $query)
             ->select('expense_category_id', DB::raw('SUM(amount) as total'))
             ->groupBy('expense_category_id')
             ->with('category')
             ->get()
-            ->map(function ($item) {
+            ->groupBy(fn($item) => $item->category->name ?? 'Sans catégorie')
+            ->map(function ($items, $name) {
+                $category = $items->first()->category;
                 return [
-                    'name' => $item->category->name ?? 'Sans catégorie',
-                    'color' => $item->category->color ?? '#6c757d',
-                    'icon' => $item->category->icon ?? 'fa-tag',
-                    'total' => $item->total,
+                    'name' => $name,
+                    'color' => $category->color ?? '#6c757d',
+                    'icon' => $category->icon ?? 'fa-tag',
+                    'total' => $items->sum('total'),
                 ];
-            });
+            })
+            ->sortByDesc('total')
+            ->values();
 
         // Dépenses par mode de paiement
         $expensesByPaymentMethod = (clone $query)
@@ -224,29 +230,33 @@ class ExpenseController extends Controller
             ->limit(10)
             ->get();
 
-        // Comparaison avec le mois précédent
-        $previousMonthStart = now()->subMonth()->startOfMonth();
-        $previousMonthEnd = now()->subMonth()->endOfMonth();
-        
-        $previousMonthQuery = Expense::approved()->forPeriod($previousMonthStart, $previousMonthEnd);
-        if ($shopId) {
-            $previousMonthQuery->where('shop_id', $shopId);
-        }
-        $previousMonthTotal = $previousMonthQuery->sum('amount');
+        // Comparaison avec la période précédente de même durée (ex. 1–10 déc. contre 21–30 nov.)
+        $start = \Carbon\Carbon::parse($startDate)->startOfDay();
+        $days = $start->diffInDays(\Carbon\Carbon::parse($endDate)->startOfDay()) + 1;
+        $previousEnd = $start->copy()->subDay();
+        $previousStart = $previousEnd->copy()->subDays($days - 1);
 
-        $monthVariation = $previousMonthTotal > 0 
-            ? (($totalExpenses - $previousMonthTotal) / $previousMonthTotal) * 100 
-            : 0;
+        $previousQuery = Expense::approved()->forPeriod($previousStart->toDateString(), $previousEnd->toDateString());
+        if ($shopId) {
+            $previousQuery->where('shop_id', $shopId);
+        }
+        $previousTotal = $previousQuery->sum('amount');
+
+        // Pas de pourcentage quand la période précédente est vide (division par zéro)
+        $variation = $previousTotal > 0
+            ? (($totalExpenses - $previousTotal) / $previousTotal) * 100
+            : null;
 
         // Catégories avec budget
         $categoriesQuery = ExpenseCategory::where('monthly_budget', '>', 0);
         if ($shopId) {
             $categoriesQuery->where('shop_id', $shopId);
         }
-        $categoriesWithBudget = $categoriesQuery->get()->map(function ($category) {
+        $categoriesWithBudget = $categoriesQuery->with('shop')->get()->map(function ($category) use ($shopId) {
             $spent = $category->currentMonthExpenses();
             return [
-                'name' => $category->name,
+                // Sans filtre boutique, « Loyer » peut exister dans chaque boutique : on précise laquelle.
+                'name' => $shopId ? $category->name : $category->name . ' — ' . ($category->shop->name ?? '?'),
                 'color' => $category->color,
                 'budget' => $category->monthly_budget,
                 'spent' => $spent,
@@ -265,8 +275,10 @@ class ExpenseController extends Controller
             'expensesByPaymentMethod',
             'dailyExpenses',
             'topExpenses',
-            'previousMonthTotal',
-            'monthVariation',
+            'previousTotal',
+            'previousStart',
+            'previousEnd',
+            'variation',
             'categoriesWithBudget'
         ));
     }

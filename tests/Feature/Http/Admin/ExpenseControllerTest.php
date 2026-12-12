@@ -264,4 +264,70 @@ final class ExpenseControllerTest extends TestCase
             && (float) $s->pending_total === 500.0);
         $response->assertSee('26 000');
     }
+
+    private function approvedOn(Shop $shop, string $category, int $amount, string $date, string $status = 'approved'): Expense
+    {
+        $cat = ExpenseCategory::where('shop_id', $shop->id)->where('name', $category)->firstOrFail();
+
+        return Expense::create([
+            'shop_id' => $shop->id, 'user_id' => $this->admin->id,
+            'expense_category_id' => $cat->id, 'amount' => $amount,
+            'description' => 'Test', 'expense_date' => $date, 'payment_method' => 'bank_transfer',
+            'status' => $status,
+        ]);
+    }
+
+    public function test_dashboard_compares_with_previous_period_of_same_length(): void
+    {
+        $this->approvedOn($this->shop, 'Divers', 4_000, '2026-12-05');
+        $this->approvedOn($this->shop, 'Divers', 2_000, '2026-11-25'); // dans les 10 jours précédents
+        $this->approvedOn($this->shop, 'Divers', 9_000, '2026-11-05'); // hors période précédente
+
+        $response = $this->actingAs($this->admin)->get(route('admin.expenses.dashboard', [
+            'start_date' => '2026-12-01', 'end_date' => '2026-12-10',
+        ]));
+
+        $response->assertOk();
+        $response->assertViewHas('previousTotal', fn($v) => (float) $v === 2_000.0);
+        $response->assertViewHas('variation', fn($v) => round((float) $v, 1) === 100.0);
+    }
+
+    public function test_dashboard_groups_categories_by_name_across_shops(): void
+    {
+        $other = Shop::create(['name' => 'Boutique B', 'code' => 'TSB', 'is_active' => true]);
+        $this->approvedOn($this->shop, 'Divers', 1_000, '2026-12-05');
+        $this->approvedOn($other, 'Divers', 3_000, '2026-12-06');
+
+        $response = $this->actingAs($this->admin)->get(route('admin.expenses.dashboard', [
+            'start_date' => '2026-12-01', 'end_date' => '2026-12-10',
+        ]));
+
+        $response->assertViewHas('expensesByCategory', fn($c) => $c->count() === 1
+            && (float) $c->first()['total'] === 4_000.0);
+    }
+
+    public function test_dashboard_export_link_keeps_period_and_shop(): void
+    {
+        $response = $this->actingAs($this->admin)->get(route('admin.expenses.dashboard', [
+            'start_date' => '2026-12-01', 'end_date' => '2026-12-10', 'shop_id' => $this->shop->id,
+        ]));
+
+        $response->assertSee(e(route('admin.expenses.export', [
+            'shop_id' => $this->shop->id, 'status' => 'approved',
+            'date_from' => '2026-12-01', 'date_to' => '2026-12-10',
+        ])), false);
+    }
+
+    public function test_budget_tracking_ignores_rejected_and_pending_expenses(): void
+    {
+        $this->category->update(['monthly_budget' => 10_000]);
+        $day = today()->toDateString();
+        $this->approvedOn($this->shop, 'Divers', 1_000, $day);
+        $this->approvedOn($this->shop, 'Divers', 5_000, $day, 'rejected');
+        $this->approvedOn($this->shop, 'Divers', 2_000, $day, 'pending');
+
+        $response = $this->actingAs($this->admin)->get(route('admin.expenses.dashboard', ['shop_id' => $this->shop->id]));
+
+        $response->assertViewHas('categoriesWithBudget', fn($c) => (float) $c->firstWhere('name', 'Divers')['spent'] === 1_000.0);
+    }
 }

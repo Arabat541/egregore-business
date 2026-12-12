@@ -51,7 +51,9 @@ class ExpenseCategory extends Model
      */
     public function currentMonthExpenses()
     {
+        // Seules les dépenses approuvées consomment le budget (pas les rejetées ni les demandes en attente).
         return $this->expenses()
+            ->where('status', 'approved')
             ->whereMonth('expense_date', now()->month)
             ->whereYear('expense_date', now()->year)
             ->sum('amount');
