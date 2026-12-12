@@ -49,4 +49,25 @@ final class SupplierOrdersListTest extends TestCase
         $this->assertSame($expected, $cards(['supplier_id' => $acme->id]));
         $this->assertSame($expected, $cards(['supplier_id' => $acme->id, 'page' => 2]), 'Mêmes totaux sur chaque page');
     }
+
+    public function test_supplier_page_statistics_count_every_invoice_not_only_the_last_ten(): void
+    {
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create(['is_active' => true]);
+        $admin->assignRole('admin');
+        $shop = Shop::create(['name' => 'Boutique', 'code' => 'B1', 'is_active' => true]);
+        $acme = Supplier::create(['company_name' => 'ACME Pièces', 'phone' => '0700000001', 'is_active' => true]);
+        foreach (array_merge(array_fill(0, 12, 'received'), ['draft', 'sent', 'cancelled']) as $i => $status) {
+            SupplierOrder::withoutGlobalScopes()->create([
+                'shop_id' => $shop->id, 'supplier_id' => $acme->id, 'user_id' => $admin->id,
+                'reference' => sprintf('FF-%04d', $i + 1), 'status' => $status,
+                'order_date' => today()->subDays($i)->toDateString(), 'total_amount' => 1_000,
+            ]);
+        }
+
+        $html = $this->actingAs($admin)->get(route('admin.suppliers.show', $acme))->assertOk()->getContent();
+        preg_match_all('#<h3 class="text-\w+ mb-0">([^<]*)</h3>#', $html, $m);
+
+        $this->assertSame(['15', '12', '2'], array_map('trim', $m[1]), 'Commandes, reçues, en cours : toutes les factures du fournisseur');
+    }
 }

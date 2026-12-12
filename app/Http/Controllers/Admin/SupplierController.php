@@ -108,7 +108,14 @@ class SupplierController extends Controller
     {
         $supplier->load(['orders' => fn($q) => $q->latest()->take(10), 'orders.items']);
 
-        return view('admin.suppliers.show', compact('supplier'));
+        // Statistiques sur toutes les factures du fournisseur (la liste ci-dessous n'en montre que 10)
+        $orderStats = $supplier->orders()->toBase()->selectRaw("
+            COUNT(*) AS total,
+            SUM(CASE WHEN status = 'received' THEN 1 ELSE 0 END) AS received,
+            SUM(CASE WHEN status IN ('draft', 'sent', 'confirmed') THEN 1 ELSE 0 END) AS pending
+        ")->first();
+
+        return view('admin.suppliers.show', compact('supplier', 'orderStats'));
     }
 
     /**

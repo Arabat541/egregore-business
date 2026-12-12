@@ -111,19 +111,19 @@
                 <div class="row text-center">
                     <div class="col-4">
                         <div class="border rounded p-3">
-                            <h3 class="text-primary mb-0">{{ $supplier->orders->count() }}</h3>
+                            <h3 class="text-primary mb-0">{{ (int) $orderStats->total }}</h3>
                             <small class="text-muted">Commandes</small>
                         </div>
                     </div>
                     <div class="col-4">
                         <div class="border rounded p-3">
-                            <h3 class="text-success mb-0">{{ $supplier->orders->where('status', 'received')->count() }}</h3>
+                            <h3 class="text-success mb-0">{{ (int) $orderStats->received }}</h3>
                             <small class="text-muted">Reçues</small>
                         </div>
                     </div>
                     <div class="col-4">
                         <div class="border rounded p-3">
-                            <h3 class="text-warning mb-0">{{ $supplier->orders->whereIn('status', ['draft', 'sent', 'confirmed'])->count() }}</h3>
+                            <h3 class="text-warning mb-0">{{ (int) $orderStats->pending }}</h3>
                             <small class="text-muted">En cours</small>
                         </div>
                     </div>
