@@ -84,7 +84,7 @@ tfoot td.num { text-align: right; }
         <thead><tr><th>Statut</th><th class="num">Nb</th></tr></thead>
         <tbody>
         @foreach($repairsByStatus as $row)
-        <tr><td>{{ ucfirst(str_replace('_', ' ', $row->status)) }}</td><td class="num">{{ $row->count }}</td></tr>
+        <tr><td>{{ $row->label }}</td><td class="num">{{ $row->count }}</td></tr>
         @endforeach
         </tbody>
     </table>

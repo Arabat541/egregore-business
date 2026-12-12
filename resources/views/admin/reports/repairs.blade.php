@@ -22,7 +22,7 @@
             </nav>
         </div>
         <div class="btn-group">
-            <a href="{{ route('admin.reports.export', ['type' => 'repairs', 'start_date' => $startDate, 'end_date' => $endDate]) }}"
+            <a href="{{ route('admin.reports.export', ['type' => 'repairs', 'start_date' => $startDate, 'end_date' => $endDate, 'shop_id' => $shopId ?? '']) }}"
                class="btn btn-outline-success">
                 <i class="bi bi-download me-2"></i>Exporter CSV
             </a>
@@ -202,24 +202,14 @@
                         <canvas id="statusChart"></canvas>
                     </div>
                     <div class="mt-3">
-                        @php
-                            $statusLabels = [
-                                'pending' => ['Réception', 'secondary'],
-                                'diagnosing' => ['Diagnostic', 'info'],
-                                'diagnosed' => ['Diagnostiqué', 'primary'],
-                                'repairing' => ['En réparation', 'warning'],
-                                'repaired' => ['Réparé', 'success'],
-                                'delivered' => ['Livré', 'dark'],
-                                'cancelled' => ['Annulé', 'danger'],
-                            ];
-                        @endphp
+
                         @foreach($repairsByStatus as $status)
                             <div class="d-flex justify-content-between mb-2">
                                 <span>
-                                    <span class="badge bg-{{ $statusLabels[$status->status][1] ?? 'secondary' }} me-2">
+                                    <span class="badge bg-{{ $status->color }} me-2">
                                         {{ $status->count }}
                                     </span>
-                                    {{ $statusLabels[$status->status][0] ?? $status->status }}
+                                    {{ $status->label }}
                                 </span>
                                 <small class="text-muted">{{ $totalRepairs > 0 ? round(($status->count / $totalRepairs) * 100, 1) : 0 }}%</small>
                             </div>
@@ -383,10 +373,11 @@
 
     <!-- Alerte réparations en attente -->
     @php
-        $pendingRepairs = \App\Models\Repair::whereIn('status', ['pending_payment', 'paid_pending_diagnosis', 'in_diagnosis', 'waiting_parts', 'in_repair'])->count();
-        $oldRepairs = \App\Models\Repair::whereIn('status', ['pending_payment', 'paid_pending_diagnosis', 'in_diagnosis', 'waiting_parts', 'in_repair'])
-            ->where('created_at', '<', now()->subDays(7))
-            ->count();
+        $openRepairs = \App\Models\Repair::withoutGlobalScope('shop')
+            ->whereIn('status', ['pending_payment', 'paid_pending_diagnosis', 'in_diagnosis', 'waiting_parts', 'in_repair'])
+            ->when($shopId ?? null, fn($q) => $q->where('shop_id', $shopId));
+        $pendingRepairs = (clone $openRepairs)->count();
+        $oldRepairs = (clone $openRepairs)->where('created_at', '<', now()->subDays(7))->count();
     @endphp
     @if($pendingRepairs > 0 || $oldRepairs > 0)
         <div class="row g-4">
@@ -403,9 +394,7 @@
                                 @endif
                             </p>
                         </div>
-                        <a href="{{ route('cashier.repairs.index') }}" class="btn btn-warning ms-auto">
-                            <i class="bi bi-arrow-right me-2"></i>Voir les réparations
-                        </a>
+
                     </div>
                 </div>
             </div>
@@ -463,34 +452,25 @@ document.addEventListener('DOMContentLoaded', function() {
     });
 
     // Graphique statuts
+    // Couleur Bootstrap du statut (Repair::status_color) → couleur du graphique
     const statusColors = {
-        'pending': '#6c757d',
-        'diagnosing': '#0dcaf0',
-        'diagnosed': '#0d6efd',
-        'repairing': '#ffc107',
-        'repaired': '#198754',
-        'delivered': '#212529',
-        'cancelled': '#dc3545'
+        'warning': '#ffc107',
+        'info': '#0dcaf0',
+        'primary': '#0d6efd',
+        'secondary': '#6c757d',
+        'success': '#198754',
+        'dark': '#212529',
+        'danger': '#dc3545'
     };
     
     new Chart(document.getElementById('statusChart'), {
         type: 'doughnut',
         data: {
-            labels: statusData.map(d => {
-                const labels = {
-                    'pending': 'Réception',
-                    'diagnosing': 'Diagnostic',
-                    'diagnosed': 'Diagnostiqué',
-                    'repairing': 'En réparation',
-                    'repaired': 'Réparé',
-                    'delivered': 'Livré',
-                    'cancelled': 'Annulé'
-                };
-                return labels[d.status] || d.status;
-            }),
+            labels: statusData.map(d => d.label || d.status),
+
             datasets: [{
                 data: statusData.map(d => d.count),
-                backgroundColor: statusData.map(d => statusColors[d.status] || '#6c757d')
+                backgroundColor: statusData.map(d => statusColors[d.color] || '#6c757d')
             }]
         },
         options: {

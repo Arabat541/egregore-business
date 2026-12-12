@@ -757,7 +757,7 @@ class ReportController extends Controller
 
         return match ($type) {
             'sales'   => $this->exportSales($request, $startDate, $endDate),
-            'repairs' => $this->exportRepairs($startDate, $endDate),
+            'repairs' => $this->exportRepairs($startDate, $endDate, $request->integer('shop_id') ?: null),
             'stock'   => $this->exportStock(),
             'sav'     => $this->exportSav($startDate, $endDate),
             default   => back()->with('error', 'Type d\'export invalide.'),
@@ -813,7 +813,7 @@ class ReportController extends Controller
         return response()->stream($callback, 200, $headers);
     }
 
-    protected function exportRepairs(string $startDate, string $endDate)
+    protected function exportRepairs(string $startDate, string $endDate, ?int $shopId = null)
     {
         $filename = 'reparations_' . $startDate . '_' . $endDate . '.csv';
         $headers  = [
@@ -821,14 +821,16 @@ class ReportController extends Controller
             'Content-Disposition' => "attachment; filename=\"$filename\"",
         ];
 
-        $callback = function () use ($startDate, $endDate) {
+        $callback = function () use ($startDate, $endDate, $shopId) {
             $file = fopen('php://output', 'w');
             fprintf($file, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
             Csv::put($file, ['N° Ticket', 'Date', 'Client', 'Appareil', 'Problème', 'Statut', 'Technicien', 'Coût', 'Payé']);
 
-            Repair::with(['customer', 'technician', 'creator'])
+            Repair::withoutGlobalScope('shop')
+                ->with(['customer' => fn($q) => $q->withoutGlobalScope('shop'), 'technician', 'creator'])
                 ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
+                ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
                 ->lazyById()
                 ->each(function ($repair) use ($file) {
                     Csv::put($file, [
@@ -837,7 +839,7 @@ class ReportController extends Controller
                         $repair->customer->full_name ?? '',
                         $repair->device_brand . ' ' . $repair->device_model,
                         $repair->reported_issue,
-                        $repair->status,
+                        $repair->status_label,
                         $repair->technician->name ?? '',
                         $repair->final_cost ?? $repair->estimated_cost,
                         $repair->amount_paid > 0 ? 'Oui' : 'Non',

@@ -23,6 +23,9 @@ final class RepairReportService
         return $q;
     }
 
+    /** Main-d'œuvre comptée en CA : les réparations annulées ne rapportent rien. */
+    private const REVENUE_SQL = "SUM(CASE WHEN status <> 'cancelled' THEN labor_cost ELSE 0 END)";
+
     // ──────────────────────────────────────────────────────────────
     //  KPIs
     // ──────────────────────────────────────────────────────────────
@@ -41,7 +44,7 @@ final class RepairReportService
         $q = $this->baseQuery($start, $end, $shopId);
 
         $totalRepairs    = (clone $q)->count();
-        $totalRevenue    = (float) (clone $q)->sum('labor_cost');
+        $totalRevenue    = (float) (clone $q)->where('status', '!=', Repair::STATUS_CANCELLED)->sum('labor_cost');
         $deliveredCount  = (clone $q)->where('status', 'delivered')->count();
         $successRate     = $totalRepairs > 0 ? round(($deliveredCount / $totalRepairs) * 100, 1) : 0.0;
         // Calcul en PHP plutôt que TIMESTAMPDIFF() (MySQL uniquement, absent de
@@ -63,7 +66,13 @@ final class RepairReportService
         return $this->baseQuery($start, $end, $shopId)
             ->select('status', DB::raw('COUNT(*) as count'))
             ->groupBy('status')
-            ->get();
+            ->get()
+            ->each(function ($row) {
+                // Libellé et couleur du statut, les mêmes que partout ailleurs dans l'application
+                $repair     = new Repair(['status' => $row->status]);
+                $row->label = $repair->status_label;
+                $row->color = $repair->status_color;
+            });
     }
 
     public function getByDay(string $start, string $end, ?int $shopId): Collection
@@ -72,7 +81,7 @@ final class RepairReportService
             ->select(
                 DB::raw('DATE(created_at) as date'),
                 DB::raw('COUNT(*) as count'),
-                DB::raw('SUM(labor_cost) as total'),
+                DB::raw(self::REVENUE_SQL . ' as total'),
             )
             ->groupBy('date')
             ->orderBy('date')
@@ -82,7 +91,7 @@ final class RepairReportService
     public function getByDevice(string $start, string $end, ?int $shopId): Collection
     {
         return $this->baseQuery($start, $end, $shopId)
-            ->select('device_type', DB::raw('COUNT(*) as count'), DB::raw('SUM(labor_cost) as total'))
+            ->select('device_type', DB::raw('COUNT(*) as count'), DB::raw(self::REVENUE_SQL . ' as total'))
             ->groupBy('device_type')
             ->orderByDesc('count')
             ->get();
@@ -165,7 +174,7 @@ final class RepairReportService
         if ($shopId) $q->where('shop_id', $shopId);
 
         $n1Repairs   = (clone $q)->count();
-        $n1Revenue   = (float) (clone $q)->sum('labor_cost');
+        $n1Revenue   = (float) (clone $q)->where('status', '!=', Repair::STATUS_CANCELLED)->sum('labor_cost');
         $n1RepGrowth = $n1Revenue > 0
             ? round((($totalRevenue - $n1Revenue) / $n1Revenue) * 100, 1)
             : null;
@@ -186,7 +195,7 @@ final class RepairReportService
                 'technician_id',
                 DB::raw('COUNT(*) as total_repairs'),
                 DB::raw('SUM(CASE WHEN status = "delivered" THEN 1 ELSE 0 END) as completed'),
-                DB::raw('SUM(labor_cost) as total_revenue'),
+                DB::raw(self::REVENUE_SQL . ' as total_revenue'),
             )
             ->groupBy('technician_id')
             ->get();

@@ -104,4 +104,52 @@ final class RepairReportServiceTest extends TestCase
         $this->assertSame(1, $row->total_repairs);
         $this->assertEqualsWithDelta(8.0, $row->avg_repair_hours, 0.1);
     }
+
+    public function test_cancelled_repairs_bring_no_revenue(): void
+    {
+        $this->makeRepair(['labor_cost' => 10_000, 'status' => 'delivered']);
+        $this->makeRepair(['labor_cost' => 4_000, 'status' => 'cancelled']);
+        $s = now()->subDay()->format('Y-m-d'); $e = now()->format('Y-m-d');
+
+        $this->assertEquals(10_000, $this->service->getKpis($s, $e, null)['totalRevenue']);
+        $this->assertSame(2, $this->service->getKpis($s, $e, null)['totalRepairs']);
+        $this->assertEquals(10_000, $this->service->getByDay($s, $e, null)->sum('total'));
+        $this->assertEquals(10_000, $this->service->getByDevice($s, $e, null)->sum('total'));
+        $this->assertEquals(10_000, $this->service->getTechnicianPerformancePdf($s, $e, null)->sum('total_revenue'));
+        $n1 = $this->service->getN1(now()->addYear()->subDay()->format('Y-m-d'), now()->addYear()->format('Y-m-d'), null, 0);
+        $this->assertEquals(10_000, $n1['n1Revenue']);
+    }
+
+    public function test_status_breakdown_uses_french_labels_for_current_statuses(): void
+    {
+        $this->makeRepair(['status' => 'pending_payment']);
+        $this->makeRepair(['status' => 'in_diagnosis']);
+        $rows = $this->service->getByStatus(now()->subDay()->format('Y-m-d'), now()->format('Y-m-d'), null)->keyBy('status');
+
+        $this->assertSame('En attente de paiement', $rows['pending_payment']->label);
+        $this->assertSame('En cours de diagnostic', $rows['in_diagnosis']->label);
+    }
+
+    public function test_report_page_has_no_forbidden_link_and_csv_follows_the_shop(): void
+    {
+        $admin = User::factory()->create(['shop_id' => $this->shop->id, 'is_active' => true]);
+        $admin->assignRole('admin');
+        $other = Shop::create(['name' => 'Autre', 'code' => 'AUT', 'is_active' => true]);
+        $this->makeRepair(['status' => 'pending_payment', 'repair_number' => 'REP-ICI']);
+        $this->makeRepair(['status' => 'pending_payment', 'repair_number' => 'REP-AILLEURS', 'shop_id' => $other->id]);
+
+        $page = $this->actingAs($admin)->get(route('admin.reports.repairs', ['shop_id' => $this->shop->id]))->assertOk();
+        $page->assertDontSee(route('cashier.repairs.index'), false)
+             ->assertSee('En attente de paiement')
+             ->assertSee('<strong>1</strong> réparation(s) en cours', false);
+        $this->assertStringContainsString('type=repairs', $page->getContent());
+        $this->assertMatchesRegularExpression('#type=repairs[^"]*shop_id=' . $this->shop->id . '#', html_entity_decode($page->getContent()));
+
+        $csv = $this->actingAs($admin)->get(route('admin.reports.export', [
+            'type' => 'repairs', 'start_date' => now()->subDay()->format('Y-m-d'), 'end_date' => now()->format('Y-m-d'), 'shop_id' => $this->shop->id,
+        ]))->assertOk()->streamedContent();
+        $this->assertStringContainsString('REP-ICI', $csv);
+        $this->assertStringNotContainsString('REP-AILLEURS', $csv);
+        $this->assertStringContainsString('En attente de paiement', $csv);
+    }
 }
