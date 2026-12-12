@@ -16,10 +16,10 @@
         </div>
         <div class="d-flex gap-2">
             <a href="{{ route('admin.expenses.index') }}" class="btn btn-outline-secondary">
-                <i class="fas fa-arrow-left me-1"></i> Retour
+                <i class="bi bi-arrow-left me-1"></i> Retour
             </a>
             <a href="{{ route('admin.expenses.dashboard') }}" class="btn btn-outline-info">
-                <i class="fas fa-chart-pie me-1"></i> Tableau de bord
+                <i class="bi bi-pie-chart me-1"></i> Tableau de bord
             </a>
         </div>
     </div>
@@ -54,7 +54,7 @@
                          style="background-color: {{ $category->color }}20; border-left: 4px solid {{ $category->color }}">
                         <div class="d-flex align-items-center">
                             <div class="rounded-circle p-2 me-2" style="background-color: {{ $category->color }}">
-                                <i class="fas {{ $category->icon ?? 'fa-tag' }} text-white"></i>
+                                <i class="bi {{ $category->icon ?? 'bi-tag' }} text-white"></i>
                             </div>
                             <div>
                                 <h6 class="mb-0">{{ $category->name }}</h6>
@@ -75,7 +75,8 @@
                             @if($category->monthly_budget)
                                 <div class="progress" style="height: 8px">
                                     @php
-                                        $percentage = $category->budgetUsagePercentage();
+                                        // Pourcentage réel : un budget dépassé affiche 150 %, pas 100 %.
+                                        $percentage = (float) $category->month_total / (float) $category->monthly_budget * 100;
                                         $color = $percentage >= 100 ? 'danger' : ($percentage >= 80 ? 'warning' : 'success');
                                     @endphp
                                     <div class="progress-bar bg-{{ $color }}" 
@@ -92,7 +93,7 @@
 
                         <div class="d-flex justify-content-between align-items-center">
                             <span class="badge bg-secondary">
-                                <i class="fas fa-receipt me-1"></i>{{ $category->expenses_count }} dépenses
+                                <i class="bi bi-receipt me-1"></i>{{ $category->expenses_count }} dépenses
                             </span>
                             <div>
                                 @if(!$category->is_active)
@@ -100,7 +101,7 @@
                                 @endif
                                 @if($category->requires_approval)
                                     <span class="badge bg-warning text-dark">
-                                        <i class="fas fa-lock me-1"></i>Approbation
+                                        <i class="bi bi-lock me-1"></i>Approbation
                                     </span>
                                 @endif
                             </div>
@@ -112,7 +113,7 @@
             <div class="col-12">
                 <div class="card shadow-sm">
                     <div class="card-body text-center py-5">
-                        <i class="fas fa-tags fa-3x text-muted mb-3"></i>
+                        <i class="bi bi-tags fs-1 d-block text-muted mb-3"></i>
                         <h5 class="text-muted">Aucune catégorie</h5>
                         <p class="text-muted">Les catégories sont créées par les caissières</p>
                     </div>
@@ -125,7 +126,7 @@
     @if($categories->isNotEmpty())
         <div class="card shadow-sm mt-4">
             <div class="card-header">
-                <h5 class="mb-0"><i class="fas fa-info-circle me-2"></i>Résumé</h5>
+                <h5 class="mb-0"><i class="bi bi-info-circle me-2"></i>Résumé</h5>
             </div>
             <div class="card-body">
                 <div class="row">

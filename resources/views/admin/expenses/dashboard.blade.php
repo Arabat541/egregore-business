@@ -16,10 +16,10 @@
         </div>
         <div class="d-flex gap-2">
             <a href="{{ route('admin.expenses.index') }}" class="btn btn-outline-secondary">
-                <i class="fas fa-list me-1"></i> Liste
+                <i class="bi bi-list-ul me-1"></i> Liste
             </a>
             <a href="{{ route('admin.expenses.export', array_filter(['shop_id' => $shopId, 'status' => 'approved', 'date_from' => $startDate, 'date_to' => $endDate])) }}" class="btn btn-success">
-                <i class="fas fa-file-excel me-1"></i> Exporter
+                <i class="bi bi-file-earmark-excel me-1"></i> Exporter
             </a>
         </div>
     </div>
@@ -51,7 +51,7 @@
                 </div>
                 <div class="col-md-3">
                     <button type="submit" class="btn btn-primary w-100">
-                        <i class="fas fa-filter me-1"></i> Appliquer
+                        <i class="bi bi-funnel me-1"></i> Appliquer
                     </button>
                 </div>
             </form>
@@ -69,7 +69,7 @@
                             <h2 class="mb-0">{{ number_format($totalExpenses, 0, ',', ' ') }} F</h2>
                         </div>
                         <div class="fs-1 opacity-50">
-                            <i class="fas fa-wallet"></i>
+                            <i class="bi bi-wallet2"></i>
                         </div>
                     </div>
                 </div>
@@ -84,7 +84,7 @@
                             <h2 class="mb-0">{{ number_format($previousTotal, 0, ',', ' ') }} F</h2>
                         </div>
                         <div class="fs-1 opacity-50">
-                            <i class="fas fa-history"></i>
+                            <i class="bi bi-clock-history"></i>
                         </div>
                     </div>
                 </div>
@@ -105,7 +105,7 @@
                             </h2>
                         </div>
                         <div class="fs-1 opacity-50">
-                            <i class="fas fa-{{ $variation === null ? 'minus' : ($variation >= 0 ? 'arrow-up' : 'arrow-down') }}"></i>
+                            <i class="bi bi-{{ $variation === null ? 'dash' : ($variation >= 0 ? 'arrow-up' : 'arrow-down') }}"></i>
                         </div>
                     </div>
                 </div>
@@ -118,7 +118,7 @@
         <div class="col-lg-6 mb-4">
             <div class="card shadow-sm h-100">
                 <div class="card-header">
-                    <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Répartition par catégorie</h5>
+                    <h5 class="mb-0"><i class="bi bi-pie-chart me-2"></i>Répartition par catégorie</h5>
                 </div>
                 <div class="card-body">
                     @if($expensesByCategory->isEmpty())
@@ -130,7 +130,7 @@
                                 <div class="d-flex justify-content-between align-items-center mb-2">
                                     <div>
                                         <span class="badge me-2" style="background-color: {{ $cat['color'] }}">
-                                            <i class="fas {{ $cat['icon'] }}"></i>
+                                            <i class="bi {{ $cat['icon'] }}"></i>
                                         </span>
                                         {{ $cat['name'] }}
                                     </div>
@@ -147,7 +147,7 @@
         <div class="col-lg-6 mb-4">
             <div class="card shadow-sm h-100">
                 <div class="card-header">
-                    <h5 class="mb-0"><i class="fas fa-chart-bar me-2"></i>Suivi des budgets mensuels <small class="text-muted">(mois en cours)</small></h5>
+                    <h5 class="mb-0"><i class="bi bi-bar-chart me-2"></i>Suivi des budgets mensuels <small class="text-muted">(mois en cours)</small></h5>
                 </div>
                 <div class="card-body">
                     @if($categoriesWithBudget->isEmpty())
@@ -183,7 +183,7 @@
         <div class="col-lg-8 mb-4">
             <div class="card shadow-sm">
                 <div class="card-header">
-                    <h5 class="mb-0"><i class="fas fa-chart-line me-2"></i>Évolution des dépenses</h5>
+                    <h5 class="mb-0"><i class="bi bi-graph-up me-2"></i>Évolution des dépenses</h5>
                 </div>
                 <div class="card-body">
                     @if($dailyExpenses->isEmpty())
@@ -199,7 +199,7 @@
         <div class="col-lg-4 mb-4">
             <div class="card shadow-sm h-100">
                 <div class="card-header">
-                    <h5 class="mb-0"><i class="fas fa-credit-card me-2"></i>Par mode de paiement</h5>
+                    <h5 class="mb-0"><i class="bi bi-credit-card me-2"></i>Par mode de paiement</h5>
                 </div>
                 <div class="card-body">
                     @if($expensesByPaymentMethod->isEmpty())
@@ -210,16 +210,16 @@
                                 <div>
                                     @switch($method->payment_method)
                                         @case('cash')
-                                            <span class="badge bg-success me-2"><i class="fas fa-money-bill"></i></span> Espèces
+                                            <span class="badge bg-success me-2"><i class="bi bi-cash"></i></span> Espèces
                                             @break
                                         @case('bank_transfer')
-                                            <span class="badge bg-info me-2"><i class="fas fa-university"></i></span> Virement
+                                            <span class="badge bg-info me-2"><i class="bi bi-bank"></i></span> Virement
                                             @break
                                         @case('mobile_money')
-                                            <span class="badge bg-warning text-dark me-2"><i class="fas fa-mobile-alt"></i></span> Mobile Money
+                                            <span class="badge bg-warning text-dark me-2"><i class="bi bi-phone"></i></span> Mobile Money
                                             @break
                                         @case('check')
-                                            <span class="badge bg-secondary me-2"><i class="fas fa-money-check"></i></span> Chèque
+                                            <span class="badge bg-secondary me-2"><i class="bi bi-credit-card-2-front"></i></span> Chèque
                                             @break
                                     @endswitch
                                 </div>
@@ -238,7 +238,7 @@
     <!-- Top 10 des dépenses -->
     <div class="card shadow-sm mb-4">
         <div class="card-header">
-            <h5 class="mb-0"><i class="fas fa-sort-amount-down me-2"></i>Top 10 des plus grosses dépenses</h5>
+            <h5 class="mb-0"><i class="bi bi-sort-down me-2"></i>Top 10 des plus grosses dépenses</h5>
         </div>
         <div class="card-body p-0">
             @if($topExpenses->isEmpty())

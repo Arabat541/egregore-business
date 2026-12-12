@@ -16,16 +16,16 @@
         </div>
         <div class="d-flex gap-2">
             <a href="{{ route('admin.expenses.dashboard') }}" class="btn btn-outline-info">
-                <i class="fas fa-chart-pie me-1"></i> Tableau de bord
+                <i class="bi bi-pie-chart me-1"></i> Tableau de bord
             </a>
             <a href="{{ route('admin.expenses.categories') }}" class="btn btn-outline-secondary">
-                <i class="fas fa-tags me-1"></i> Catégories
+                <i class="bi bi-tags me-1"></i> Catégories
             </a>
             <a href="{{ route('admin.expenses.export', request()->all()) }}" class="btn btn-success">
-                <i class="fas fa-file-excel me-1"></i> Exporter CSV
+                <i class="bi bi-file-earmark-excel me-1"></i> Exporter CSV
             </a>
             <a href="{{ route('admin.expenses.pdf', request()->all()) }}" class="btn btn-danger" target="_blank">
-                <i class="fas fa-file-pdf me-1"></i> PDF
+                <i class="bi bi-file-earmark-pdf me-1"></i> PDF
             </a>
         </div>
     </div>
@@ -41,7 +41,7 @@
                             <h3 class="mb-0">{{ number_format($todayTotal, 0, ',', ' ') }} F</h3>
                         </div>
                         <div class="fs-1 opacity-50">
-                            <i class="fas fa-calendar-day"></i>
+                            <i class="bi bi-calendar-day"></i>
                         </div>
                     </div>
                 </div>
@@ -56,7 +56,7 @@
                             <h3 class="mb-0">{{ number_format($monthTotal, 0, ',', ' ') }} F</h3>
                         </div>
                         <div class="fs-1 opacity-50">
-                            <i class="fas fa-calendar-alt"></i>
+                            <i class="bi bi-calendar3"></i>
                         </div>
                     </div>
                 </div>
@@ -71,7 +71,7 @@
                             <h3 class="mb-0">{{ $pendingCount }}</h3>
                         </div>
                         <div class="fs-1 opacity-50">
-                            <i class="fas fa-clock"></i>
+                            <i class="bi bi-clock"></i>
                         </div>
                     </div>
                 </div>
@@ -86,7 +86,7 @@
                             <h3 class="mb-0">{{ number_format($pendingTotal, 0, ',', ' ') }} F</h3>
                         </div>
                         <div class="fs-1 opacity-50">
-                            <i class="fas fa-hourglass-half"></i>
+                            <i class="bi bi-hourglass-split"></i>
                         </div>
                     </div>
                 </div>
@@ -146,10 +146,10 @@
                 </div>
                 <div class="col-md-12 d-flex gap-2">
                     <button type="submit" class="btn btn-primary">
-                        <i class="fas fa-search me-1"></i> Filtrer
+                        <i class="bi bi-search me-1"></i> Filtrer
                     </button>
                     <a href="{{ route('admin.expenses.index') }}" class="btn btn-outline-secondary">
-                        <i class="fas fa-times me-1"></i> Réinitialiser
+                        <i class="bi bi-x-lg me-1"></i> Réinitialiser
                     </a>
                 </div>
             </form>
@@ -170,7 +170,7 @@
         <div class="card-body p-0">
             @if($expenses->isEmpty())
                 <div class="text-center py-5">
-                    <i class="fas fa-receipt fa-3x text-muted mb-3"></i>
+                    <i class="bi bi-receipt fs-1 d-block text-muted mb-3"></i>
                     <p class="text-muted">Aucune dépense trouvée</p>
                 </div>
             @else
@@ -209,7 +209,7 @@
                                     @endif
                                     <td>
                                         <span class="badge" style="background-color: {{ $expense->category->color ?? 'var(--bs-secondary)' }}">
-                                            <i class="fas {{ $expense->category->icon ?? 'fa-tag' }} me-1"></i>
+                                            <i class="bi {{ $expense->category->icon ?? 'bi-tag' }} me-1"></i>
                                             {{ $expense->category->name ?? '-' }}
                                         </span>
                                     </td>
@@ -221,16 +221,16 @@
                                     <td>
                                         @switch($expense->payment_method)
                                             @case('cash')
-                                                <span class="badge bg-success"><i class="fas fa-money-bill"></i></span>
+                                                <span class="badge bg-success"><i class="bi bi-cash"></i></span>
                                                 @break
                                             @case('bank_transfer')
-                                                <span class="badge bg-info"><i class="fas fa-university"></i></span>
+                                                <span class="badge bg-info"><i class="bi bi-bank"></i></span>
                                                 @break
                                             @case('mobile_money')
-                                                <span class="badge bg-warning text-dark"><i class="fas fa-mobile-alt"></i></span>
+                                                <span class="badge bg-warning text-dark"><i class="bi bi-phone"></i></span>
                                                 @break
                                             @case('check')
-                                                <span class="badge bg-secondary"><i class="fas fa-money-check"></i></span>
+                                                <span class="badge bg-secondary"><i class="bi bi-credit-card-2-front"></i></span>
                                                 @break
                                         @endswitch
                                     </td>

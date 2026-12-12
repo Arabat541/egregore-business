@@ -16,19 +16,19 @@
         </div>
         <div class="d-flex gap-2">
             <a href="{{ route('admin.expenses.index') }}" class="btn btn-outline-secondary">
-                <i class="fas fa-arrow-left me-1"></i> Retour
+                <i class="bi bi-arrow-left me-1"></i> Retour
             </a>
             @if($expense->status === 'pending')
                 <form action="{{ route('admin.expenses.approve', $expense) }}" method="POST" class="d-inline">
                     @csrf
                     <button type="submit" class="btn btn-success">
-                        <i class="fas fa-check me-1"></i> Approuver
+                        <i class="bi bi-check-lg me-1"></i> Approuver
                     </button>
                 </form>
                 <form action="{{ route('admin.expenses.reject', $expense) }}" method="POST" class="d-inline">
                     @csrf
                     <button type="submit" class="btn btn-danger">
-                        <i class="fas fa-times me-1"></i> Rejeter
+                        <i class="bi bi-x-lg me-1"></i> Rejeter
                     </button>
                 </form>
             @endif
@@ -41,7 +41,7 @@
             <div class="card shadow-sm mb-4">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <h5 class="mb-0">
-                        <i class="fas fa-receipt me-2"></i>Informations
+                        <i class="bi bi-receipt me-2"></i>Informations
                     </h5>
                     <span class="badge bg-{{ $expense->status_color }} fs-6">
                         {{ $expense->status_label }}
@@ -61,7 +61,7 @@
                             <label class="text-muted small">Boutique</label>
                             <p class="mb-2">
                                 <span class="badge bg-dark">
-                                    <i class="fas fa-store me-1"></i>{{ $expense->shop->name ?? '-' }}
+                                    <i class="bi bi-shop me-1"></i>{{ $expense->shop->name ?? '-' }}
                                 </span>
                             </p>
                         </div>
@@ -69,7 +69,7 @@
                             <label class="text-muted small">Catégorie</label>
                             <p class="mb-2">
                                 <span class="badge" style="background-color: {{ $expense->category->color ?? 'var(--bs-secondary)' }}">
-                                    <i class="fas {{ $expense->category->icon ?? 'fa-tag' }} me-1"></i>
+                                    <i class="bi {{ $expense->category->icon ?? 'bi-tag' }} me-1"></i>
                                     {{ $expense->category->name ?? '-' }}
                                 </span>
                             </p>
@@ -79,16 +79,16 @@
                             <p class="mb-2">
                                 @switch($expense->payment_method)
                                     @case('cash')
-                                        <span class="badge bg-success"><i class="fas fa-money-bill me-1"></i>Espèces</span>
+                                        <span class="badge bg-success"><i class="bi bi-cash me-1"></i>Espèces</span>
                                         @break
                                     @case('bank_transfer')
-                                        <span class="badge bg-info"><i class="fas fa-university me-1"></i>Virement bancaire</span>
+                                        <span class="badge bg-info"><i class="bi bi-bank me-1"></i>Virement bancaire</span>
                                         @break
                                     @case('mobile_money')
-                                        <span class="badge bg-warning text-dark"><i class="fas fa-mobile-alt me-1"></i>Mobile Money</span>
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-phone me-1"></i>Mobile Money</span>
                                         @break
                                     @case('check')
-                                        <span class="badge bg-secondary"><i class="fas fa-money-check me-1"></i>Chèque</span>
+                                        <span class="badge bg-secondary"><i class="bi bi-credit-card-2-front me-1"></i>Chèque</span>
                                         @break
                                 @endswitch
                             </p>
@@ -123,7 +123,7 @@
             @if($expense->receipt_image)
                 <div class="card shadow-sm mb-4">
                     <div class="card-header">
-                        <h5 class="mb-0"><i class="fas fa-image me-2"></i>Photo du reçu</h5>
+                        <h5 class="mb-0"><i class="bi bi-image me-2"></i>Photo du reçu</h5>
                     </div>
                     <div class="card-body text-center">
                         <img src="{{ asset('storage/' . $expense->receipt_image) }}" 
@@ -131,7 +131,7 @@
                         <div class="mt-2">
                             <a href="{{ asset('storage/' . $expense->receipt_image) }}" 
                                target="_blank" class="btn btn-sm btn-outline-primary">
-                                <i class="fas fa-external-link-alt me-1"></i>Voir en grand
+                                <i class="bi bi-box-arrow-up-right me-1"></i>Voir en grand
                             </a>
                         </div>
                     </div>
@@ -151,7 +151,7 @@
             <!-- Informations de suivi -->
             <div class="card shadow-sm mb-4">
                 <div class="card-header">
-                    <h6 class="mb-0"><i class="fas fa-info-circle me-2"></i>Suivi</h6>
+                    <h6 class="mb-0"><i class="bi bi-info-circle me-2"></i>Suivi</h6>
                 </div>
                 <div class="card-body">
                     <div class="mb-3">
@@ -184,26 +184,26 @@
             <!-- Actions -->
             <div class="card shadow-sm">
                 <div class="card-header">
-                    <h6 class="mb-0"><i class="fas fa-cogs me-2"></i>Actions</h6>
+                    <h6 class="mb-0"><i class="bi bi-gear me-2"></i>Actions</h6>
                 </div>
                 <div class="card-body">
                     @if($expense->status === 'pending')
                         <form action="{{ route('admin.expenses.approve', $expense) }}" method="POST" class="mb-2">
                             @csrf
                             <button type="submit" class="btn btn-success w-100">
-                                <i class="fas fa-check me-1"></i> Approuver
+                                <i class="bi bi-check-lg me-1"></i> Approuver
                             </button>
                         </form>
                         <form action="{{ route('admin.expenses.reject', $expense) }}" method="POST" class="mb-2">
                             @csrf
                             <button type="submit" class="btn btn-danger w-100">
-                                <i class="fas fa-times me-1"></i> Rejeter
+                                <i class="bi bi-x-lg me-1"></i> Rejeter
                             </button>
                         </form>
                     @endif
 
                     <button type="button" class="btn btn-outline-primary w-100" onclick="window.print()">
-                        <i class="fas fa-print me-1"></i> Imprimer
+                        <i class="bi bi-printer me-1"></i> Imprimer
                     </button>
                 </div>
             </div>

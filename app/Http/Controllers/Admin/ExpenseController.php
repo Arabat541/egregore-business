@@ -203,7 +203,7 @@ class ExpenseController extends Controller
                 return [
                     'name' => $name,
                     'color' => $category->color ?? '#6c757d',
-                    'icon' => $category->icon ?? 'fa-tag',
+                    'icon' => $category->icon ?? 'bi-tag',
                     'total' => $items->sum('total'),
                 ];
             })
@@ -290,7 +290,12 @@ class ExpenseController extends Controller
     {
         $user = Auth::user();
         
-        $query = ExpenseCategory::withCount('expenses');
+        // Dépenses du mois : approuvées seulement, comme le budget (une requête pour toutes les catégories).
+        $query = ExpenseCategory::with('shop')
+            ->withCount('expenses')
+            ->withSum(['expenses as month_total' => fn($q) => $q->where('status', 'approved')
+                ->whereMonth('expense_date', now()->month)
+                ->whereYear('expense_date', now()->year)], 'amount');
         
         if ($user->shop_id) {
             $query->where('shop_id', $user->shop_id);
@@ -303,11 +308,6 @@ class ExpenseController extends Controller
         }
 
         $categories = $query->orderBy('name')->get();
-
-        // Calculer les dépenses du mois pour chaque catégorie
-        foreach ($categories as $category) {
-            $category->month_total = $category->currentMonthExpenses();
-        }
 
         return view('admin.expenses.categories', compact('categories', 'shops'));
     }

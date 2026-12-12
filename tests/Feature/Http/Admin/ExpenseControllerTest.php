@@ -330,4 +330,36 @@ final class ExpenseControllerTest extends TestCase
 
         $response->assertViewHas('categoriesWithBudget', fn($c) => (float) $c->firstWhere('name', 'Divers')['spent'] === 1_000.0);
     }
+
+    public function test_categories_page_shows_real_budget_overrun(): void
+    {
+        $this->category->update(['monthly_budget' => 1_000]);
+        $day = today()->toDateString();
+        $this->approvedOn($this->shop, 'Divers', 1_500, $day);
+        $this->approvedOn($this->shop, 'Divers', 9_000, $day, 'rejected');
+
+        $response = $this->actingAs($this->admin)
+            ->get(route('admin.expenses.categories', ['shop_id' => $this->shop->id]));
+
+        $response->assertOk();
+        $response->assertSee('150% utilisé');
+        $response->assertViewHas('categories', fn($c) => (float) $c->firstWhere('name', 'Divers')->month_total === 1_500.0);
+    }
+
+    public function test_admin_expense_pages_use_loaded_icon_font(): void
+    {
+        $expense = $this->approvedOn($this->shop, 'Divers', 1_000, today()->toDateString());
+
+        foreach ([
+            route('admin.expenses.index'),
+            route('admin.expenses.dashboard'),
+            route('admin.expenses.categories'),
+            route('admin.expenses.show', $expense),
+            route('admin.reports.financial'),
+        ] as $url) {
+            $html = $this->actingAs($this->admin)->get($url)->assertOk()->getContent();
+            // Font Awesome n'est pas chargé dans le layout : seules les icônes Bootstrap s'affichent.
+            $this->assertDoesNotMatchRegularExpression('/class="fa[srb]? /', $html, $url);
+        }
+    }
 }

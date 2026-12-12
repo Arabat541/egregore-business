@@ -239,7 +239,7 @@
                             <div class="d-flex justify-content-between align-items-center mb-2 p-2 bg-light rounded">
                                 <span>
                                     <span class="badge me-2" style="background-color: {{ $exp->category->color ?? 'var(--bs-secondary)' }}">
-                                        <i class="fas {{ $exp->category->icon ?? 'fa-tag' }}"></i>
+                                        <i class="bi {{ $exp->category->icon ?? 'bi-tag' }}"></i>
                                     </span>
                                     {{ $exp->category->name ?? 'Sans catégorie' }}
                                 </span>
@@ -274,16 +274,16 @@
                                 <span>
                                     @switch($exp->payment_method)
                                         @case('cash')
-                                            <span class="badge bg-success me-2"><i class="fas fa-money-bill"></i></span> Espèces
+                                            <span class="badge bg-success me-2"><i class="bi bi-cash"></i></span> Espèces
                                             @break
                                         @case('bank_transfer')
-                                            <span class="badge bg-info me-2"><i class="fas fa-university"></i></span> Virement
+                                            <span class="badge bg-info me-2"><i class="bi bi-bank"></i></span> Virement
                                             @break
                                         @case('mobile_money')
-                                            <span class="badge bg-warning text-dark me-2"><i class="fas fa-mobile-alt"></i></span> Mobile Money
+                                            <span class="badge bg-warning text-dark me-2"><i class="bi bi-phone"></i></span> Mobile Money
                                             @break
                                         @case('check')
-                                            <span class="badge bg-secondary me-2"><i class="fas fa-money-check"></i></span> Chèque
+                                            <span class="badge bg-secondary me-2"><i class="bi bi-credit-card-2-front"></i></span> Chèque
                                             @break
                                     @endswitch
                                 </span>
