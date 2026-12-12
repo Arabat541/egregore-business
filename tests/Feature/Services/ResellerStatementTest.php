@@ -83,4 +83,36 @@ final class ResellerStatementTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.resellers.statement', [$this->reseller] + $period))->assertOk();
         $this->actingAs($this->admin)->get(route('admin.resellers.export-statement', [$this->reseller] + $period))->assertOk();
     }
+
+    public function test_statement_page_lists_period_purchases_newest_first(): void
+    {
+        $shop    = Shop::first();
+        $cashier = User::where('shop_id', $shop->id)->first();
+        foreach (['2026-04-05 09:00:00' => 'FAC-AVRIL-05', '2026-04-20 16:00:00' => 'FAC-AVRIL-20', '2026-04-12 11:00:00' => 'FAC-AVRIL-12'] as $at => $number) {
+            $this->travelTo($at);
+            Sale::create([
+                'shop_id' => $shop->id, 'user_id' => $cashier->id, 'reseller_id' => $this->reseller->id, 'invoice_number' => $number,
+                'client_type' => 'reseller', 'subtotal' => 1_000, 'discount_amount' => 0, 'tax_amount' => 0,
+                'total_amount' => 1_000, 'amount_paid' => 1_000, 'amount_given' => 1_000, 'amount_due' => 0,
+                'payment_status' => 'paid', 'payment_method' => 'cash',
+            ]);
+        }
+        $this->travelBack();
+
+        $html = $this->actingAs($this->admin)
+            ->get(route('admin.resellers.statement', [$this->reseller, 'start_date' => '2026-04-01', 'end_date' => '2026-04-30']))
+            ->assertOk()->getContent();
+
+        // Section « Achats de la période » : de la plus récente à la plus ancienne
+        $section = substr($html, strpos($html, 'id="salesAccordion"'));
+        $p20 = strpos($section, 'FAC-AVRIL-20');
+        $p12 = strpos($section, 'FAC-AVRIL-12');
+        $p05 = strpos($section, 'FAC-AVRIL-05');
+        $this->assertNotFalse($p05);
+        $this->assertTrue($p20 < $p12 && $p12 < $p05, 'Factures de la plus récente à la plus ancienne');
+
+        // Le calcul du relevé reste chronologique (solde progressif)
+        $st = app(ResellerLoyaltyService::class)->buildStatement($this->reseller, '2026-04-01', '2026-04-30');
+        $this->assertSame(['FAC-AVRIL-05', 'FAC-AVRIL-12', 'FAC-AVRIL-20'], $st['sales']->pluck('invoice_number')->all());
+    }
 }

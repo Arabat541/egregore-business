@@ -183,7 +183,8 @@
         </div>
         @else
         <div class="accordion accordion-flush" id="salesAccordion">
-            @foreach($sales as $idx => $sale)
+            {{-- Affichage de la plus récente à la plus ancienne (le calcul du relevé, lui, reste chronologique) --}}
+            @foreach($sales->sortByDesc(fn($s) => [$s->created_at->timestamp, $s->id])->values() as $idx => $sale)
             @php
                 $saleItemDiscounts   = $sale->items->sum('discount');
                 $saleGlobalDiscount  = (float) ($sale->discount_amount ?? 0);
