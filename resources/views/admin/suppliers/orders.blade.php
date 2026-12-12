@@ -59,7 +59,7 @@
     <div class="col-md-3">
         <div class="card bg-warning text-white">
             <div class="card-body text-center">
-                <h3 class="mb-0">{{ $orders->where('status', 'draft')->count() }}</h3>
+                <h3 class="mb-0">{{ (int) $stats->draft_count }}</h3>
                 <small>Brouillons</small>
             </div>
         </div>
@@ -67,7 +67,7 @@
     <div class="col-md-3">
         <div class="card bg-info text-white">
             <div class="card-body text-center">
-                <h3 class="mb-0">{{ $orders->where('status', 'sent')->count() }}</h3>
+                <h3 class="mb-0">{{ (int) $stats->sent_count }}</h3>
                 <small>En attente</small>
             </div>
         </div>
@@ -75,7 +75,7 @@
     <div class="col-md-3">
         <div class="card bg-success text-white">
             <div class="card-body text-center">
-                <h3 class="mb-0">{{ $orders->where('status', 'received')->count() }}</h3>
+                <h3 class="mb-0">{{ (int) $stats->received_count }}</h3>
                 <small>Réceptionnées</small>
             </div>
         </div>
@@ -83,7 +83,7 @@
     <div class="col-md-3">
         <div class="card bg-primary text-white">
             <div class="card-body text-center">
-                <h3 class="mb-0">{{ number_format($orders->where('status', 'received')->sum('total_amount'), 0, ',', ' ') }}</h3>
+                <h3 class="mb-0">{{ number_format((float) $stats->received_total, 0, ',', ' ') }}</h3>
                 <small>Total FCFA</small>
             </div>
         </div>

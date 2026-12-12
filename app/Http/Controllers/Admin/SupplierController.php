@@ -292,10 +292,18 @@ class SupplierController extends Controller
             $query->where('supplier_id', $request->supplier_id);
         }
 
+        // Cartes du haut : toutes les factures filtrées, pas seulement la page affichée.
+        $stats = (clone $query)->toBase()->selectRaw("
+            SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) AS draft_count,
+            SUM(CASE WHEN status = 'sent' THEN 1 ELSE 0 END) AS sent_count,
+            SUM(CASE WHEN status = 'received' THEN 1 ELSE 0 END) AS received_count,
+            SUM(CASE WHEN status = 'received' THEN total_amount ELSE 0 END) AS received_total
+        ")->first();
+
         $orders    = $query->latest('order_date')->paginate(20)->withQueryString();
         $suppliers = Supplier::orderBy('company_name')->get();
 
-        return view('admin.suppliers.orders', compact('orders', 'suppliers'));
+        return view('admin.suppliers.orders', compact('orders', 'suppliers', 'stats'));
     }
 
     /**
