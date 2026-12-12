@@ -249,4 +249,31 @@ final class StockTransferControllerTest extends TestCase
             ->assertSee('id="cancelModal"', false)
             ->assertSee(route('admin.stock-transfers.cancel', $transfer), false);
     }
+
+    public function test_transfer_page_names_a_product_deleted_since(): void
+    {
+        $transfer = $this->listTransfer('TRF-SUPPR', StockTransfer::STATUS_RECEIVED, ['received_at' => now()]);
+        $product  = $transfer->items()->first()->product;
+        $product->update(['name' => 'Écran Galaxy A10']);
+        $product->delete();
+
+        $this->actingAs($this->admin)->get(route('admin.stock-transfers.show', $transfer))->assertOk()
+            ->assertSee('Écran Galaxy A10')->assertSee('Produit supprimé');
+    }
+
+    public function test_transfer_page_keeps_the_line_breaks_of_the_notes(): void
+    {
+        $transfer = $this->listTransfer('TRF-NOTES', StockTransfer::STATUS_CANCELLED, ['notes' => "Pour la vitrine\n\n[ANNULÉ] Boutique fermée"]);
+
+        $html = $this->actingAs($this->admin)->get(route('admin.stock-transfers.show', $transfer))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#<td[^>]*white-space: pre-line[^>]*>Pour la vitrine#', $html);
+    }
+
+    public function test_receive_window_does_not_accept_more_than_shipped(): void
+    {
+        [$transfer] = $this->shippedTransfer(); // 4 unités expédiées
+
+        $this->actingAs($this->admin)->get(route('admin.stock-transfers.show', $transfer))->assertOk()
+            ->assertSee('max="4"', false);
+    }
 }

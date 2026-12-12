@@ -144,7 +144,10 @@ class StockTransferController extends Controller
             'toShop', 
             'user', 
             'validatedBy',
-            'items.product.category'
+            'sentBy',
+            'receivedBy',
+            // withTrashed : un produit supprimé depuis garde son nom sur la fiche.
+            'items.product' => fn ($q) => $q->withTrashed()->with('category'),
         ]);
         
         return view('admin.stock-transfers.show', compact('stockTransfer'));

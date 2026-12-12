@@ -63,7 +63,7 @@
                             @if($stockTransfer->notes)
                             <tr>
                                 <th>Notes</th>
-                                <td class="text-muted">{{ $stockTransfer->notes }}</td>
+                                <td class="text-muted" style="white-space: pre-line">{{ trim($stockTransfer->notes) }}</td>
                             </tr>
                             @endif
                         </table></div>
@@ -147,6 +147,9 @@
                                         <strong>{{ $item->product->name ?? '-' }}</strong>
                                         @if($item->product?->sku)
                                             <br><small class="text-muted">{{ $item->product->sku }}</small>
+                                        @endif
+                                        @if($item->product?->trashed())
+                                            <br><small class="text-danger">Produit supprimé</small>
                                         @endif
                                         @if($item->has_discrepancy)
                                             <br><span class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle"></i> Écart</span>
@@ -360,6 +363,7 @@
                                                class="form-control form-control-sm text-center qty-received"
                                                value="{{ $item->quantity }}"
                                                min="0"
+                                               max="{{ $item->quantity }}"
                                                data-expected="{{ $item->quantity }}"
                                                required>
                                     </td>
