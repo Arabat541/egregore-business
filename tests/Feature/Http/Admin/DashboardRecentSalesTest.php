@@ -71,4 +71,43 @@ final class DashboardRecentSalesTest extends TestCase
 
         $this->assertStringContainsString(now()->format('d/m H:i'), $this->recentSalesBlock());
     }
+
+    private function recentRepairsBlock(): string
+    {
+        $html = $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()->getContent();
+        $start = strpos($html, 'Dernières réparations');
+        $end = strpos($html, '</table>', $start);
+
+        return substr($html, $start, $end - $start);
+    }
+
+    private function repair(?\App\Models\Customer $customer = null): \App\Models\Repair
+    {
+        return \App\Models\Repair::create([
+            'shop_id' => $this->shop->id,
+            'customer_id' => ($customer ?? \App\Models\Customer::factory()->create(['shop_id' => $this->shop->id]))->id,
+            'created_by' => $this->admin->id,
+            'device_type' => 'phone', 'device_brand' => 'Tecno', 'device_model' => 'Spark 10',
+            'reported_issue' => 'Écran cassé', 'status' => \App\Models\Repair::STATUS_IN_REPAIR,
+        ]);
+    }
+
+    public function test_recent_repairs_show_date_and_time(): void
+    {
+        $repair = $this->repair();
+
+        $block = $this->recentRepairsBlock();
+
+        $this->assertStringContainsString($repair->repair_number, $block);
+        $this->assertStringContainsString($repair->created_at->format('d/m H:i'), $block);
+    }
+
+    public function test_recent_repairs_survive_a_deleted_customer(): void
+    {
+        $customer = \App\Models\Customer::factory()->create(['shop_id' => $this->shop->id]);
+        $repair = $this->repair($customer);
+        $customer->delete(); // suppression douce : la relation renvoie null
+
+        $this->assertStringContainsString($repair->repair_number, $this->recentRepairsBlock());
+    }
 }

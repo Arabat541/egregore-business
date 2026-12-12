@@ -292,7 +292,7 @@ final class DashboardService
             ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
             ->latest()->take(10)->get();
 
-        $recentRepairs = Repair::with(['customer', 'technician', 'shop'])
+        $recentRepairs = Repair::with(['customer', 'shop'])
             ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
             ->latest()->take(10)->get();
 

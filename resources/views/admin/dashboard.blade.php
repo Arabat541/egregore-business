@@ -518,6 +518,7 @@
                         <thead>
                             <tr>
                                 <th>N° Réparation</th>
+                                <th>Date</th>
                                 @unless($selectedShopId)<th>Boutique</th>@endunless
                                 <th>Client</th>
                                 <th>Appareil</th>
@@ -528,10 +529,11 @@
                             @forelse($recentRepairs as $repair)
                             <tr>
                                 <td><code>{{ $repair->repair_number }}</code></td>
+                                <td class="text-nowrap small">{{ $repair->created_at->format('d/m H:i') }}</td>
                                 @unless($selectedShopId)
                                 <td><span class="badge bg-dark">{{ $repair->shop->code ?? '-' }}</span></td>
                                 @endunless
-                                <td>{{ $repair->customer->full_name }}</td>
+                                <td>{{ $repair->customer->full_name ?? '-' }}</td>
                                 <td>{{ $repair->device_full_name }}</td>
                                 <td>
                                     <span class="badge bg-{{ $repair->status_color }}">
@@ -541,7 +543,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="{{ $selectedShopId ? 4 : 5 }}"><x-empty-state compact title="Aucune réparation" /></td>
+                                <td colspan="{{ $selectedShopId ? 5 : 6 }}"><x-empty-state compact title="Aucune réparation" /></td>
                             </tr>
                             @endforelse
                         </tbody>
