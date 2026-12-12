@@ -457,9 +457,10 @@
                         <thead>
                             <tr>
                                 <th>N° Facture</th>
+                                <th>Date</th>
                                 @unless($selectedShopId)<th>Boutique</th>@endunless
                                 <th>Client</th>
-                                <th>Montant</th>
+                                <th class="text-end">Montant</th>
                                 <th>Statut</th>
                             </tr>
                         </thead>
@@ -467,16 +468,27 @@
                             @forelse($recentSales as $sale)
                             <tr>
                                 <td><code>{{ $sale->invoice_number }}</code></td>
+                                <td class="text-nowrap small">{{ $sale->created_at->format('d/m H:i') }}</td>
                                 @unless($selectedShopId)
                                 <td><span class="badge bg-dark">{{ $sale->shop->code ?? '-' }}</span></td>
                                 @endunless
                                 <td>{{ $sale->client_name }}</td>
-                                <td>{{ number_format($sale->total_amount, 0, ',', ' ') }}</td>
+                                <td class="text-end text-nowrap">
+                                    @if($sale->payment_status === 'cancelled')
+                                        {{-- Vente annulée : montant barré, il ne compte plus --}}
+                                        <del class="text-muted">{{ number_format($sale->total_amount, 0, ',', ' ') }} F</del>
+                                    @else
+                                        {{ number_format($sale->total_amount, 0, ',', ' ') }} F
+                                    @endif
+                                </td>
                                 <td>
                                     @if($sale->payment_status === 'paid')
                                         <span class="badge bg-success">Payé</span>
                                     @elseif($sale->payment_status === 'credit')
-                                        <span class="badge bg-warning">Crédit</span>
+                                        <span class="badge bg-warning text-dark">Crédit</span>
+                                        <small class="d-block text-muted text-nowrap">reste {{ number_format((float) $sale->amount_due, 0, ',', ' ') }} F</small>
+                                    @elseif($sale->payment_status === 'cancelled')
+                                        <span class="badge bg-secondary">Annulée</span>
                                     @else
                                         <span class="badge bg-secondary">{{ $sale->payment_status }}</span>
                                     @endif
@@ -484,7 +496,7 @@
                             </tr>
                             @empty
                             <tr>
-                                <td colspan="{{ $selectedShopId ? 4 : 5 }}"><x-empty-state compact title="Aucune vente" /></td>
+                                <td colspan="{{ $selectedShopId ? 5 : 6 }}"><x-empty-state compact title="Aucune vente" /></td>
                             </tr>
                             @endforelse
                         </tbody>

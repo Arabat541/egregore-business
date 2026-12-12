@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Http\Admin;
+
+use App\Models\Reseller;
+use App\Models\Sale;
+use App\Models\Shop;
+use App\Models\User;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+final class DashboardRecentSalesTest extends TestCase
+{
+    private User $admin;
+    private Shop $shop;
+    private Reseller $reseller;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $this->admin = User::factory()->create(['is_active' => true, 'shop_id' => null]);
+        $this->admin->assignRole('admin');
+        $this->shop = Shop::create(['name' => 'Boutique A', 'code' => 'BA', 'is_active' => true]);
+        $this->reseller = Reseller::create(['company_name' => 'Revendeur Test', 'contact_name' => 'M', 'phone' => '0700000009', 'credit_limit' => 0, 'current_debt' => 0]);
+    }
+
+    private function sale(string $invoice, float $total, string $status, float $due = 0): void
+    {
+        Sale::withoutGlobalScopes()->create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->admin->id, 'invoice_number' => $invoice,
+            'client_type' => 'reseller', 'reseller_id' => $this->reseller->id,
+            'subtotal' => $total, 'discount_amount' => 0, 'tax_amount' => 0, 'total_amount' => $total,
+            'amount_paid' => $total - $due, 'amount_given' => $total - $due, 'amount_due' => $due,
+            'payment_status' => $status, 'payment_method' => 'cash',
+        ]);
+    }
+
+    private function recentSalesBlock(): string
+    {
+        $html = $this->actingAs($this->admin)->get(route('admin.dashboard'))->assertOk()->getContent();
+        $start = strpos($html, 'Dernières ventes');
+        $end = strpos($html, 'Dernières réparations', $start);
+
+        return substr($html, $start, $end - $start);
+    }
+
+    public function test_cancelled_sale_is_labelled_in_french_and_struck_through(): void
+    {
+        $this->sale('FAC-ANN', 12_500, 'cancelled');
+
+        $block = $this->recentSalesBlock();
+
+        $this->assertStringNotContainsString('>cancelled<', $block);
+        $this->assertStringContainsString('Annulée', $block);
+        $this->assertMatchesRegularExpression('#<del[^>]*>\s*12 500 F\s*</del>#', $block);
+    }
+
+    public function test_credit_sale_shows_what_is_still_due(): void
+    {
+        $this->sale('FAC-CRE', 10_000, 'credit', 4_000);
+
+        $this->assertStringContainsString('reste 4 000 F', $this->recentSalesBlock());
+    }
+
+    public function test_each_sale_shows_its_date_and_time(): void
+    {
+        $this->sale('FAC-DAT', 5_000, 'paid');
+
+        $this->assertStringContainsString(now()->format('d/m H:i'), $this->recentSalesBlock());
+    }
+}

@@ -288,7 +288,7 @@ final class DashboardService
     /** @return array<int,mixed> */
     public function getRecentData(?int $shopId): array
     {
-        $recentSales = Sale::with(['user', 'customer', 'reseller', 'shop'])
+        $recentSales = Sale::with(['customer', 'reseller', 'shop'])
             ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
             ->latest()->take(10)->get();
 
