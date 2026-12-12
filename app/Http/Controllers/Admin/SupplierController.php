@@ -326,7 +326,12 @@ class SupplierController extends Controller
     public function orders(Request $request)
     {
         $query = SupplierOrder::withoutGlobalScope('shop')
-            ->with(['supplier', 'user', 'items']);
+            ->with(['supplier', 'user', 'shop'])
+            ->withCount('items');
+
+        if ($request->filled('shop_id')) {
+            $query->where('shop_id', $request->shop_id);
+        }
 
         if ($request->filled('status')) {
             $query->where('status', $request->status);
@@ -344,10 +349,11 @@ class SupplierController extends Controller
             SUM(CASE WHEN status = 'received' THEN total_amount ELSE 0 END) AS received_total
         ")->first();
 
-        $orders    = $query->latest('order_date')->paginate(20)->withQueryString();
+        $orders    = $query->latest('order_date')->latest('id')->paginate(20)->withQueryString();
         $suppliers = Supplier::orderBy('company_name')->get();
+        $shops     = Shop::orderBy('name')->get();
 
-        return view('admin.suppliers.orders', compact('orders', 'suppliers', 'stats'));
+        return view('admin.suppliers.orders', compact('orders', 'suppliers', 'shops', 'stats'));
     }
 
     /**

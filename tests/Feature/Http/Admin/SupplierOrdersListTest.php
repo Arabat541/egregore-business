@@ -175,4 +175,67 @@ final class SupplierOrdersListTest extends TestCase
             ->assertSee('id="productSearch"', false)
             ->assertSee('data-search="ecrana sku-ecrana"', false);
     }
+
+    private function ordersSetup(): array
+    {
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create(['is_active' => true, 'shop_id' => null]);
+        $admin->assignRole('admin');
+        $shopA = Shop::create(['name' => 'Boutique Plateau', 'code' => 'BP', 'is_active' => true]);
+        $shopB = Shop::create(['name' => 'Boutique Yopougon', 'code' => 'BY', 'is_active' => true]);
+        $acme  = Supplier::create(['company_name' => 'ACME Pièces', 'phone' => '0700000001', 'is_active' => true]);
+        $mk = fn(Shop $s, string $ref, string $status, float $total, string $date) => SupplierOrder::withoutGlobalScopes()->create([
+            'shop_id' => $s->id, 'supplier_id' => $acme->id, 'user_id' => $admin->id, 'reference' => $ref,
+            'status' => $status, 'order_date' => $date, 'total_amount' => $total,
+        ]);
+
+        return [$admin, $shopA, $shopB, $mk];
+    }
+
+    public function test_orders_list_shows_the_shop_and_can_be_filtered_by_shop(): void
+    {
+        [$admin, $shopA, $shopB, $mk] = $this->ordersSetup();
+        $mk($shopA, 'FF-PLAT', 'received', 10_000, '2026-12-01');
+        $mk($shopB, 'FF-YOP', 'received', 3_000, '2026-12-02');
+
+        $this->actingAs($admin)->get(route('admin.suppliers.orders'))->assertOk()
+            ->assertSee('Boutique Plateau')->assertSee('Boutique Yopougon');
+
+        $html = $this->actingAs($admin)->get(route('admin.suppliers.orders', ['shop_id' => $shopA->id]))->assertOk()
+            ->assertSee('FF-PLAT')->assertDontSee('FF-YOP')
+            ->assertSee('<option value="' . $shopA->id . '" selected', false)->getContent();
+        preg_match_all('#<h3 class="mb-0">([^<]*)</h3>#', $html, $m);
+        $this->assertSame(number_format(10_000, 0, ',', ' '), trim(html_entity_decode(end($m[1]))), 'Le total suit la boutique choisie');
+    }
+
+    public function test_total_card_says_it_counts_received_invoices_only(): void
+    {
+        [$admin, $shopA, , $mk] = $this->ordersSetup();
+        $mk($shopA, 'FF-1', 'draft', 7_000, '2026-12-01');
+
+        $this->actingAs($admin)->get(route('admin.suppliers.orders'))->assertOk()
+            ->assertSee('Total réceptionné (FCFA)');
+    }
+
+    public function test_orders_of_the_same_day_list_the_latest_first(): void
+    {
+        [$admin, $shopA, , $mk] = $this->ordersSetup();
+        $mk($shopA, 'FF-MATIN', 'received', 1_000, '2026-12-05');
+        $mk($shopA, 'FF-SOIR', 'received', 1_000, '2026-12-05');
+
+        $this->actingAs($admin)->get(route('admin.suppliers.orders'))->assertOk()
+            ->assertSeeInOrder(['FF-SOIR', 'FF-MATIN']);
+    }
+
+    public function test_receive_shortcut_of_the_list_opens_the_receive_window(): void
+    {
+        [$admin, $shopA, , $mk] = $this->ordersSetup();
+        $order = $mk($shopA, 'FF-ENV', 'sent', 1_000, '2026-12-05');
+
+        $this->actingAs($admin)->get(route('admin.suppliers.orders'))->assertOk()
+            ->assertSee(route('admin.suppliers.orders.show', $order) . '#receive', false);
+        // La fiche ouvre la fenêtre de réception quand on arrive avec #receive (avant : rien ne s'ouvrait).
+        $this->actingAs($admin)->get(route('admin.suppliers.orders.show', $order))->assertOk()
+            ->assertSee("location.hash === '#receive'", false);
+    }
 }

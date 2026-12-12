@@ -360,6 +360,13 @@
 
 @push('scripts')
 <script>
+// Raccourci « Réceptionner » de la liste des factures : ouvre directement la fenêtre de réception.
+if (location.hash === '#receive' && document.getElementById('receiveModal')) {
+    document.addEventListener('DOMContentLoaded', function() {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('receiveModal')).show();
+    });
+}
+
 document.querySelectorAll('.rcv-qty').forEach(function(input) {
     input.addEventListener('input', function() {
         const ordered = parseInt(this.dataset.ordered, 10);

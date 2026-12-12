@@ -18,6 +18,15 @@
 <div class="card mb-4">
     <div class="card-body">
         <form method="GET" class="row g-3">
+            <div class="col-md-2">
+                <label class="form-label" for="ordersShop">Boutique</label>
+                <select id="ordersShop" name="shop_id" class="form-select">
+                    <option value="">Toutes les boutiques</option>
+                    @foreach($shops as $shop)
+                        <option value="{{ $shop->id }}" {{ (string) request('shop_id') === (string) $shop->id ? 'selected' : '' }}>{{ $shop->name }}</option>
+                    @endforeach
+                </select>
+            </div>
             <div class="col-md-3">
                 <label class="form-label">Fournisseur</label>
                 <select aria-label="Fournisseur" name="supplier_id" class="form-select">
@@ -84,7 +93,7 @@
         <div class="card bg-primary text-white">
             <div class="card-body text-center">
                 <h3 class="mb-0">{{ number_format((float) $stats->received_total, 0, ',', ' ') }}</h3>
-                <small>Total FCFA</small>
+                <small>Total réceptionné (FCFA)</small>
             </div>
         </div>
     </div>
@@ -108,6 +117,7 @@
                         <tr>
                             <th>Référence</th>
                             <th>Date</th>
+                            <th>Boutique</th>
                             <th>Fournisseur</th>
                             <th>Articles</th>
                             <th class="text-end">Montant</th>
@@ -125,13 +135,14 @@
                                     </a>
                                 </td>
                                 <td>{{ $order->order_date->format('d/m/Y') }}</td>
+                                <td>{{ $order->shop->name ?? '-' }}</td>
                                 <td>
                                     <a href="{{ route('admin.suppliers.show', $order->supplier) }}" class="text-decoration-none">
                                         {{ $order->supplier->company_name }}
                                     </a>
                                 </td>
                                 <td>
-                                    <span class="badge bg-secondary">{{ $order->items->count() }} article(s)</span>
+                                    <span class="badge bg-secondary">{{ $order->items_count }} article(s)</span>
                                 </td>
                                 <td class="text-end fw-bold">{{ number_format($order->total_amount, 0, ',', ' ') }} FCFA</td>
                                 <td>
