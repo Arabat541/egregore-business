@@ -313,6 +313,32 @@ class ExpenseController extends Controller
     }
 
     /**
+     * Approbation et budget d'une catégorie : réservés à l'admin.
+     */
+    public function updateCategory(Request $request, ExpenseCategory $category)
+    {
+        $user = Auth::user();
+        if ($user->shop_id && $category->shop_id !== $user->shop_id) {
+            abort(403);
+        }
+
+        $validated = $request->validate([
+            'requires_approval' => 'required|boolean',
+            'monthly_budget'    => 'nullable|numeric|min:0',
+        ]);
+        $validated['requires_approval'] = (bool) $validated['requires_approval'];
+        $validated['monthly_budget'] = $validated['monthly_budget'] ?? null;
+
+        $old = $category->only(['requires_approval', 'monthly_budget']);
+        $category->update($validated);
+
+        \App\Models\ActivityLog::log('expense_category', $category, $old, $category->only(['requires_approval', 'monthly_budget']),
+            "Catégorie de dépenses « {$category->name} » : approbation et budget modifiés");
+
+        return back()->with('success', "Catégorie « {$category->name} » mise à jour.");
+    }
+
+    /**
      * Exporter les dépenses
      */
     public function export(Request $request)

@@ -225,6 +225,7 @@ Route::prefix('admin')
         Route::get('/expenses', [\App\Http\Controllers\Admin\ExpenseController::class, 'index'])->name('expenses.index');
         Route::get('/expenses/dashboard', [\App\Http\Controllers\Admin\ExpenseController::class, 'dashboard'])->name('expenses.dashboard');
         Route::get('/expenses/categories', [\App\Http\Controllers\Admin\ExpenseController::class, 'categories'])->name('expenses.categories');
+        Route::put('/expenses/categories/{category}', [\App\Http\Controllers\Admin\ExpenseController::class, 'updateCategory'])->name('expenses.categories.update');
         Route::get('/expenses/export', [\App\Http\Controllers\Admin\ExpenseController::class, 'export'])->name('expenses.export');
         // Avant /expenses/{expense}, sinon « pdf » est pris pour un numéro de dépense (404).
         Route::get('/expenses/pdf', [\App\Http\Controllers\Admin\ExpenseController::class, 'exportPdf'])->name('expenses.pdf');

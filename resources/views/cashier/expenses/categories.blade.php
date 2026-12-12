@@ -147,22 +147,12 @@
                                     <label class="form-label">Description</label>
                                     <textarea aria-label="Description" name="description" class="form-control" rows="2">{{ $category->description }}</textarea>
                                 </div>
-                                <div class="mb-3">
-                                    <label class="form-label">Budget mensuel (optionnel)</label>
-                                    <div class="input-group">
-                                        <input aria-label="Budget mensuel (optionnel)" type="number" name="monthly_budget" class="form-control" 
-                                               value="{{ $category->monthly_budget }}" min="0">
-                                        <span class="input-group-text">F</span>
-                                    </div>
-                                </div>
-                                <div class="form-check mb-2">
-                                    <input type="checkbox" name="requires_approval" value="1" class="form-check-input"
-                                           id="requires_approval_{{ $category->id }}"
-                                           {{ $category->requires_approval ? 'checked' : '' }}>
-                                    <label class="form-check-label" for="requires_approval_{{ $category->id }}">
-                                        Nécessite approbation admin
-                                    </label>
-                                </div>
+                                <p class="small text-muted mb-2">
+                                    <i class="bi bi-lock me-1"></i>
+                                    {{ $category->requires_approval ? 'Approbation admin requise' : 'Sans approbation' }}
+                                    · Budget : {{ $category->monthly_budget ? number_format($category->monthly_budget, 0, ',', ' ') . ' F' : 'aucun' }}
+                                    <br>Réglés par l'administrateur.
+                                </p>
                                 <div class="form-check">
                                     {{-- Une case décochée n'est pas envoyée : ce champ envoie 0 à la place --}}
                                     <input type="hidden" name="is_active" value="0">
@@ -219,18 +209,18 @@
                         <div class="col-md-6">
                             <label class="form-label">Icône</label>
                             <select aria-label="Icône" name="icon" class="form-select">
-                                <option value="fa-tag">🏷️ Tag (défaut)</option>
-                                <option value="fa-home">🏠 Maison (Loyer)</option>
-                                <option value="fa-bolt">⚡ Électricité</option>
-                                <option value="fa-car">🚗 Transport</option>
-                                <option value="fa-wrench">🔧 Maintenance</option>
-                                <option value="fa-phone">📞 Téléphone</option>
-                                <option value="fa-shopping-cart">🛒 Achats</option>
-                                <option value="fa-user-tie">👔 Salaires</option>
-                                <option value="fa-building">🏢 Location</option>
-                                <option value="fa-file-invoice">📄 Factures</option>
-                                <option value="fa-truck">🚚 Livraison</option>
-                                <option value="fa-tools">🛠️ Outils</option>
+                                <option value="bi-tag">🏷️ Tag (défaut)</option>
+                                <option value="bi-house">🏠 Maison (Loyer)</option>
+                                <option value="bi-lightning">⚡ Électricité</option>
+                                <option value="bi-car-front">🚗 Transport</option>
+                                <option value="bi-wrench">🔧 Maintenance</option>
+                                <option value="bi-telephone">📞 Téléphone</option>
+                                <option value="bi-cart">🛒 Achats</option>
+                                <option value="bi-person-badge">👔 Salaires</option>
+                                <option value="bi-building">🏢 Location</option>
+                                <option value="bi-file-earmark-text">📄 Factures</option>
+                                <option value="bi-truck">🚚 Livraison</option>
+                                <option value="bi-tools">🛠️ Outils</option>
                             </select>
                         </div>
                         <div class="col-md-6">
@@ -243,22 +233,11 @@
                         <textarea aria-label="Description" name="description" class="form-control" rows="2" 
                                   placeholder="Description de cette catégorie..."></textarea>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Budget mensuel (optionnel)</label>
-                        <div class="input-group">
-                            <input aria-label="Budget mensuel (optionnel)" type="number" name="monthly_budget" class="form-control" 
-                                   placeholder="Ex: 50000" min="0">
-                            <span class="input-group-text">F</span>
-                        </div>
-                        <small class="text-muted">Définir un budget pour suivre les dépenses</small>
-                    </div>
-                    <div class="form-check">
-                        <input type="checkbox" name="requires_approval" value="1" class="form-check-input" id="requires_approval_new">
-                        <label class="form-check-label" for="requires_approval_new">
-                            Nécessite approbation admin
-                        </label>
-                        <small class="d-block text-muted">Les dépenses de cette catégorie devront être approuvées</small>
-                    </div>
+                    <p class="small text-muted mb-0">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Les dépenses d'une nouvelle catégorie devront être approuvées par l'administrateur,
+                        qui peut ensuite lever l'approbation et fixer un budget.
+                    </p>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>

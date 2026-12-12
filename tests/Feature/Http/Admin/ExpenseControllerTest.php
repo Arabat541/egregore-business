@@ -404,4 +404,32 @@ final class ExpenseControllerTest extends TestCase
         $this->assertDatabaseHas('activity_logs', ['model_id' => $a->id, 'model_type' => Expense::class, 'description' => "Dépense approuvée: {$a->reference}"]);
         $this->assertDatabaseHas('activity_logs', ['model_id' => $b->id, 'model_type' => Expense::class, 'description' => "Dépense rejetée: {$b->reference}"]);
     }
+
+    public function test_admin_sets_approval_and_budget_of_a_category(): void
+    {
+        $salaires = ExpenseCategory::where('shop_id', $this->shop->id)->where('name', 'Salaires')->firstOrFail();
+
+        $this->actingAs($this->admin)->put(route('admin.expenses.categories.update', $salaires), [
+            'requires_approval' => 0, 'monthly_budget' => 200_000,
+        ])->assertRedirect()->assertSessionHasNoErrors();
+
+        $fresh = $salaires->fresh();
+        $this->assertFalse($fresh->requires_approval);
+        $this->assertSame(200_000.0, (float) $fresh->monthly_budget);
+        $this->assertDatabaseHas('activity_logs', ['model_id' => $salaires->id, 'model_type' => ExpenseCategory::class]);
+
+        $this->actingAs($this->admin)->put(route('admin.expenses.categories.update', $salaires), [
+            'requires_approval' => 1, 'monthly_budget' => '',
+        ]);
+        $this->assertTrue($salaires->fresh()->requires_approval);
+        $this->assertNull($salaires->fresh()->monthly_budget);
+    }
+
+    public function test_admin_categories_page_has_approval_and_budget_form(): void
+    {
+        $html = $this->actingAs($this->admin)->get(route('admin.expenses.categories'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('<input type="hidden" name="requires_approval" value="0">', $html);
+        $this->assertStringContainsString('name="monthly_budget"', $html);
+    }
 }

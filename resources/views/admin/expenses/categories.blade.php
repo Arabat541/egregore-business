@@ -106,6 +106,28 @@
                                 @endif
                             </div>
                         </div>
+
+                        {{-- Réservé à l'admin : la caisse ne peut pas modifier ces deux réglages --}}
+                        <form action="{{ route('admin.expenses.categories.update', $category) }}" method="POST"
+                              class="border-top mt-3 pt-3 d-print-none">
+                            @csrf
+                            @method('PUT')
+                            <div class="form-check form-switch mb-2">
+                                <input type="hidden" name="requires_approval" value="0">
+                                <input type="checkbox" name="requires_approval" value="1" class="form-check-input"
+                                       id="requires_approval_{{ $category->id }}" {{ $category->requires_approval ? 'checked' : '' }}>
+                                <label class="form-check-label small" for="requires_approval_{{ $category->id }}">
+                                    Dépenses à approuver par l'admin
+                                </label>
+                            </div>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text">Budget mensuel</span>
+                                <input aria-label="Budget mensuel de {{ $category->name }}" type="number" name="monthly_budget" min="0"
+                                       class="form-control" value="{{ $category->monthly_budget ? (int) $category->monthly_budget : '' }}" placeholder="aucun">
+                                <span class="input-group-text">F</span>
+                                <button type="submit" class="btn btn-outline-primary">Enregistrer</button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             </div>

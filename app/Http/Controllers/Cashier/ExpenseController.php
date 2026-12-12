@@ -274,17 +274,17 @@ class ExpenseController extends Controller
      */
     public function storeCategory(Request $request)
     {
+        // Approbation et budget sont réservés à l'admin : une catégorie créée en caisse
+        // demande l'approbation admin tant que l'admin n'en décide pas autrement.
         $validated = $request->validate([
             'name' => 'required|string|max:100',
             'icon' => 'nullable|string|max:50',
             'color' => 'required|string|max:20',
             'description' => 'nullable|string|max:500',
-            'monthly_budget' => 'nullable|numeric|min:0',
-            'requires_approval' => 'boolean',
         ]);
 
         try {
-            $this->categoryService->create($validated, Auth::user()->shop_id);
+            $this->categoryService->create($validated + ['requires_approval' => true], Auth::user()->shop_id);
 
             return back()->with('success', 'Catégorie créée avec succès.');
         } catch (HasHttpStatus $e) {
@@ -308,9 +308,8 @@ class ExpenseController extends Controller
             'icon' => 'nullable|string|max:50',
             'color' => 'required|string|max:20',
             'description' => 'nullable|string|max:500',
-            'monthly_budget' => 'nullable|numeric|min:0',
-            'requires_approval' => 'boolean',
             'is_active' => 'boolean',
+            // requires_approval et monthly_budget : réservés à l'admin (non modifiables ici)
         ]);
 
         try {

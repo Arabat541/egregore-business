@@ -258,4 +258,38 @@ final class ExpenseControllerTest extends TestCase
             ->assertSee('Caisse de ' . $this->cashier->name)
             ->assertSee('01/12/2026');
     }
+
+    public function test_cashier_cannot_set_approval_or_budget_on_new_category(): void
+    {
+        $this->actingAs($this->cashier)->post(route('cashier.expenses.categories.store'), [
+            'name' => 'Achats divers', 'color' => '#123456',
+            'requires_approval' => 0, 'monthly_budget' => 50_000,
+        ]);
+
+        $category = ExpenseCategory::where('name', 'Achats divers')->firstOrFail();
+        // Nouvelle catégorie de caissière : approbation admin tant que l'admin n'en décide pas autrement.
+        $this->assertTrue($category->requires_approval);
+        $this->assertNull($category->monthly_budget);
+    }
+
+    public function test_cashier_cannot_change_approval_or_budget_of_existing_category(): void
+    {
+        $this->actingAs($this->cashier)->put(route('cashier.expenses.categories.update', $this->requiresApprovalCategory), [
+            'name' => 'Salaires', 'color' => '#20c997',
+            'requires_approval' => 0, 'monthly_budget' => 1,
+        ])->assertSessionHasNoErrors();
+
+        $fresh = $this->requiresApprovalCategory->fresh();
+        $this->assertTrue($fresh->requires_approval);
+        $this->assertNull($fresh->monthly_budget);
+    }
+
+    public function test_category_forms_offer_only_displayable_icons(): void
+    {
+        $html = $this->actingAs($this->cashier)->get(route('cashier.expenses.categories'))->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('value="fa-', $html);
+        $this->assertStringNotContainsString('name="requires_approval"', $html);
+        $this->assertStringNotContainsString('name="monthly_budget"', $html);
+    }
 }
