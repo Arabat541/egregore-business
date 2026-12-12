@@ -30,7 +30,7 @@
                class="btn btn-outline-danger" target="_blank">
                 <i class="bi bi-file-earmark-pdf me-2"></i>PDF produits
             </a>
-            <a href="{{ route('admin.reports.sales.pdf', ['start_date' => $startDate, 'end_date' => $endDate, 'shop_id' => $shopId]) }}"
+            <a href="{{ route('admin.reports.sales.pdf', ['start_date' => $startDate, 'end_date' => $endDate, 'shop_id' => $shopId, 'client_filter' => $clientFilter, 'category_id' => $categoryId, 'product_id' => $productId]) }}"
                class="btn btn-danger" target="_blank">
                 <i class="bi bi-file-earmark-pdf me-2"></i>PDF rapport
             </a>

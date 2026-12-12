@@ -73,6 +73,9 @@ tbody td.st-cancelled { color: #dc3545; font-weight: bold; }
         @else
         <div class="badge">Toutes boutiques</div><br>
         @endif
+        @foreach($filterLabels ?? [] as $label)
+        <div class="badge">{{ $label }}</div><br>
+        @endforeach
         <div class="badge">Généré le {{ now()->format('d/m/Y à H:i') }}</div>
     </div>
 </div>

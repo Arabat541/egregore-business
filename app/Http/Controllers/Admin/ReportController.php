@@ -49,16 +49,15 @@ class ReportController extends Controller
     //  Rapport des ventes
     // ─────────────────────────────────────────────────────────
 
-    public function sales(Request $request)
+    /**
+     * Filtres du rapport des ventes, lus de la même façon par l'écran, les PDF et l'export CSV.
+     * Filtre client unifié : "c_{id}" = particulier, "r_{id}" = revendeur.
+     *
+     * @return array{0:string,1:?int,2:?int,3:?int,4:?int} [clientFilter, customerId, resellerId, categoryId, productId]
+     */
+    private function salesFilters(Request $request): array
     {
-        $startDate  = $request->get('start_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
-        $endDate    = $request->get('end_date', Carbon::now()->format('Y-m-d'));
-        $shopId     = $request->get('shop_id') ? (int) $request->get('shop_id') : null;
-        $categoryId = $request->get('category_id') ? (int) $request->get('category_id') : null;
-        $productId  = $request->get('product_id') ? (int) $request->get('product_id') : null;
-
-        // Filtre client unifié : "c_{id}" = particulier, "r_{id}" = revendeur
-        $clientFilter = $request->get('client_filter') ?? '';
+        $clientFilter = (string) ($request->get('client_filter') ?? '');
         $customerId   = null;
         $resellerId   = null;
         if (str_starts_with($clientFilter, 'c_')) {
@@ -70,6 +69,22 @@ class ReportController extends Controller
             $customerId   = (int) $request->get('customer_id');
             $clientFilter = 'c_' . $customerId;
         }
+
+        return [
+            $clientFilter,
+            $customerId,
+            $resellerId,
+            $request->get('category_id') ? (int) $request->get('category_id') : null,
+            $request->get('product_id') ? (int) $request->get('product_id') : null,
+        ];
+    }
+
+    public function sales(Request $request)
+    {
+        $startDate  = $request->get('start_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
+        $endDate    = $request->get('end_date', Carbon::now()->format('Y-m-d'));
+        $shopId     = $request->get('shop_id') ? (int) $request->get('shop_id') : null;
+        [$clientFilter, $customerId, $resellerId, $categoryId, $productId] = $this->salesFilters($request);
 
         $shops      = Shop::active()->orderBy('name')->get();
         $customers  = Customer::withoutGlobalScope('shop')
@@ -426,6 +441,9 @@ class ReportController extends Controller
         $endDate   = $request->get('end_date', Carbon::now()->format('Y-m-d'));
         $shopId    = $request->get('shop_id') ? (int) $request->get('shop_id') : null;
         $shop      = $shopId ? Shop::find($shopId) : null;
+        // Mêmes filtres que l'écran du rapport
+        [, $customerId, $resellerId, $categoryId, $productId] = $this->salesFilters($request);
+        $f = [$customerId, $categoryId, $productId, $resellerId];
 
         [
             'totalSales'    => $totalSales,
@@ -433,33 +451,37 @@ class ReportController extends Controller
             'totalPaid'     => $totalPaid,
             'totalCredit'   => $totalCredit,
             'totalDiscount' => $totalDiscount,
-        ] = $this->salesService->getKpis($startDate, $endDate, $shopId);
+        ] = $this->salesService->getKpis($startDate, $endDate, $shopId, ...$f);
 
-        $salesByPayment    = $this->salesService->getByPayment($startDate, $endDate, $shopId);
-        $salesByClientType = $this->salesService->getByClientType($startDate, $endDate, $shopId);
-        $salesByDay        = $this->salesService->getByDay($startDate, $endDate, $shopId);
+        $salesByPayment    = $this->salesService->getByPayment($startDate, $endDate, $shopId, ...$f);
+        $salesByClientType = $this->salesService->getByClientType($startDate, $endDate, $shopId, ...$f);
+        $salesByDay        = $this->salesService->getByDay($startDate, $endDate, $shopId, ...$f);
 
-        // PDF orders top products by revenue, not quantity
-        $topProducts = SaleItem::whereHas('sale', fn($sq) =>
-                $sq->withoutGlobalScope('shop')
-                   ->where('payment_status', '!=', 'cancelled')
-                   ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
-                   ->when($shopId, fn($r) => $r->where('shop_id', $shopId))
-            )
-            ->with('product')
-            ->select('product_id', DB::raw('SUM(quantity) as total_qty'), DB::raw('SUM(total_price) as total_revenue'))
-            ->groupBy('product_id')->orderByDesc('total_revenue')->limit(15)->get();
+        // Le PDF classe les produits par CA (après remise globale), pas par quantité
+        $topProducts = $this->salesService->getTopProducts($startDate, $endDate, $shopId, $customerId, $categoryId, $productId, 15, $resellerId, 'total_revenue');
 
         $cancelledSales = Sale::withoutGlobalScope('shop')
             ->where('payment_status', 'cancelled')
             ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
             ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
+            ->when($customerId, fn($q) => $q->where('customer_id', $customerId))
+            ->when($resellerId, fn($q) => $q->where('reseller_id', $resellerId))
+            ->when($categoryId, fn($q) => $q->whereHas('items.product', fn($sq) => $sq->where('category_id', $categoryId)))
+            ->when($productId, fn($q) => $q->whereHas('items', fn($sq) => $sq->where('product_id', $productId)))
             ->with(['customer', 'reseller', 'user', 'items.product'])
             ->orderByDesc('created_at')
             ->get();
 
+        // Filtres affichés dans l'en-tête du PDF
+        $filterLabels = array_values(array_filter([
+            $customerId ? 'Client : ' . (Customer::withoutGlobalScope('shop')->find($customerId)?->full_name ?? '#' . $customerId) : null,
+            $resellerId ? 'Revendeur : ' . (Reseller::withoutGlobalScope('shop')->find($resellerId)?->company_name ?? '#' . $resellerId) : null,
+            $categoryId ? 'Catégorie : ' . (Category::withoutGlobalScopes()->find($categoryId)?->name ?? '#' . $categoryId) : null,
+            $productId ? 'Produit : ' . (Product::withoutGlobalScopes()->find($productId)?->name ?? '#' . $productId) : null,
+        ]));
+
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.reports.sales-pdf', compact(
-            'startDate', 'endDate', 'shop',
+            'startDate', 'endDate', 'shop', 'filterLabels',
             'totalSales', 'totalRevenue', 'totalPaid', 'totalCredit', 'totalDiscount',
             'salesByPayment', 'salesByClientType', 'topProducts', 'salesByDay', 'cancelledSales'
         ))->setPaper('a4', 'portrait');
@@ -657,15 +679,9 @@ class ReportController extends Controller
         $startDate  = $request->get('start_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
         $endDate    = $request->get('end_date', Carbon::now()->format('Y-m-d'));
         $shopId     = $request->get('shop_id') ? (int) $request->get('shop_id') : null;
-        $categoryId = $request->get('category_id') ? (int) $request->get('category_id') : null;
-        $productId  = $request->get('product_id') ? (int) $request->get('product_id') : null;
         $shop       = $shopId ? Shop::find($shopId) : null;
-
-        // Même filtre client que l'écran : "c_{id}" = particulier, "r_{id}" = revendeur
-        $clientFilter = (string) $request->get('client_filter', '');
-        $customerId = str_starts_with($clientFilter, 'c_') ? ((int) substr($clientFilter, 2) ?: null)
-            : ($request->get('customer_id') ? (int) $request->get('customer_id') : null);
-        $resellerId = str_starts_with($clientFilter, 'r_') ? ((int) substr($clientFilter, 2) ?: null) : null;
+        // Mêmes filtres que l'écran du rapport
+        [, $customerId, $resellerId, $categoryId, $productId] = $this->salesFilters($request);
 
         $itemsQuery = SaleItem::query()
             ->join('products', 'sale_items.product_id', '=', 'products.id')
@@ -751,15 +767,10 @@ class ReportController extends Controller
     protected function exportSales(Request $request, string $startDate, string $endDate)
     {
         // Mêmes ventes et mêmes filtres que l'écran du rapport : sans les ventes annulées.
-        $clientFilter = (string) $request->get('client_filter', '');
+        [, $customerId, $resellerId, $categoryId, $productId] = $this->salesFilters($request);
         $query = $this->salesService->baseQuery(
-            $startDate,
-            $endDate,
-            $request->integer('shop_id') ?: null,
-            str_starts_with($clientFilter, 'c_') ? ((int) substr($clientFilter, 2) ?: null) : ($request->integer('customer_id') ?: null),
-            $request->integer('category_id') ?: null,
-            $request->integer('product_id') ?: null,
-            str_starts_with($clientFilter, 'r_') ? ((int) substr($clientFilter, 2) ?: null) : null,
+            $startDate, $endDate, $request->integer('shop_id') ?: null,
+            $customerId, $categoryId, $productId, $resellerId,
         );
 
         $filename = 'ventes_' . $startDate . '_' . $endDate . '.csv';

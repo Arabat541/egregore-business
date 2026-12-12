@@ -148,4 +148,36 @@ final class SalesReportServiceTest extends TestCase
         $this->actingAs($admin)->get(route('admin.reports.sales', ['client_filter' => 'r_' . $this->reseller->id]))
             ->assertOk()->assertSee('client_filter=r_' . $this->reseller->id, false);
     }
+
+    public function test_summary_pdf_follows_the_report_filters(): void
+    {
+        $admin = User::factory()->create(['shop_id' => $this->shop->id]);
+        $admin->assignRole('admin');
+        $cat = \App\Models\Category::withoutGlobalScopes()->create(['name' => 'Pièces', 'slug' => 'pieces-2', 'is_active' => true, 'shop_id' => $this->shop->id]);
+        $p1 = \App\Models\Product::withoutGlobalScopes()->create(['shop_id' => $this->shop->id, 'category_id' => $cat->id, 'name' => 'Écran A10', 'sku' => 'ECR-X1', 'purchase_price' => 1_000, 'normal_price' => 3_000, 'quantity_in_stock' => 10, 'is_active' => true]);
+        $p2 = \App\Models\Product::withoutGlobalScopes()->create(['shop_id' => $this->shop->id, 'category_id' => $cat->id, 'name' => 'Batterie', 'sku' => 'BAT-X2', 'purchase_price' => 1_000, 'normal_price' => 3_000, 'quantity_in_stock' => 10, 'is_active' => true]);
+        $today = now()->format('Y-m-d H:i:s');
+        foreach ([[$this->reseller, $p1, 'paid'], [$this->otherReseller, $p2, 'paid'], [$this->otherReseller, $p2, 'cancelled']] as [$res, $prod, $status]) {
+            $sale = $this->sale(['reseller_id' => $res->id, 'total_amount' => 3_000, 'payment_status' => $status], $today);
+            \App\Models\SaleItem::create(['sale_id' => $sale->id, 'product_id' => $prod->id, 'quantity' => 1, 'unit_price' => 3_000, 'total_price' => 3_000, 'purchase_cost' => 1_000, 'discount' => 0]);
+        }
+        $this->repairWithParts(7_000, $today);
+
+        $data = null;
+        \Illuminate\Support\Facades\View::composer('admin.reports.sales-pdf', function ($v) use (&$data) { $data = $v->getData(); });
+        $filters = ['start_date' => now()->format('Y-m-d'), 'end_date' => now()->format('Y-m-d'), 'client_filter' => 'r_' . $this->reseller->id];
+
+        $this->actingAs($admin)->get(route('admin.reports.sales.pdf', $filters))->assertOk();
+
+        $this->assertNotNull($data);
+        $this->assertEquals(3_000, $data['totalRevenue'], 'Seulement les ventes du revendeur, sans les pièces');
+        $this->assertSame(1, (int) $data['totalSales']);
+        $this->assertEquals(['Écran A10'], $data['topProducts']->map(fn($r) => $r->product->name)->all());
+        $this->assertCount(0, $data['cancelledSales'], 'La vente annulée appartient à un autre revendeur');
+        $this->assertContains('Revendeur : Ets Bamba', $data['filterLabels']);
+
+        // Le lien de l'écran transmet les filtres au PDF résumé.
+        $html = $this->actingAs($admin)->get(route('admin.reports.sales', ['client_filter' => 'r_' . $this->reseller->id, 'category_id' => $cat->id]))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#reports/sales/pdf\?[^"]*client_filter=r_' . $this->reseller->id . '[^"]*category_id=' . $cat->id . '#', html_entity_decode($html));
+    }
 }

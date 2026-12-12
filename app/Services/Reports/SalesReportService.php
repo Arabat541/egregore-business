@@ -309,6 +309,7 @@ final class SalesReportService
         ?int $productId  = null,
         int $limit = 10,
         ?int $resellerId = null,
+        string $orderBy = 'total_qty', // ou 'total_revenue'
     ): Collection {
         // JOIN avec sales pour pondérer le CA par article selon la remise globale :
         // total_revenue = SUM(item.total_price × sale.total_amount / NULLIF(sale.subtotal, 0))
@@ -327,7 +328,7 @@ final class SalesReportService
                 DB::raw('SUM(sale_items.total_price * sales.total_amount / NULLIF(sales.subtotal, 0)) as total_revenue'),
             )
             ->groupBy('sale_items.product_id')
-            ->orderByDesc('total_qty')
+            ->orderByDesc($orderBy === 'total_revenue' ? 'total_revenue' : 'total_qty')
             ->limit($limit)
             ->get();
     }
