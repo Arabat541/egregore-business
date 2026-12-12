@@ -100,16 +100,22 @@
                         <td>{{ $reseller->phone }}</td>
                         <td>{{ number_format($reseller->credit_limit, 0, ',', ' ') }} FCFA</td>
                         <td>
-                            <span class="badge bg-danger fs-6">{{ number_format($reseller->shop_debt, 0, ',', ' ') }} FCFA</span>
+                            @if((float) $reseller->shop_debt > 0)
+                                <span class="badge bg-danger fs-6">{{ number_format((float) $reseller->shop_debt, 0, ',', ' ') }} FCFA</span>
+                            @else
+                                <span class="badge bg-success">Ne doit rien</span>
+                            @endif
                         </td>
                         <td>
                             <a href="{{ route('cashier.reseller-payments.show', $reseller) }}" class="btn btn-sm btn-outline-info">
                                 <i class="bi bi-eye"></i> Détails
                             </a>
+                            @if((float) $reseller->shop_debt > 0)
                             <button type="button" class="btn btn-sm btn-success" 
                                     data-bs-toggle="modal" data-bs-target="#paymentModal{{ $reseller->id }}">
                                 <i class="bi bi-cash"></i> Paiement
                             </button>
+                            @endif
                         </td>
                     </tr>
                     

@@ -39,14 +39,17 @@ class ResellerPaymentController extends Controller
                 ->where('shop_id', $shopId)
                 ->where('amount_due', '>', 0)
             ], 'amount_due'
-        )
-        ->whereHas('sales', fn($q) => $q->withoutGlobalScope('shop')
-            ->where('shop_id', $shopId)
-            ->where('amount_due', '>', 0)
         );
 
         if ($request->filled('search')) {
+            // Recherche : aussi les revendeurs qui ne doivent plus rien, pour pouvoir
+            // ouvrir leur page et annuler un paiement fait par erreur.
             $query->search((string) $request->search); // nom, contact ou téléphone
+        } else {
+            $query->whereHas('sales', fn($q) => $q->withoutGlobalScope('shop')
+                ->where('shop_id', $shopId)
+                ->where('amount_due', '>', 0)
+            );
         }
 
         $resellersWithDebt = $query->orderByDesc('shop_debt')->paginate(20);

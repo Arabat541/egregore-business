@@ -21,6 +21,11 @@
             <i class="bi bi-file-text"></i> Relevé de compte
         </a>
         @endif
+        @if($routePrefix === 'cashier')
+        <a href="{{ route('cashier.reseller-payments.show', $reseller) }}" class="btn btn-info">
+            <i class="bi bi-cash-stack"></i> Paiements et créances
+        </a>
+        @endif
         <a href="{{ route($routePrefix . '.resellers.edit', $reseller) }}" class="btn btn-primary">
             <i class="bi bi-pencil"></i> Modifier
         </a>

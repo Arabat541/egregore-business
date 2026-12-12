@@ -419,4 +419,26 @@ final class ResellerPaymentControllerTest extends TestCase
 
         $this->assertNull(\App\Models\ResellerPayment::latest('id')->first()->sale_id);
     }
+
+    public function test_payment_that_cleared_all_debt_can_still_be_found_and_cancelled(): void
+    {
+        // Paiement par erreur qui solde toute la dette : le revendeur ne doit plus rien.
+        $this->actingAs($this->cashier)->post(route('cashier.reseller-payments.store', $this->reseller), [
+            'cash_amount' => 20_000, 'payment_method_id' => $this->paymentMethod->id,
+        ])->assertSessionHas('success');
+        $this->assertSame(0.0, (float) $this->reseller->fresh()->current_debt);
+        $payment = \App\Models\ResellerPayment::latest('id')->first();
+
+        // La recherche de l'écran Créances le retrouve quand même, avec le lien vers sa page.
+        $this->actingAs($this->cashier)->get(route('cashier.reseller-payments.index', ['search' => 'ACME']))
+            ->assertOk()->assertSee(route('cashier.reseller-payments.show', $this->reseller), false);
+        // La fiche revendeur mène aussi à ses paiements.
+        $this->actingAs($this->cashier)->get(route('cashier.resellers.show', $this->reseller))
+            ->assertOk()->assertSee(route('cashier.reseller-payments.show', $this->reseller), false);
+        // Sa page propose l'annulation, et l'annulation rétablit la dette.
+        $this->actingAs($this->cashier)->get(route('cashier.reseller-payments.show', $this->reseller))
+            ->assertOk()->assertSee(route('cashier.reseller-payments.cancel-form', [$this->reseller, $payment]), false);
+        $this->cancelAs($this->cashier, $this->reseller, $payment)->assertSessionHas('success');
+        $this->assertSame(20_000.0, (float) $this->reseller->fresh()->current_debt);
+    }
 }
