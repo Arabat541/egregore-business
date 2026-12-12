@@ -34,7 +34,7 @@ class StockTransferController extends Controller
         $shopId = Auth::user()->shop_id;
 
         // Transferts entrants
-        $inQuery = StockTransfer::with(['fromShop', 'toShop', 'user'])
+        $inQuery = StockTransfer::with(['fromShop', 'toShop', 'user', 'items'])
             ->where('to_shop_id', $shopId)
             ->orderBy('created_at', 'desc');
 
@@ -56,12 +56,14 @@ class StockTransferController extends Controller
                             ->where('status', 'in_transit')
                             ->count();
 
-        // Transferts sortants (initiés par cette boutique)
-        $outgoingTransfers = StockTransfer::with(['fromShop', 'toShop', 'user'])
+        // Transferts sortants (initiés par cette boutique) : paginés à part, mêmes dates que les entrants.
+        $outgoingTransfers = StockTransfer::with(['fromShop', 'toShop', 'user', 'items'])
             ->where('from_shop_id', $shopId)
+            ->when($request->filled('date_from'), fn($q) => $q->whereDate('created_at', '>=', $request->date_from))
+            ->when($request->filled('date_to'), fn($q) => $q->whereDate('created_at', '<=', $request->date_to))
             ->orderBy('created_at', 'desc')
-            ->limit(50)
-            ->get();
+            ->paginate(20, ['*'], 'sortants')
+            ->withQueryString();
 
         return view('cashier.stock-transfers.index', compact('transfers', 'pendingCount', 'outgoingTransfers'));
     }

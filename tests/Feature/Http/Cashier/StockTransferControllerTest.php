@@ -107,4 +107,36 @@ final class StockTransferControllerTest extends TestCase
         $this->assertNotNull($destProduct);
         $this->assertSame(4, $destProduct->quantity_in_stock);
     }
+
+    public function test_transfer_list_paginates_and_filters_outgoing_and_shows_cancelled_incoming(): void
+    {
+        $make = function (string $ref, int $from, int $to, string $status, string $date) {
+            $t = StockTransfer::create(['reference' => $ref, 'from_shop_id' => $from, 'to_shop_id' => $to, 'user_id' => $this->adminNoShop->id, 'status' => $status]);
+            $t->forceFill(['created_at' => $date])->save();
+        };
+        // 60 transferts sortants de A : plus que l'ancienne limite de 50.
+        for ($i = 1; $i <= 60; $i++) {
+            $make(sprintf('TRF-OUT%02d', $i), $this->shopA->id, $this->shopB->id, StockTransfer::STATUS_RECEIVED, '2026-11-' . sprintf('%02d', min(28, $i % 28 + 1)) . ' 10:00:00');
+        }
+        $make('TRF-OUT-DEC', $this->shopA->id, $this->shopB->id, StockTransfer::STATUS_RECEIVED, '2026-12-05 10:00:00');
+        $make('TRF-IN-ANNULE', $this->shopB->id, $this->shopA->id, StockTransfer::STATUS_CANCELLED, '2026-12-05 11:00:00');
+
+        // Toutes les demandes sortantes sont atteignables par pages.
+        $seen = [];
+        for ($page = 1; $page <= 5; $page++) {
+            $html = $this->actingAs($this->cashierA)->get(route('cashier.stock-transfers.index', ['sortants' => $page]))->assertOk()->getContent();
+            preg_match_all('#TRF-OUT(\d{2}|-DEC)#', $html, $m);
+            $seen = array_merge($seen, $m[0]);
+        }
+        $this->assertCount(61, array_unique($seen));
+
+        // Les dates filtrent aussi les sortants.
+        $this->actingAs($this->cashierA)->get(route('cashier.stock-transfers.index', ['date_from' => '2026-12-01']))
+            ->assertOk()->assertSee('TRF-OUT-DEC')->assertDontSee('TRF-OUT01');
+
+        // Un transfert entrant annulé se retrouve avec le filtre « Annulés ».
+        $html = $this->actingAs($this->cashierA)->get(route('cashier.stock-transfers.index', ['status' => 'cancelled']))
+            ->assertOk()->assertSee('TRF-IN-ANNULE')->getContent();
+        $this->assertMatchesRegularExpression('#<option value="cancelled"\s+selected#', $html);
+    }
 }

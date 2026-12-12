@@ -37,6 +37,7 @@
                     <option value="in_transit" {{ request('status') == 'in_transit' ? 'selected' : '' }}>En transit (à confirmer)</option>
                     <option value="received"   {{ request('status') == 'received'   ? 'selected' : '' }}>Reçus</option>
                     <option value="completed"  {{ request('status') == 'completed'  ? 'selected' : '' }}>Validés (ancien)</option>
+                    <option value="cancelled"  {{ request('status') == 'cancelled'  ? 'selected' : '' }}>Annulés</option>
                 </select>
             </div>
             <div class="col-md-3">
@@ -169,6 +170,9 @@
                     </tbody>
                 </table>
             </div>
+            @if($outgoingTransfers->hasPages())
+                <div class="d-flex justify-content-center">{{ $outgoingTransfers->links() }}</div>
+            @endif
         @endif
     </div>
 </div>
