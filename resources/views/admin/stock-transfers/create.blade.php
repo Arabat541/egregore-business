@@ -181,6 +181,11 @@ document.addEventListener('DOMContentLoaded', function() {
     
     let products = [];
     let selectedItems = {};
+
+    // Les noms de produits sont saisis par les utilisateurs : on les échappe avant de les insérer dans la page.
+    function escapeHtml(value) {
+        return String(value ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+    }
     
     // Charger les produits de la boutique source
     fromShopSelect.addEventListener('change', function() {
@@ -193,6 +198,11 @@ document.addEventListener('DOMContentLoaded', function() {
         if (toShopSelect.value === shopId) {
             toShopSelect.value = '';
         }
+
+        // Les produits choisis appartenaient à l'ancienne boutique source : la sélection repart de zéro.
+        selectedItems = {};
+        productSearch.value = '';
+        updateSummary();
         
         if (!shopId) {
             productsEmpty.classList.remove('d-none');
@@ -227,8 +237,8 @@ document.addEventListener('DOMContentLoaded', function() {
     function renderProducts(filter = '') {
         productsList.innerHTML = '';
         
-        const filtered = products.filter(p => 
-            p.name.toLowerCase().includes(filter)
+        const filtered = products.filter(p =>
+            p.name.toLowerCase().includes(filter) || (p.sku || '').toLowerCase().includes(filter)
         );
         
         if (filtered.length === 0) {
@@ -241,13 +251,14 @@ document.addEventListener('DOMContentLoaded', function() {
             const row = document.createElement('tr');
             row.innerHTML = `
                 <td>
-                    <strong>${product.name}</strong>
+                    <strong>${escapeHtml(product.name)}</strong>
+                    ${product.sku ? `<br><small class="text-muted">${escapeHtml(product.sku)}</small>` : ''}
                 </td>
-                <td>${product.category}</td>
+                <td>${escapeHtml(product.category)}</td>
                 <td class="text-center"><span class="badge bg-secondary">${product.quantity}</span></td>
                 <td class="text-center" style="width: 100px;">
                     <input type="number" class="form-control form-control-sm transfer-qty" 
-                           data-id="${product.id}" data-name="${product.name}" 
+                           data-id="${product.id}" data-name="${escapeHtml(product.name)}"
                            data-price="${product.purchase_price}" data-max="${product.quantity}"
                            value="${selected ? selected.quantity : ''}" 
                            min="1" max="${product.quantity}" placeholder="0">
@@ -331,7 +342,7 @@ document.addEventListener('DOMContentLoaded', function() {
             
             const row = document.createElement('tr');
             row.innerHTML = `
-                <td>${item.name}</td>
+                <td>${escapeHtml(item.name)}</td>
                 <td class="text-center">${item.quantity}</td>
                 <td>
                     <button type="button" class="btn btn-sm btn-outline-danger remove-item" data-id="${item.product_id}" title="Retirer du transfert" aria-label="Retirer du transfert">
@@ -365,6 +376,11 @@ document.addEventListener('DOMContentLoaded', function() {
     toShopSelect.addEventListener('change', function() {
         submitBtn.disabled = !this.value || Object.keys(selectedItems).length === 0;
     });
+
+    // Retour après une erreur : la boutique source est resélectionnée, on recharge ses produits.
+    if (fromShopSelect.value) {
+        fromShopSelect.dispatchEvent(new Event('change'));
+    }
 });
 </script>
 @endpush

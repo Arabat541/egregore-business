@@ -276,4 +276,36 @@ final class StockTransferControllerTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.stock-transfers.show', $transfer))->assertOk()
             ->assertSee('max="4"', false);
     }
+
+    public function test_store_adds_up_the_same_product_listed_twice_before_checking_stock(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shopA->id, 'quantity_in_stock' => 5]);
+
+        $this->actingAs($this->admin)->from(route('admin.stock-transfers.create'))->post(route('admin.stock-transfers.store'), [
+            'from_shop_id' => $this->shopA->id, 'to_shop_id' => $this->shopB->id,
+            'items' => [['product_id' => $product->id, 'quantity' => 3], ['product_id' => $product->id, 'quantity' => 3]],
+        ])->assertRedirect(route('admin.stock-transfers.create'))->assertSessionHas('error');
+
+        $this->assertSame(0, StockTransfer::count(), '3 + 3 = 6 pour un stock de 5 : refusé');
+    }
+
+    public function test_store_error_keeps_the_chosen_shops(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shopA->id, 'quantity_in_stock' => 1]);
+
+        $this->actingAs($this->admin)->from(route('admin.stock-transfers.create'))->post(route('admin.stock-transfers.store'), [
+            'from_shop_id' => $this->shopA->id, 'to_shop_id' => $this->shopB->id, 'notes' => 'Pour la vitrine',
+            'items' => [['product_id' => $product->id, 'quantity' => 9]],
+        ])->assertSessionHas('error')->assertSessionHasInput('to_shop_id', (string) $this->shopB->id)
+          ->assertSessionHasInput('notes', 'Pour la vitrine');
+    }
+
+    public function test_create_page_escapes_product_names_and_searches_by_reference(): void
+    {
+        $html = $this->actingAs($this->admin)->get(route('admin.stock-transfers.create'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('function escapeHtml', $html);
+        $this->assertStringNotContainsString('<strong>${product.name}</strong>', $html, 'Nom de produit inséré sans échappement');
+        $this->assertStringContainsString('(p.sku || \'\').toLowerCase().includes(filter)', $html);
+    }
 }

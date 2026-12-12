@@ -103,17 +103,20 @@ class StockTransferController extends Controller
             'notes'                  => 'nullable|string|max:1000',
         ]);
 
-        foreach ($request->items as $item) {
-            $product = Product::where('id', $item['product_id'])
+        // Un même produit sur deux lignes : on contrôle le stock sur la quantité cumulée.
+        $quantities = collect($request->items)->groupBy('product_id')->map(fn ($lines) => $lines->sum('quantity'));
+
+        foreach ($quantities as $productId => $quantity) {
+            $product = Product::where('id', $productId)
                 ->where('shop_id', $request->from_shop_id)
                 ->first();
 
             if (!$product) {
-                return back()->with('error', "Un produit sélectionné n'appartient pas à la boutique source.");
+                return back()->withInput()->with('error', "Un produit sélectionné n'appartient pas à la boutique source.");
             }
 
-            if ($product->quantity_in_stock < $item['quantity']) {
-                return back()->with('error', "Stock insuffisant pour {$product->name}. Disponible: {$product->quantity_in_stock}");
+            if ($product->quantity_in_stock < $quantity) {
+                return back()->withInput()->with('error', "Stock insuffisant pour {$product->name}. Disponible: {$product->quantity_in_stock}");
             }
         }
 
@@ -130,7 +133,7 @@ class StockTransferController extends Controller
                 ->with('success', 'Transfert créé avec succès. En attente de validation.');
 
         } catch (\Exception $e) {
-            return back()->with('error', $this->handleException($e, 'Erreur lors de la création du transfert'));
+            return back()->withInput()->with('error', $this->handleException($e, 'Erreur lors de la création du transfert'));
         }
     }
 
