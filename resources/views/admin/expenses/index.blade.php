@@ -157,6 +157,15 @@
     </div>
 
     <!-- Liste des dépenses -->
+    @if($selection->count > 0)
+        <div class="d-flex flex-wrap gap-3 align-items-center mb-2 small">
+            <span class="text-muted">{{ $selection->count }} dépense(s) dans la sélection</span>
+            <span>Total approuvé : <strong class="text-danger">{{ number_format((float) $selection->approved_total, 0, ',', ' ') }} F</strong></span>
+            @if((float) $selection->pending_total > 0)
+                <span>En attente : <strong>{{ number_format((float) $selection->pending_total, 0, ',', ' ') }} F</strong></span>
+            @endif
+        </div>
+    @endif
     <div class="card shadow-sm">
         <div class="card-body p-0">
             @if($expenses->isEmpty())

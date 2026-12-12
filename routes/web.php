@@ -226,6 +226,8 @@ Route::prefix('admin')
         Route::get('/expenses/dashboard', [\App\Http\Controllers\Admin\ExpenseController::class, 'dashboard'])->name('expenses.dashboard');
         Route::get('/expenses/categories', [\App\Http\Controllers\Admin\ExpenseController::class, 'categories'])->name('expenses.categories');
         Route::get('/expenses/export', [\App\Http\Controllers\Admin\ExpenseController::class, 'export'])->name('expenses.export');
+        // Avant /expenses/{expense}, sinon « pdf » est pris pour un numéro de dépense (404).
+        Route::get('/expenses/pdf', [\App\Http\Controllers\Admin\ExpenseController::class, 'exportPdf'])->name('expenses.pdf');
         Route::get('/expenses/{expense}', [\App\Http\Controllers\Admin\ExpenseController::class, 'show'])->name('expenses.show');
         Route::post('/expenses/{expense}/approve', [\App\Http\Controllers\Admin\ExpenseController::class, 'approve'])->name('expenses.approve');
         Route::post('/expenses/{expense}/reject', [\App\Http\Controllers\Admin\ExpenseController::class, 'reject'])->name('expenses.reject');
@@ -346,8 +348,6 @@ Route::prefix('admin')
         // Relevé de créance revendeur (rapport global — URL distincte de accountStatement)
         Route::get('/resellers/{reseller}/report-statement', [ReportController::class, 'resellerStatement'])->name('resellers.report-statement');
         Route::get('/resellers/{reseller}/report-statement/pdf', [ReportController::class, 'resellerStatementPdf'])->name('resellers.report-statement.pdf');
-        // Dépenses PDF
-        Route::get('/expenses/pdf', [\App\Http\Controllers\Admin\ExpenseController::class, 'exportPdf'])->name('expenses.pdf');
 
         // ==================== SÉCURITÉ ====================
         Route::prefix('security')->name('security.')->group(function () {

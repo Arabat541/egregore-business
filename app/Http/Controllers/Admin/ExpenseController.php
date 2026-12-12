@@ -27,53 +27,21 @@ class ExpenseController extends Controller
     public function index(Request $request)
     {
         $user = Auth::user();
-        
-        $query = Expense::with(['category', 'user', 'shop', 'approver'])
+        $shops = $user->shop_id ? collect() : Shop::orderBy('name')->get();
+
+        $query = $this->filteredQuery($request);
+
+        // Total de toute la sélection filtrée (toutes les pages, pas seulement celle affichée)
+        $selection = (clone $query)->toBase()->selectRaw(
+            "COUNT(*) as count,
+             COALESCE(SUM(CASE WHEN status = 'approved' THEN amount ELSE 0 END), 0) as approved_total,
+             COALESCE(SUM(CASE WHEN status = 'pending' THEN amount ELSE 0 END), 0) as pending_total"
+        )->first();
+
+        $expenses = $query->with(['category', 'user', 'shop', 'approver'])
             ->orderBy('expense_date', 'desc')
-            ->orderBy('created_at', 'desc');
-
-        // Filtre par boutique
-        if ($user->shop_id) {
-            $query->where('shop_id', $user->shop_id);
-            $shops = collect();
-        } else {
-            $shops = Shop::orderBy('name')->get();
-            if ($request->filled('shop_id')) {
-                $query->where('shop_id', $request->shop_id);
-            }
-        }
-
-        // Autres filtres
-        if ($request->filled('category')) {
-            $this->filterByCategoryName($query, $request->category);
-        }
-
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-
-        if ($request->filled('payment_method')) {
-            $query->where('payment_method', $request->payment_method);
-        }
-
-        if ($request->filled('date_from')) {
-            $query->whereDate('expense_date', '>=', $request->date_from);
-        }
-
-        if ($request->filled('date_to')) {
-            $query->whereDate('expense_date', '<=', $request->date_to);
-        }
-
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->where(function ($q) use ($search) {
-                $q->where('reference', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%")
-                    ->orWhere('beneficiary', 'like', "%{$search}%");
-            });
-        }
-
-        $expenses = $query->paginate(25)->withQueryString();
+            ->orderBy('created_at', 'desc')
+            ->paginate(25)->withQueryString();
 
         // Statistiques
         $statsQuery = Expense::query();
@@ -97,6 +65,7 @@ class ExpenseController extends Controller
 
         return view('admin.expenses.index', compact(
             'expenses',
+            'selection',
             'categories',
             'shops',
             'todayTotal',
@@ -112,26 +81,14 @@ class ExpenseController extends Controller
     public function exportPdf(Request $request)
     {
         $user = Auth::user();
+        $shop = $user->shop_id
+            ? $user->shop
+            : ($request->filled('shop_id') ? Shop::find($request->shop_id) : null);
 
-        $query = Expense::with(['category', 'user', 'shop', 'approver'])
-            ->orderBy('expense_date', 'desc');
-
-        if ($user->shop_id) {
-            $query->where('shop_id', $user->shop_id);
-            $shop = $user->shop;
-        } else {
-            $shopId = $request->filled('shop_id') ? $request->shop_id : null;
-            if ($shopId) $query->where('shop_id', $shopId);
-            $shop = $shopId ? \App\Models\Shop::find($shopId) : null;
-        }
-
-        if ($request->filled('category'))        $this->filterByCategoryName($query, $request->category);
-        if ($request->filled('status'))          $query->where('status', $request->status);
-        if ($request->filled('payment_method'))  $query->where('payment_method', $request->payment_method);
-        if ($request->filled('date_from'))       $query->whereDate('expense_date', '>=', $request->date_from);
-        if ($request->filled('date_to'))         $query->whereDate('expense_date', '<=', $request->date_to);
-
-        $expenses = $query->get();
+        $expenses = $this->filteredQuery($request)
+            ->with(['category', 'user', 'shop', 'approver'])
+            ->orderBy('expense_date', 'desc')
+            ->get();
 
         $totalApproved = $expenses->where('status', 'approved')->sum('amount');
         $totalPending  = $expenses->where('status', 'pending')->sum('amount');
@@ -348,27 +305,11 @@ class ExpenseController extends Controller
      */
     public function export(Request $request)
     {
-        $user = Auth::user();
-        
-        $query = Expense::with(['category', 'user', 'shop'])
-            ->approved()
-            ->orderBy('expense_date', 'desc');
-
-        if ($user->shop_id) {
-            $query->where('shop_id', $user->shop_id);
-        } elseif ($request->filled('shop_id')) {
-            $query->where('shop_id', $request->shop_id);
-        }
-
-        if ($request->filled('date_from')) {
-            $query->whereDate('expense_date', '>=', $request->date_from);
-        }
-
-        if ($request->filled('date_to')) {
-            $query->whereDate('expense_date', '<=', $request->date_to);
-        }
-
-        $expenses = $query->get();
+        // Mêmes filtres que la liste : le fichier contient ce que l'écran affiche.
+        $expenses = $this->filteredQuery($request)
+            ->with(['category', 'user', 'shop'])
+            ->orderBy('expense_date', 'desc')
+            ->get();
 
         $filename = 'depenses_' . now()->format('Y-m-d_His') . '.csv';
         
@@ -414,6 +355,38 @@ class ExpenseController extends Controller
         };
 
         return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * Filtres de la liste, repris tels quels par le CSV et le PDF.
+     */
+    private function filteredQuery(Request $request)
+    {
+        $user = Auth::user();
+        $query = Expense::query();
+
+        if ($user->shop_id) {
+            $query->where('shop_id', $user->shop_id);
+        } elseif ($request->filled('shop_id')) {
+            $query->where('shop_id', $request->shop_id);
+        }
+
+        if ($request->filled('category'))       $this->filterByCategoryName($query, $request->category);
+        if ($request->filled('status'))         $query->where('status', $request->status);
+        if ($request->filled('payment_method')) $query->where('payment_method', $request->payment_method);
+        if ($request->filled('date_from'))      $query->whereDate('expense_date', '>=', $request->date_from);
+        if ($request->filled('date_to'))        $query->whereDate('expense_date', '<=', $request->date_to);
+
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('reference', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%")
+                    ->orWhere('beneficiary', 'like', "%{$search}%");
+            });
+        }
+
+        return $query;
     }
 
     /**

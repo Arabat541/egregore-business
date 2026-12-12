@@ -194,4 +194,74 @@ final class ExpenseControllerTest extends TestCase
         ]);
         $this->assertNotSame($a->reference, $b->reference);
     }
+
+    private function makeExpense(string $category, int $amount, string $status, string $description): Expense
+    {
+        $cat = ExpenseCategory::where('shop_id', $this->shop->id)->where('name', $category)->firstOrFail();
+
+        return Expense::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->admin->id,
+            'expense_category_id' => $cat->id, 'amount' => $amount,
+            'description' => $description, 'expense_date' => today(), 'payment_method' => 'bank_transfer',
+            'status' => $status,
+        ]);
+    }
+
+    public function test_csv_export_follows_list_filters(): void
+    {
+        $this->makeExpense('Divers', 1_000, 'approved', 'Ampoules');
+        $this->makeExpense('Transport', 2_000, 'approved', 'Taxi');
+        $this->makeExpense('Divers', 3_000, 'pending', 'Ampoules bis');
+
+        $divers = $this->category->id;
+
+        $csv = $this->actingAs($this->admin)
+            ->get(route('admin.expenses.export', ['category' => $divers]))->streamedContent();
+        $this->assertStringContainsString('Ampoules', $csv);
+        $this->assertStringNotContainsString('Taxi', $csv);
+
+        $csv = $this->actingAs($this->admin)
+            ->get(route('admin.expenses.export', ['status' => 'pending']))->streamedContent();
+        $this->assertStringContainsString('Ampoules bis', $csv);
+        $this->assertStringNotContainsString('Taxi', $csv);
+
+        $csv = $this->actingAs($this->admin)
+            ->get(route('admin.expenses.export', ['search' => 'Taxi']))->streamedContent();
+        $this->assertStringContainsString('Taxi', $csv);
+        $this->assertStringNotContainsString('Ampoules', $csv);
+    }
+
+    public function test_pdf_follows_search_filter(): void
+    {
+        $this->makeExpense('Divers', 1_000, 'approved', 'Ampoules');
+        $this->makeExpense('Transport', 2_000, 'approved', 'Taxi');
+
+        $captured = null;
+        \Illuminate\Support\Facades\View::composer('admin.expenses.pdf', function ($v) use (&$captured) {
+            $captured = $v->getData();
+        });
+
+        $this->actingAs($this->admin)->get(route('admin.expenses.pdf', ['search' => 'Taxi']))->assertOk();
+
+        $this->assertSame(1, $captured['expenses']->count());
+        $this->assertSame(2_000.0, (float) $captured['totalApproved']);
+    }
+
+    public function test_list_shows_total_of_whole_filtered_selection(): void
+    {
+        for ($i = 0; $i < 26; $i++) {
+            $this->makeExpense('Divers', 1_000, 'approved', "Achat $i");
+        }
+        $this->makeExpense('Divers', 500, 'pending', 'En attente');
+        $this->makeExpense('Transport', 9_000, 'approved', 'Taxi');
+
+        $response = $this->actingAs($this->admin)
+            ->get(route('admin.expenses.index', ['category' => $this->category->id]));
+
+        $response->assertOk();
+        $response->assertViewHas('selection', fn($s) => (int) $s->count === 27
+            && (float) $s->approved_total === 26_000.0
+            && (float) $s->pending_total === 500.0);
+        $response->assertSee('26 000');
+    }
 }
