@@ -85,6 +85,9 @@
                     <label for="qtyInput" class="mb-0 fw-semibold text-muted">Qté</label>
                     <input type="number" id="qtyInput" class="form-control form-control-lg text-center"
                            value="1" min="1" style="width:90px;">
+                    <button type="button" class="btn btn-primary btn-lg d-none" id="qtyAddBtn" title="Ajouter à la facture (Entrée)">
+                        <i class="bi bi-plus-lg"></i> Ajouter
+                    </button>
                 </div>
                 <div class="col-auto">
                     <button type="button" class="btn btn-outline-success btn-lg" onclick="showCreateProductModal()">
@@ -232,19 +235,59 @@ function showAlert(msg) {
 
             dropdown.querySelectorAll('.product-dd-item').forEach(el => {
                 el.addEventListener('mousedown', function() {
-                    const pid = parseInt(this.dataset.id);
-                    const qtyEl = document.getElementById('qtyInput');
-                    const qty   = Math.max(1, parseInt(qtyEl?.value) || 1);
-                    addProductRow(pid, qty);
-                    if (qtyEl) qtyEl.value = 1;
-                    searchEl.value = '';
-                    dropdown.style.display = 'none';
-                    searchEl.focus();
+                    const product = products.find(p => p.id === parseInt(this.dataset.id));
+                    if (product) choosePendingProduct(product);
                 });
             });
         }
         dropdown.style.display = 'block';
     }
+
+    // Produit choisi dans la liste : le curseur passe à la quantité ; Entrée (ou « Ajouter »)
+    // l'ajoute à la facture puis revient à la recherche. Échap annule.
+    const qtyEl  = document.getElementById('qtyInput');
+    const addBtn = document.getElementById('qtyAddBtn');
+    let pendingProduct = null;
+
+    function choosePendingProduct(product) {
+        pendingProduct = product;
+        searchEl.value = product.name;
+        dropdown.style.display = 'none';
+        addBtn.classList.remove('d-none');
+        // mousedown : attendre la fin du clic pour que le curseur reste dans la quantité
+        setTimeout(() => { qtyEl.focus(); qtyEl.select(); }, 0);
+    }
+
+    function resetPending() {
+        pendingProduct = null;
+        addBtn.classList.add('d-none');
+        qtyEl.value = 1;
+        searchEl.value = '';
+        searchEl.focus();
+    }
+
+    function addPendingProduct() {
+        if (!pendingProduct) return;
+        addProductRow(pendingProduct.id, Math.max(1, parseInt(qtyEl.value) || 1));
+        resetPending();
+    }
+
+    addBtn.addEventListener('click', addPendingProduct);
+
+    qtyEl.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault(); // Entrée ajoute l'article, jamais l'envoi de la facture
+            addPendingProduct();
+        } else if (e.key === 'Escape' && pendingProduct) {
+            e.preventDefault();
+            resetPending();
+        }
+    });
+
+    // Changement de boutique : le produit choisi n'est peut-être plus valable
+    document.getElementById('shopSelect').addEventListener('change', () => {
+        if (pendingProduct) { pendingProduct = null; addBtn.classList.add('d-none'); qtyEl.value = 1; searchEl.value = ''; }
+    });
 
     function filterProducts(q) {
         const shopId = getShopId();
@@ -255,13 +298,14 @@ function showAlert(msg) {
     }
 
     searchEl.addEventListener('input', function() {
+        if (pendingProduct) { pendingProduct = null; addBtn.classList.add('d-none'); } // il retape : nouveau choix
         const q = this.value.toLowerCase().trim();
         if (!q) { dropdown.style.display = 'none'; return; }
         renderDropdown(filterProducts(q));
     });
 
     searchEl.addEventListener('focus', function() {
-        if (this.value.trim()) renderDropdown(filterProducts(this.value.toLowerCase().trim()));
+        if (this.value.trim() && !pendingProduct) renderDropdown(filterProducts(this.value.toLowerCase().trim()));
     });
 
     document.addEventListener('click', e => {

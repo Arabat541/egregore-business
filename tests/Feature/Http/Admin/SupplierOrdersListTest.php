@@ -275,4 +275,21 @@ final class SupplierOrdersListTest extends TestCase
             ->assertOk()->getContent();
         $this->assertSame(1, substr_count($html, 'Seules les commandes en brouillon peuvent être supprimées.'));
     }
+
+    public function test_new_invoice_page_goes_through_quantity_after_choosing_a_product_like_new_sale(): void
+    {
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create(['is_active' => true]);
+        $admin->assignRole('admin');
+        Shop::create(['name' => 'Boutique', 'code' => 'B1', 'is_active' => true]);
+        Supplier::create(['company_name' => 'ACME Pièces', 'phone' => '0700000001', 'is_active' => true]);
+
+        $html = $this->actingAs($admin)->get(route('admin.suppliers.orders.create'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('id="qtyAddBtn"', $html, 'Bouton « Ajouter » à côté de la quantité');
+        $this->assertStringContainsString('function choosePendingProduct(', $html, 'Le choix passe par la quantité');
+        $this->assertStringContainsString('function addPendingProduct(', $html, 'Entrée sur la quantité ajoute l\'article');
+        $this->assertStringContainsString("e.key === 'Escape'", $html, 'Échap annule le choix');
+        $this->assertStringNotContainsString('addProductRow(pid, qty)', $html, 'Plus d\'ajout direct au clic dans la liste');
+    }
 }
