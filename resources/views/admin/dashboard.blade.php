@@ -703,8 +703,14 @@
 <!-- Produits en stock faible -->
 @if($lowStockProducts->count() > 0)
 <div class="card mt-4">
-    <div class="card-header bg-warning text-dark">
-        <i class="bi bi-exclamation-triangle"></i> Produits en stock faible
+    <div class="card-header bg-warning text-dark d-flex justify-content-between align-items-center">
+        <span>
+            <i class="bi bi-exclamation-triangle"></i> Produits en stock faible
+            <small class="ms-2">{{ $lowStockCount['total'] }} produits, dont {{ $lowStockCount['out'] }} en rupture
+                @if($lowStockCount['total'] > $lowStockProducts->count()) · les {{ $lowStockProducts->count() }} plus critiques ci-dessous @endif
+            </small>
+        </span>
+        <a href="{{ route('admin.suppliers.low-stock', array_filter(['shop_id' => $selectedShopId])) }}" class="btn btn-sm btn-dark">Voir tout / commander</a>
     </div>
     <div class="card-body">
         <div class="table-responsive">
@@ -726,7 +732,7 @@
                         @unless($selectedShopId)
                         <td><span class="badge bg-dark">{{ $product->shop->code ?? '-' }}</span></td>
                         @endunless
-                        <td>{{ $product->category->name }}</td>
+                        <td>{{ $product->category->name ?? '-' }}</td>
                         <td>
                             <span class="badge bg-{{ $product->quantity_in_stock <= 0 ? 'danger' : 'warning' }}">
                                 {{ $product->quantity_in_stock }}

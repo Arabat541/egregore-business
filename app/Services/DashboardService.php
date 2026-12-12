@@ -296,10 +296,19 @@ final class DashboardService
             ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
             ->latest()->take(10)->get();
 
-        $lowStockProducts = Product::lowStock()
+        // Produits actifs sous le seuil, comme la page « à commander » ; les 10 plus critiques
+        // d'abord (ruptures, puis stock le plus bas), avec le total pour savoir s'il y en a d'autres.
+        $lowStockQuery = Product::lowStock()->active()
+            ->when($shopId, fn($q) => $q->where('shop_id', $shopId));
+        $lowStockProducts = (clone $lowStockQuery)
             ->with(['category', 'shop'])
-            ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
+            ->orderBy('quantity_in_stock')
+            ->orderBy('name')
             ->take(10)->get();
+        $lowStockCount = [
+            'total' => (clone $lowStockQuery)->count(),
+            'out'   => (clone $lowStockQuery)->where('quantity_in_stock', '<=', 0)->count(),
+        ];
 
         $urgentSavTickets = SavTicket::open()->urgent()
             ->with(['customer', 'creator', 'shop'])
@@ -332,7 +341,7 @@ final class DashboardService
 
         return [
             $recentSales, $recentRepairs, $lowStockProducts, $urgentSavTickets,
-            $topExpenseCategories, $recentExpenses, $deliveredRepairs,
+            $topExpenseCategories, $recentExpenses, $deliveredRepairs, $lowStockCount,
         ];
     }
 

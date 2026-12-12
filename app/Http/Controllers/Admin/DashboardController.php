@@ -27,7 +27,7 @@ class DashboardController extends Controller
         $stats = $this->dashboard->getStats($selectedShopId);
 
         [$recentSales, $recentRepairs, $lowStockProducts, $urgentSavTickets,
-         $topExpenseCategories, $recentExpenses, $deliveredRepairs] = $this->dashboard->getRecentData($selectedShopId);
+         $topExpenseCategories, $recentExpenses, $deliveredRepairs, $lowStockCount] = $this->dashboard->getRecentData($selectedShopId);
 
         [$stockValueByShop, $totalStockValue] = $this->dashboard->getStockValue($selectedShopId);
 
@@ -44,7 +44,8 @@ class DashboardController extends Controller
             'recentExpenses',
             'stockValueByShop',
             'totalStockValue',
-            'deliveredRepairs'
+            'deliveredRepairs',
+            'lowStockCount'
         ));
     }
 }

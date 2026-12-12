@@ -200,4 +200,52 @@ final class DashboardRecentSalesTest extends TestCase
 
         $this->assertStringContainsString('href="' . e(route('admin.expenses.index', ['shop_id' => $this->shop->id])) . '"', $block);
     }
+
+    private int $p = 0;
+
+    private function stockProduct(string $name, int $stock, int $threshold = 5, bool $active = true): \App\Models\Product
+    {
+        $category = \App\Models\Category::firstOrCreate(['name' => 'Téléphones'], ['slug' => 'telephones']);
+
+        return \App\Models\Product::withoutGlobalScopes()->create([
+            'shop_id' => $this->shop->id, 'category_id' => $category->id,
+            'name' => $name, 'sku' => 'SKU-LS' . (++$this->p), 'purchase_price' => 1_000, 'normal_price' => 2_000,
+            'quantity_in_stock' => $stock, 'stock_alert_threshold' => $threshold, 'is_active' => $active,
+        ]);
+    }
+
+    private function lowStockBlock(array $query = []): string
+    {
+        $html = $this->actingAs($this->admin)->get(route('admin.dashboard', $query))->assertOk()->getContent();
+        $start = strpos($html, 'Produits en stock faible');
+
+        return $start === false ? '' : substr($html, $start, strpos($html, '</table>', $start) - $start);
+    }
+
+    public function test_low_stock_block_lists_most_critical_first_and_tells_the_total(): void
+    {
+        $this->stockProduct('Presque bon', 4);
+        for ($i = 1; $i <= 11; $i++) {
+            $this->stockProduct("Rupture $i", 0);
+        }
+        $this->stockProduct('Retiré de la vente', 0, 5, false);
+
+        $block = $this->lowStockBlock();
+
+        // 12 produits actifs en stock bas, dont 11 en rupture ; le produit inactif n'en fait pas partie
+        $this->assertStringContainsString('12 produits', $block);
+        $this->assertStringContainsString('11 en rupture', $block);
+        $this->assertStringNotContainsString('Presque bon', $block); // hors des 10 plus critiques
+        $this->assertStringNotContainsString('Retiré de la vente', $block);
+        $this->assertStringContainsString('href="' . e(route('admin.suppliers.low-stock')) . '"', $block);
+    }
+
+    public function test_low_stock_see_all_link_keeps_the_selected_shop(): void
+    {
+        $this->stockProduct('Rupture', 0);
+
+        $block = $this->lowStockBlock(['shop_id' => $this->shop->id]);
+
+        $this->assertStringContainsString('href="' . e(route('admin.suppliers.low-stock', ['shop_id' => $this->shop->id])) . '"', $block);
+    }
 }
