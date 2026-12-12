@@ -116,11 +116,26 @@
                                     {{ $transfer->toShop->name }}
                                 </td>
                                 <td class="text-center">{{ $transfer->total_items }}</td>
-                                <td class="text-end">{{ number_format($transfer->total_value, 0, ',', ' ') }} FCFA</td>
+                                <td class="text-end">
+                                    @if($transfer->status === \App\Models\StockTransfer::STATUS_CANCELLED)
+                                        <del>{{ number_format($transfer->total_value, 0, ',', ' ') }} FCFA</del>
+                                    @else
+                                        {{ number_format($transfer->total_value, 0, ',', ' ') }} FCFA
+                                    @endif
+                                </td>
                                 <td>
                                     <span class="badge bg-{{ $transfer->status_color }}">
                                         {{ $transfer->status_label }}
                                     </span>
+                                    @if($transfer->has_discrepancy)
+                                        <span class="badge bg-warning text-dark"><i class="bi bi-exclamation-triangle"></i> Écart</span>
+                                    @endif
+                                    @if($transfer->status === \App\Models\StockTransfer::STATUS_IN_TRANSIT && $transfer->in_transit_at)
+                                        @php $days = (int) $transfer->in_transit_at->copy()->startOfDay()->diffInDays(today()); @endphp
+                                        <small class="d-block {{ $days > 7 ? 'text-danger fw-bold' : 'text-muted' }}">
+                                            {{ $days === 0 ? "depuis aujourd'hui" : ($days === 1 ? 'depuis hier' : "depuis $days jours") }}
+                                        </small>
+                                    @endif
                                 </td>
                                 <td>{{ $transfer->user->name ?? '-' }}</td>
                                 <td class="text-center">

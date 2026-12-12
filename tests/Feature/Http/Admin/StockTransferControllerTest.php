@@ -142,4 +142,51 @@ final class StockTransferControllerTest extends TestCase
         $response->assertSessionHas('error');
         $this->assertSame(StockTransfer::STATUS_IN_TRANSIT, $transfer->fresh()->status);
     }
+
+    private function listTransfer(string $ref, string $status, array $extra = [], int $qty = 2, float $price = 1_000): StockTransfer
+    {
+        $t = StockTransfer::create(array_merge([
+            'reference' => $ref, 'from_shop_id' => $this->shopA->id, 'to_shop_id' => $this->shopB->id,
+            'user_id' => $this->admin->id, 'status' => $status,
+        ], $extra));
+        $product = Product::factory()->create(['shop_id' => $this->shopA->id]);
+        StockTransferItem::create(['stock_transfer_id' => $t->id, 'product_id' => $product->id, 'quantity' => $qty, 'purchase_price' => $price]);
+
+        return $t;
+    }
+
+    private function listRow(string $html, string $ref): string
+    {
+        $this->assertSame(1, preg_match('#<tr>\s*<td><strong>' . preg_quote($ref, '#') . '</strong>.*?</tr>#s', $html, $m), "Ligne $ref introuvable");
+
+        return $m[0];
+    }
+
+    public function test_list_flags_reception_discrepancies(): void
+    {
+        $this->listTransfer('TRF-ECART', StockTransfer::STATUS_RECEIVED, ['reception_status' => 'discrepancy', 'received_at' => now()]);
+        $this->listTransfer('TRF-OK', StockTransfer::STATUS_RECEIVED, ['reception_status' => 'ok', 'received_at' => now()]);
+
+        $html = $this->actingAs($this->admin)->get(route('admin.stock-transfers.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('Écart', $this->listRow($html, 'TRF-ECART'));
+        $this->assertStringNotContainsString('Écart', $this->listRow($html, 'TRF-OK'));
+    }
+
+    public function test_list_shows_how_long_a_transfer_has_been_in_transit(): void
+    {
+        $this->listTransfer('TRF-BLOQUE', StockTransfer::STATUS_IN_TRANSIT, ['in_transit_at' => now()->subDays(12)]);
+        $this->listTransfer('TRF-JOUR', StockTransfer::STATUS_IN_TRANSIT, ['in_transit_at' => now()->subHours(2)]);
+
+        $html = $this->actingAs($this->admin)->get(route('admin.stock-transfers.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('depuis 12 jours', $this->listRow($html, 'TRF-BLOQUE'));
+        $this->assertStringContainsString("depuis aujourd'hui", html_entity_decode($this->listRow($html, 'TRF-JOUR'), ENT_QUOTES));
+    }
+
+    public function test_list_strikes_the_value_of_cancelled_transfers(): void
+    {
+        $this->listTransfer('TRF-ANNULE', StockTransfer::STATUS_CANCELLED, [], 3, 1_000);
+
+        $html = $this->actingAs($this->admin)->get(route('admin.stock-transfers.index'))->assertOk()->getContent();
+        $this->assertStringContainsString('<del>' . number_format(3_000, 0, ',', ' ') . ' FCFA</del>', $this->listRow($html, 'TRF-ANNULE'));
+    }
 }

@@ -23,7 +23,7 @@ class StockTransferController extends Controller
      */
     public function index(Request $request)
     {
-        $query = StockTransfer::with(['fromShop', 'toShop', 'user', 'validatedBy', 'items'])
+        $query = StockTransfer::with(['fromShop', 'toShop', 'user', 'items'])
             ->orderBy('created_at', 'desc');
         
         // Filtres
