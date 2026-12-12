@@ -177,6 +177,12 @@
                     </button>
                 @endif
 
+                @if(in_array($order->status, ['draft', 'sent'], true))
+                    <a href="{{ route('admin.suppliers.orders.purchase-pdf', $order) }}" class="btn btn-primary w-100">
+                        <i class="bi bi-file-earmark-arrow-down"></i> Bon de commande (PDF)
+                    </a>
+                @endif
+
                 <a href="{{ route('admin.suppliers.orders.pdf', $order) }}" class="btn btn-outline-primary w-100" target="_blank">
                     <i class="bi bi-file-pdf"></i> Télécharger PDF
                 </a>

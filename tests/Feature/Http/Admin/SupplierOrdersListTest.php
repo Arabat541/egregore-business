@@ -101,13 +101,16 @@ final class SupplierOrdersListTest extends TestCase
     {
         [$admin, $shopA, , $supplier, $a1, $a2] = $this->lowStockSetup();
 
-        $this->actingAs($admin)->post(route('admin.suppliers.generate-order'), [
+        $response = $this->actingAs($admin)->post(route('admin.suppliers.generate-order'), [
             'supplier_id' => $supplier->id, 'save_order' => 1,
             'products' => [['id' => $a1->id, 'quantity' => 5], ['id' => $a2->id, 'quantity' => 3]],
-        ])->assertOk();
+        ]);
 
         $order = SupplierOrder::withoutGlobalScopes()->latest('id')->first();
         $this->assertNotNull($order);
+        // Plus de PDF renvoyé en restant sur la page : on arrive sur la commande, avec un message.
+        // Un second clic ne peut donc plus enregistrer une seconde commande.
+        $response->assertRedirect(route('admin.suppliers.orders.show', $order))->assertSessionHas('success');
         $this->assertSame($shopA->id, (int) $order->shop_id, 'La commande appartient à la boutique des produits, pas à celle de l\'admin');
         $this->assertSame('draft', $order->status);
         $this->assertEquals(8_000, (float) $order->total_amount);
@@ -123,5 +126,53 @@ final class SupplierOrdersListTest extends TestCase
         ])->assertRedirect(route('admin.suppliers.low-stock'))->assertSessionHas('error');
 
         $this->assertSame(0, SupplierOrder::withoutGlobalScopes()->count());
+    }
+
+    public function test_saved_order_page_offers_the_purchase_order_pdf(): void
+    {
+        [$admin, , , $supplier, $a1] = $this->lowStockSetup();
+        $this->actingAs($admin)->post(route('admin.suppliers.generate-order'), [
+            'supplier_id' => $supplier->id, 'save_order' => 1, 'notes' => 'Livrer vite',
+            'products' => [['id' => $a1->id, 'quantity' => 5]],
+        ]);
+        $order = SupplierOrder::withoutGlobalScopes()->latest('id')->firstOrFail();
+
+        $this->actingAs($admin)->get(route('admin.suppliers.orders.show', $order))->assertOk()
+            ->assertSee(route('admin.suppliers.orders.purchase-pdf', $order), false);
+
+        $pdf = $this->actingAs($admin)->get(route('admin.suppliers.orders.purchase-pdf', $order))->assertOk();
+        $this->assertSame('application/pdf', $pdf->headers->get('content-type'));
+        $this->assertStringContainsString('Commande_' . $order->reference, (string) $pdf->headers->get('content-disposition'));
+    }
+
+    public function test_pdf_without_saving_is_still_downloaded_directly(): void
+    {
+        [$admin, , , $supplier, $a1] = $this->lowStockSetup();
+        $r = $this->actingAs($admin)->post(route('admin.suppliers.generate-order'), [
+            'supplier_id' => $supplier->id, 'products' => [['id' => $a1->id, 'quantity' => 5]],
+        ])->assertOk();
+        $this->assertSame('application/pdf', $r->headers->get('content-type'));
+        $this->assertSame(0, SupplierOrder::withoutGlobalScopes()->count());
+    }
+
+    public function test_suggested_quantity_tops_stock_up_to_twice_the_alert_threshold(): void
+    {
+        [$admin, $shopA] = $this->lowStockSetup(); // seuil 2, stock 0 => 4 (avant : toujours au moins 10)
+        \App\Models\Product::withoutGlobalScopes()->create([
+            'shop_id' => $shopA->id, 'name' => 'ConnecteurA', 'sku' => 'SKU-CONN', 'category_id' => \App\Models\Product::withoutGlobalScopes()->value('category_id'),
+            'purchase_price' => 1_000, 'normal_price' => 2_000, 'quantity_in_stock' => 3, 'stock_alert_threshold' => 5, 'is_active' => true,
+        ]); // seuil 5, stock 3 => 7
+
+        $html = $this->actingAs($admin)->get(route('admin.suppliers.low-stock', ['shop_id' => $shopA->id]))->assertOk()->getContent();
+        preg_match_all('/name="products\[\d+\]\[quantity\]"[^>]*value="(\d+)"/s', $html, $m);
+        $this->assertSame(['4', '4', '7'], $m[1], 'BatterieA et EcranA (rupture, seuil 2), puis ConnecteurA (stock 3, seuil 5)');
+    }
+
+    public function test_products_to_order_can_be_searched_by_name_or_reference(): void
+    {
+        [$admin] = $this->lowStockSetup();
+        $this->actingAs($admin)->get(route('admin.suppliers.low-stock'))->assertOk()
+            ->assertSee('id="productSearch"', false)
+            ->assertSee('data-search="ecrana sku-ecrana"', false);
     }
 }

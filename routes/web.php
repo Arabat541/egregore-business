@@ -316,6 +316,7 @@ Route::prefix('admin')
         Route::post('/supplier-orders/{order}/mark-sent', [\App\Http\Controllers\Admin\SupplierController::class, 'markOrderSent'])->name('suppliers.orders.mark-sent');
         Route::post('/supplier-orders/{order}/receive', [\App\Http\Controllers\Admin\SupplierController::class, 'receiveOrder'])->name('suppliers.orders.receive');        Route::delete('/supplier-orders/{order}', [\App\Http\Controllers\Admin\SupplierController::class, 'destroyOrder'])->name('suppliers.orders.destroy');
         Route::get('/supplier-orders/{order}/pdf', [\App\Http\Controllers\Admin\SupplierController::class, 'orderPdf'])->name('suppliers.orders.pdf');
+        Route::get('/supplier-orders/{order}/purchase-pdf', [\App\Http\Controllers\Admin\SupplierController::class, 'purchaseOrderPdf'])->name('suppliers.orders.purchase-pdf');
         Route::post('/supplier-orders/quick-product', [\App\Http\Controllers\Admin\SupplierController::class, 'quickStoreProduct'])->name('suppliers.orders.quick-product');
 
         // Paramètres système

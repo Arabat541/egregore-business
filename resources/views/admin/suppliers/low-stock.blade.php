@@ -95,7 +95,9 @@
     <div class="card border-0 shadow-sm">
         <div class="card-header bg-white d-flex justify-content-between align-items-center">
             <h5 class="mb-0"><i class="bi bi-box me-2"></i>Sélectionner les produits</h5>
-            <div>
+            <input type="search" id="productSearch" class="form-control form-control-sm mx-3" style="max-width: 280px;"
+                   placeholder="Rechercher un produit ou une référence" aria-label="Rechercher un produit ou une référence">
+            <div class="text-nowrap">
                 <button type="button" class="btn btn-sm btn-outline-primary" id="selectAll">
                     <i class="bi bi-check-all me-1"></i>Tout sélectionner
                 </button>
@@ -120,7 +122,8 @@
                     </thead>
                     <tbody>
                         @forelse($products as $index => $product)
-                                                       <tr class="{{ $product->quantity_in_stock == 0 ? 'table-danger' : 'table-warning' }}">
+                            <tr class="product-row {{ $product->quantity_in_stock <= 0 ? 'table-danger' : 'table-warning' }}"
+                                data-search="{{ mb_strtolower(trim($product->name . ' ' . $product->sku)) }}">
                                 <td>
                                     <input type="checkbox"
                                            class="form-check-input product-checkbox"
@@ -138,7 +141,7 @@
                                 </td>
                                 <td>{{ $product->category->name ?? '-' }}</td>
                                 <td class="text-center">
-                                    @if($product->quantity_in_stock == 0)
+                                    @if($product->quantity_in_stock <= 0)
                                         <span class="badge bg-danger">Rupture</span>
                                     @else
                                         <span class="badge bg-warning text-dark">{{ $product->quantity_in_stock }}</span>
@@ -150,7 +153,7 @@
                                     <input type="number" name="products[{{ $index }}][quantity]" 
                                            class="form-control form-control-sm text-center quantity-input"
                                            data-index="{{ $index }}"
-                                           value="{{ max(10, $product->stock_alert_threshold * 2) }}"
+                                           value="{{ max(1, $product->stock_alert_threshold * 2 - $product->quantity_in_stock) }}"
                                            min="1" disabled>
                                 </td>
                             </tr>
@@ -162,6 +165,9 @@
                                 </td>
                             </tr>
                         @endforelse
+                        <tr id="noSearchResult" hidden>
+                            <td colspan="7" class="text-center py-4 text-muted">Aucun produit ne correspond à la recherche.</td>
+                        </tr>
                     </tbody>
                 </table>
             </div>
@@ -195,9 +201,20 @@
         document.getElementById('generateBtn').disabled = selectedCount === 0;
     }
 
+    document.getElementById('productSearch').addEventListener('input', function() {
+        const term = this.value.trim().toLowerCase();
+        let shown = 0;
+        document.querySelectorAll('.product-row').forEach(row => {
+            row.hidden = term !== '' && !row.dataset.search.includes(term);
+            if (!row.hidden) shown++;
+        });
+        document.getElementById('noSearchResult').hidden = shown > 0 || term === '';
+    });
+
+    // « Tout sélectionner » ne coche que les produits affichés par la recherche.
     document.getElementById('selectAll').addEventListener('click', function() {
         document.querySelectorAll('.product-checkbox').forEach(cb => {
-            if (!cb.checked) {
+            if (!cb.checked && !cb.closest('tr').hidden) {
                 cb.checked = true;
                 toggleProduct(cb, cb.dataset.index);
             }

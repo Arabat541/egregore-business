@@ -198,7 +198,7 @@ class SupplierController extends Controller
 
         $suppliers  = Supplier::active()->orderBy('company_name')->get();
         $shops      = Shop::orderBy('name')->get();
-        $outOfStock = $products->where('quantity_in_stock', 0)->count();
+        $outOfStock = $products->where('quantity_in_stock', '<=', 0)->count();
         $lowStock   = $products->where('quantity_in_stock', '>', 0)->count();
 
         return view('admin.suppliers.low-stock', compact(
@@ -247,25 +247,13 @@ class SupplierController extends Controller
         /** @var \App\Models\User $user */
         $user       = Auth::user();
         $shop       = $productShopIds->count() === 1 ? Shop::find($productShopIds->first()) : $user->shop;
-        $shopName   = $shop?->name ?? Setting::get('shop_name', 'EGREGORE BUSINESS');
-        $shopAddress = $shop?->address ?? Setting::get('shop_address', '');
-        $shopPhone  = $shop?->phone ?? Setting::get('shop_phone', '');
-        $shopEmail  = $shop?->email ?? Setting::get('shop_email', '');
         $reference  = SupplierOrder::generateReference();
         $orderDate  = now();
         $notes      = $validated['notes'] ?? '';
 
-        $pdf = Pdf::loadView('admin.suppliers.order-pdf', compact(
-            'supplier', 'orderItems', 'reference', 'orderDate', 'notes',
-            'shopName', 'shopAddress', 'shopPhone', 'shopEmail'
-        ));
-
-        $pdf->setPaper('A4', 'portrait');
-        $filename = 'Commande_' . $reference . '_' . str_replace(' ', '_', $supplier->company_name) . '.pdf';
-
         if ($request->has('save_order')) {
             // Tout ou rien : une erreur n'est plus masquée derrière le PDF.
-            DB::transaction(function () use ($shop, $supplier, $reference, $orderDate, $notes, $orderItems) {
+            $order = DB::transaction(function () use ($shop, $supplier, $reference, $orderDate, $notes, $orderItems) {
                 $order = SupplierOrder::create([
                     'shop_id'     => $shop?->id,
                     'supplier_id' => $supplier->id,
@@ -288,10 +276,48 @@ class SupplierController extends Controller
                 }
 
                 $order->calculateTotal();
+
+                return $order;
             });
+
+            // On quitte le formulaire : un second clic ne peut plus enregistrer la commande deux fois.
+            return redirect()->route('admin.suppliers.orders.show', $order)
+                ->with('success', "Commande {$order->reference} enregistrée en brouillon. Téléchargez le bon de commande pour l'envoyer au fournisseur.");
         }
 
-        return $pdf->download($filename);
+        return $this->downloadPurchaseOrder($supplier, $orderItems, $reference, $orderDate, $notes, $shop);
+    }
+
+    /**
+     * Bon de commande (PDF à envoyer au fournisseur) d'une commande enregistrée
+     */
+    public function purchaseOrderPdf(SupplierOrder $order)
+    {
+        $order->load(['supplier', 'shop', 'items.product']);
+
+        $orderItems = $order->items->map(fn (SupplierOrderItem $item) => [
+            'product'       => $item->product ?? new Product(['name' => $item->product_name]),
+            'quantity'      => $item->quantity_ordered,
+            'current_stock' => $item->product?->quantity_in_stock ?? 0,
+        ])->all();
+
+        return $this->downloadPurchaseOrder($order->supplier, $orderItems, $order->reference, $order->order_date, (string) $order->notes, $order->shop);
+    }
+
+    private function downloadPurchaseOrder(Supplier $supplier, array $orderItems, string $reference, $orderDate, string $notes, ?Shop $shop)
+    {
+        $shopName    = $shop?->name ?? Setting::get('shop_name', 'EGREGORE BUSINESS');
+        $shopAddress = $shop?->address ?? Setting::get('shop_address', '');
+        $shopPhone   = $shop?->phone ?? Setting::get('shop_phone', '');
+        $shopEmail   = $shop?->email ?? Setting::get('shop_email', '');
+
+        $pdf = Pdf::loadView('admin.suppliers.order-pdf', compact(
+            'supplier', 'orderItems', 'reference', 'orderDate', 'notes',
+            'shopName', 'shopAddress', 'shopPhone', 'shopEmail'
+        ));
+        $pdf->setPaper('A4', 'portrait');
+
+        return $pdf->download('Commande_' . $reference . '_' . str_replace(' ', '_', $supplier->company_name) . '.pdf');
     }
 
     /**
