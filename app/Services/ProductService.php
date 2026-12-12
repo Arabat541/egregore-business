@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\Product\ProductHasStockException;
 use App\Exceptions\Product\ProductInUseException;
 use App\Models\ActivityLog;
 use App\Models\Product;
@@ -104,11 +105,16 @@ final class ProductService
 
     /**
      * @throws ProductInUseException si le produit a des ventes ou réparations liées
+     * @throws ProductHasStockException si le produit a encore du stock
      */
     public function delete(Product $product): void
     {
         if ($product->saleItems()->exists() || $product->repairParts()->exists()) {
             throw new ProductInUseException();
+        }
+
+        if ((int) $product->quantity_in_stock > 0) {
+            throw ProductHasStockException::forQuantity((int) $product->quantity_in_stock);
         }
 
         ActivityLog::log('delete', $product, $product->toArray(), null, "Suppression produit: {$product->name}");

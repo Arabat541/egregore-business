@@ -151,7 +151,7 @@ final class ProductControllerTest extends TestCase
 
     public function test_destroy_deletes_product_without_sales_or_repairs(): void
     {
-        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'category_id' => $this->category->id]);
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'category_id' => $this->category->id, 'quantity_in_stock' => 0]);
 
         $response = $this->actingAs($this->admin)->delete(route('admin.products.destroy', $product));
 
@@ -301,5 +301,21 @@ final class ProductControllerTest extends TestCase
 
         $this->actingAs($this->admin)->get(route('admin.products.index'))->assertOk()
             ->assertSee('23 produits');
+    }
+
+    public function test_destroy_is_blocked_while_the_product_still_has_stock(): void
+    {
+        $product = Product::factory()->create([
+            'shop_id' => $this->shop->id, 'category_id' => $this->category->id, 'quantity_in_stock' => 7, 'sku' => 'SKU-GARDE',
+        ]);
+
+        $this->actingAs($this->admin)->from(route('admin.products.index'))->delete(route('admin.products.destroy', $product))
+            ->assertRedirect(route('admin.products.index'))
+            ->assertSessionHas('error', fn ($msg) => str_contains($msg, '7 unité(s) en stock'));
+
+        $product->refresh();
+        $this->assertNull($product->deleted_at);
+        $this->assertSame('SKU-GARDE', $product->sku, 'La référence n\'est pas libérée si la suppression est refusée');
+        $this->assertSame(7, (int) $product->quantity_in_stock);
     }
 }
