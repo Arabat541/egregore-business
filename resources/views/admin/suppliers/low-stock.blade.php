@@ -14,6 +14,18 @@
     </a>
 </div>
 
+<!-- Filtre boutique -->
+<form method="GET" action="{{ route('admin.suppliers.low-stock') }}" class="d-flex gap-2 align-items-center mb-3">
+    <label for="lowStockShop" class="form-label mb-0 text-nowrap">Boutique</label>
+    <select id="lowStockShop" name="shop_id" class="form-select" style="max-width: 280px;" onchange="this.form.submit()">
+        <option value="">Toutes les boutiques</option>
+        @foreach($shops as $shop)
+            <option value="{{ $shop->id }}" {{ (string) ($shopId ?? '') === (string) $shop->id ? 'selected' : '' }}>{{ $shop->name }}</option>
+        @endforeach
+    </select>
+    <noscript><button type="submit" class="btn btn-primary">Filtrer</button></noscript>
+</form>
+
 <!-- Statistiques -->
 <div class="row mb-4">
     <div class="col-md-4">
@@ -144,7 +156,7 @@
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="6" class="text-center py-5 text-muted">
+                                <td colspan="7" class="text-center py-5 text-muted">
                                     <i class="bi bi-check-circle text-success fs-1 d-block mb-2"></i>
                                     Tous les produits ont un stock suffisant !
                                 </td>

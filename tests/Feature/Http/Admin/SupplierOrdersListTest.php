@@ -70,4 +70,58 @@ final class SupplierOrdersListTest extends TestCase
 
         $this->assertSame(['15', '12', '2'], array_map('trim', $m[1]), 'Commandes, reçues, en cours : toutes les factures du fournisseur');
     }
+
+    private function lowStockSetup(): array
+    {
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create(['is_active' => true, 'shop_id' => null]);
+        $admin->assignRole('admin');
+        $shopA = Shop::create(['name' => 'Boutique A', 'code' => 'BA', 'is_active' => true]);
+        $shopB = Shop::create(['name' => 'Boutique B', 'code' => 'BB', 'is_active' => true]);
+        $supplier = Supplier::create(['company_name' => 'ACME Pièces', 'phone' => '0700000001', 'is_active' => true]);
+        $cat = \App\Models\Category::withoutGlobalScopes()->create(['name' => 'Écrans', 'slug' => 'ecrans', 'is_active' => true]);
+        $mk = fn(Shop $s, string $name) => \App\Models\Product::withoutGlobalScopes()->create([
+            'shop_id' => $s->id, 'category_id' => $cat->id, 'name' => $name, 'sku' => 'SKU-' . $name,
+            'purchase_price' => 1_000, 'normal_price' => 2_000, 'quantity_in_stock' => 0, 'stock_alert_threshold' => 2, 'is_active' => true,
+        ]);
+
+        return [$admin, $shopA, $shopB, $supplier, $mk($shopA, 'EcranA'), $mk($shopA, 'BatterieA'), $mk($shopB, 'EcranB')];
+    }
+
+    public function test_products_to_order_can_be_filtered_by_shop(): void
+    {
+        [$admin, $shopA] = $this->lowStockSetup();
+
+        $this->actingAs($admin)->get(route('admin.suppliers.low-stock', ['shop_id' => $shopA->id]))->assertOk()
+            ->assertSee('EcranA')->assertDontSee('EcranB')
+            ->assertSee('<option value="' . $shopA->id . '" selected', false);
+    }
+
+    public function test_saved_order_belongs_to_the_shop_of_its_products(): void
+    {
+        [$admin, $shopA, , $supplier, $a1, $a2] = $this->lowStockSetup();
+
+        $this->actingAs($admin)->post(route('admin.suppliers.generate-order'), [
+            'supplier_id' => $supplier->id, 'save_order' => 1,
+            'products' => [['id' => $a1->id, 'quantity' => 5], ['id' => $a2->id, 'quantity' => 3]],
+        ])->assertOk();
+
+        $order = SupplierOrder::withoutGlobalScopes()->latest('id')->first();
+        $this->assertNotNull($order);
+        $this->assertSame($shopA->id, (int) $order->shop_id, 'La commande appartient à la boutique des produits, pas à celle de l\'admin');
+        $this->assertSame('draft', $order->status);
+        $this->assertEquals(8_000, (float) $order->total_amount);
+    }
+
+    public function test_saving_one_order_for_products_of_two_shops_is_refused(): void
+    {
+        [$admin, , , $supplier, $a1, , $b1] = $this->lowStockSetup();
+
+        $this->actingAs($admin)->from(route('admin.suppliers.low-stock'))->post(route('admin.suppliers.generate-order'), [
+            'supplier_id' => $supplier->id, 'save_order' => 1,
+            'products' => [['id' => $a1->id, 'quantity' => 5], ['id' => $b1->id, 'quantity' => 3]],
+        ])->assertRedirect(route('admin.suppliers.low-stock'))->assertSessionHas('error');
+
+        $this->assertSame(0, SupplierOrder::withoutGlobalScopes()->count());
+    }
 }

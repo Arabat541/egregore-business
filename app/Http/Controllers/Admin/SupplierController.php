@@ -18,6 +18,7 @@ use App\Services\SupplierOrderService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Gestion des fournisseurs et commandes
@@ -201,7 +202,7 @@ class SupplierController extends Controller
         $lowStock   = $products->where('quantity_in_stock', '>', 0)->count();
 
         return view('admin.suppliers.low-stock', compact(
-            'products', 'suppliers', 'shops', 'outOfStock', 'lowStock'
+            'products', 'suppliers', 'shops', 'outOfStock', 'lowStock', 'shopId'
         ));
     }
 
@@ -220,9 +221,20 @@ class SupplierController extends Controller
 
         $supplier = Supplier::findOrFail($validated['supplier_id']);
 
+        // Les produits appartiennent chacun à une boutique : une commande enregistrée
+        // est réceptionnée dans UNE boutique, celle de ses produits (pas celle de l'admin).
+        $productShopIds = Product::withoutGlobalScope('shop')
+            ->whereIn('id', collect($validated['products'])->pluck('id'))
+            ->distinct()->pluck('shop_id');
+
+        if ($request->has('save_order') && $productShopIds->count() > 1) {
+            return back()->withInput()->with('error',
+                'Une commande enregistrée ne peut concerner qu\'une seule boutique. Filtrez la liste par boutique, puis sélectionnez ses produits.');
+        }
+
         $orderItems = [];
         foreach ($validated['products'] as $item) {
-            $product = Product::find($item['id']);
+            $product = Product::withoutGlobalScope('shop')->find($item['id']);
             if ($product) {
                 $orderItems[] = [
                     'product'       => $product,
@@ -234,7 +246,7 @@ class SupplierController extends Controller
 
         /** @var \App\Models\User $user */
         $user       = Auth::user();
-        $shop       = $user->shop;
+        $shop       = $productShopIds->count() === 1 ? Shop::find($productShopIds->first()) : $user->shop;
         $shopName   = $shop?->name ?? Setting::get('shop_name', 'EGREGORE BUSINESS');
         $shopAddress = $shop?->address ?? Setting::get('shop_address', '');
         $shopPhone  = $shop?->phone ?? Setting::get('shop_phone', '');
@@ -252,9 +264,10 @@ class SupplierController extends Controller
         $filename = 'Commande_' . $reference . '_' . str_replace(' ', '_', $supplier->company_name) . '.pdf';
 
         if ($request->has('save_order')) {
-            try {
+            // Tout ou rien : une erreur n'est plus masquée derrière le PDF.
+            DB::transaction(function () use ($shop, $supplier, $reference, $orderDate, $notes, $orderItems) {
                 $order = SupplierOrder::create([
-                    'shop_id'     => $user->shop_id,
+                    'shop_id'     => $shop?->id,
                     'supplier_id' => $supplier->id,
                     'user_id'     => Auth::id(),
                     'reference'   => $reference,
@@ -275,9 +288,7 @@ class SupplierController extends Controller
                 }
 
                 $order->calculateTotal();
-            } catch (\Exception) {
-                // Non-critical — PDF is still returned
-            }
+            });
         }
 
         return $pdf->download($filename);
