@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Exceptions\StockTransfer\ReceivedQuantityExceedsShippedException;
+use App\Exceptions\StockTransfer\TransferCannotBeCancelledException;
 use App\Exceptions\StockTransfer\TransferCannotBeShippedException;
 use App\Exceptions\StockTransfer\TransferNotInTransitException;
 use App\Models\Product;
@@ -243,6 +244,54 @@ final class StockTransferService
             ]);
 
             return $hasDiscrepancy;
+        });
+    }
+
+    /**
+     * Annule un transfert en attente (le stock n'a pas bougé) ou en transit :
+     * dans ce cas les unités expédiées reviennent dans le stock de la boutique d'origine.
+     * Admin uniquement.
+     */
+    public function cancel(StockTransfer $transfer, string $reason, int $userId): void
+    {
+        DB::transaction(function () use ($transfer, $reason, $userId): void {
+            $this->lockAndRefresh($transfer);
+            $wasInTransit = $transfer->status === StockTransfer::STATUS_IN_TRANSIT;
+
+            if (!$wasInTransit && $transfer->status !== StockTransfer::STATUS_PENDING) {
+                throw new TransferCannotBeCancelledException();
+            }
+
+            if ($wasInTransit) {
+                foreach ($transfer->items as $item) {
+                    // withTrashed : un produit supprimé depuis l'expédition récupère quand même son stock.
+                    $source = Product::withoutGlobalScope('shop')->withTrashed()
+                        ->where('id', $item->product_id)
+                        ->where('shop_id', $transfer->from_shop_id)
+                        ->lockForUpdate()
+                        ->firstOrFail();
+
+                    $before = (int) $source->quantity_in_stock;
+                    $source->incrementStock((int) $item->quantity);
+
+                    StockMovement::create([
+                        'shop_id'         => $transfer->from_shop_id,
+                        'product_id'      => $item->product_id,
+                        'user_id'         => $userId,
+                        'type'            => 'adjustment',
+                        'quantity'        => (int) $item->quantity,
+                        'quantity_before' => $before,
+                        'quantity_after'  => $before + (int) $item->quantity,
+                        'reference'       => $transfer->reference,
+                        'reason'          => "Annulation du transfert vers {$transfer->toShop->name} — retour de {$item->quantity} unité(s) non livrée(s)",
+                    ]);
+                }
+            }
+
+            $transfer->update([
+                'status' => StockTransfer::STATUS_CANCELLED,
+                'notes'  => trim($transfer->notes . "\n\n[ANNULÉ" . ($wasInTransit ? ' EN TRANSIT — stock rendu à ' . $transfer->fromShop->name : '') . '] ' . $reason),
+            ]);
         });
     }
 

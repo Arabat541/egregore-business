@@ -241,6 +241,10 @@
                             data-bs-toggle="modal" data-bs-target="#receiveModal">
                         <i class="bi bi-shield-lock me-1"></i>Forcer la réception (admin)
                     </button>
+                    <button type="button" class="btn btn-outline-danger w-100 btn-sm mt-2"
+                            data-bs-toggle="modal" data-bs-target="#cancelModal">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>Annuler et rendre le stock à {{ $stockTransfer->fromShop->name }}
+                    </button>
 
                 @elseif($stockTransfer->status === 'received')
                     @if($stockTransfer->has_discrepancy)
@@ -385,7 +389,7 @@
 @endif
 
 {{-- Modal: Annulation --}}
-@if($stockTransfer->status === 'pending')
+@if(in_array($stockTransfer->status, ['pending', 'in_transit'], true))
 <div class="modal fade" id="cancelModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
@@ -396,6 +400,13 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body">
+                    @if($stockTransfer->status === 'in_transit')
+                        <div class="alert alert-warning small">
+                            <i class="bi bi-exclamation-triangle me-1"></i>
+                            Ce transfert est déjà parti. En l'annulant, les {{ $stockTransfer->total_items }} article(s) reviennent dans le stock de
+                            <strong>{{ $stockTransfer->fromShop->name }}</strong>, et {{ $stockTransfer->toShop->name }} ne pourra plus le réceptionner.
+                        </div>
+                    @endif
                     <div class="mb-3">
                         <label class="form-label">Motif de l'annulation <span class="text-danger">*</span></label>
                         <textarea aria-label="Motif de l&#039;annulation" name="cancel_reason" class="form-control" rows="3" required

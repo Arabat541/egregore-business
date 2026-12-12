@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin;
 
 use App\Exceptions\HasHttpStatus;
+use App\Exceptions\StockTransfer\TransferCannotBeCancelledException;
 use App\Http\Controllers\Controller;
 use App\Models\StockTransfer;
 use App\Models\Shop;
@@ -205,20 +206,26 @@ class StockTransferController extends Controller
      */
     public function cancel(Request $request, StockTransfer $stockTransfer)
     {
-        if ($stockTransfer->status !== StockTransfer::STATUS_PENDING) {
+        if (!in_array($stockTransfer->status, [StockTransfer::STATUS_PENDING, StockTransfer::STATUS_IN_TRANSIT], true)) {
             return back()->with('error', 'Ce transfert ne peut plus être annulé.');
         }
-        
+
         $request->validate([
             'cancel_reason' => 'required|string|max:500',
         ]);
-        
-        $stockTransfer->update([
-            'status' => StockTransfer::STATUS_CANCELLED,
-            'notes' => $stockTransfer->notes . "\n\n[ANNULÉ] " . $request->cancel_reason,
-        ]);
-        
+
+        $wasInTransit = $stockTransfer->status === StockTransfer::STATUS_IN_TRANSIT;
+
+        try {
+            $this->transferService->cancel($stockTransfer, $request->cancel_reason, Auth::id());
+        } catch (TransferCannotBeCancelledException $e) {
+            // Double clic : le premier envoi a déjà annulé le transfert.
+            return back()->with('error', $e->getMessage());
+        }
+
         return redirect()->route('admin.stock-transfers.index')
-            ->with('success', 'Transfert annulé avec succès.');
+            ->with('success', $wasInTransit
+                ? "Transfert {$stockTransfer->reference} annulé. Les articles sont revenus dans le stock de {$stockTransfer->fromShop->name}."
+                : 'Transfert annulé avec succès.');
     }
 }

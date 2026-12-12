@@ -128,20 +128,6 @@ final class StockTransferControllerTest extends TestCase
         $this->assertSame(StockTransfer::STATUS_CANCELLED, $transfer->fresh()->status);
     }
 
-    public function test_cancel_non_pending_transfer_is_rejected(): void
-    {
-        $transfer = StockTransfer::create([
-            'reference' => 'TRF-TEST4', 'from_shop_id' => $this->shopA->id, 'to_shop_id' => $this->shopB->id,
-            'user_id' => $this->admin->id, 'status' => StockTransfer::STATUS_IN_TRANSIT,
-        ]);
-
-        $response = $this->actingAs($this->admin)->post(route('admin.stock-transfers.cancel', $transfer), [
-            'cancel_reason' => 'Trop tard',
-        ]);
-
-        $response->assertSessionHas('error');
-        $this->assertSame(StockTransfer::STATUS_IN_TRANSIT, $transfer->fresh()->status);
-    }
 
     private function listTransfer(string $ref, string $status, array $extra = [], int $qty = 2, float $price = 1_000): StockTransfer
     {
@@ -188,5 +174,79 @@ final class StockTransferControllerTest extends TestCase
 
         $html = $this->actingAs($this->admin)->get(route('admin.stock-transfers.index'))->assertOk()->getContent();
         $this->assertStringContainsString('<del>' . number_format(3_000, 0, ',', ' ') . ' FCFA</del>', $this->listRow($html, 'TRF-ANNULE'));
+    }
+
+    /** Transfert expédié : 4 unités ont quitté le stock source (10 → 6). */
+    private function shippedTransfer(): array
+    {
+        $product  = Product::factory()->create(['shop_id' => $this->shopA->id, 'quantity_in_stock' => 10]);
+        $transfer = StockTransfer::create([
+            'reference' => 'TRF-TRANSIT', 'from_shop_id' => $this->shopA->id, 'to_shop_id' => $this->shopB->id,
+            'user_id' => $this->admin->id, 'status' => StockTransfer::STATUS_PENDING,
+        ]);
+        StockTransferItem::create(['stock_transfer_id' => $transfer->id, 'product_id' => $product->id, 'quantity' => 4, 'purchase_price' => 1_000]);
+        $this->actingAs($this->admin)->post(route('admin.stock-transfers.validate', $transfer));
+        $this->assertSame(6, (int) $product->fresh()->quantity_in_stock);
+        $this->assertSame(StockTransfer::STATUS_IN_TRANSIT, $transfer->fresh()->status);
+
+        return [$transfer, $product];
+    }
+
+    public function test_admin_can_cancel_a_transfer_in_transit_and_the_stock_goes_back_to_the_source(): void
+    {
+        [$transfer, $product] = $this->shippedTransfer();
+
+        $this->actingAs($this->admin)->post(route('admin.stock-transfers.cancel', $transfer), ['cancel_reason' => 'Boutique fermée'])
+            ->assertRedirect(route('admin.stock-transfers.index'))->assertSessionHas('success');
+
+        $transfer->refresh();
+        $this->assertSame(StockTransfer::STATUS_CANCELLED, $transfer->status);
+        $this->assertStringContainsString('Boutique fermée', (string) $transfer->notes);
+        $this->assertSame(10, (int) $product->fresh()->quantity_in_stock, 'Les 4 unités reviennent dans la boutique d\'origine');
+
+        $movement = \App\Models\StockMovement::withoutGlobalScopes()->where('reference', 'TRF-TRANSIT')->latest('id')->first();
+        $this->assertSame($this->shopA->id, (int) $movement->shop_id);
+        $this->assertSame(4, (int) $movement->quantity);
+        $this->assertSame(6, (int) $movement->quantity_before);
+        $this->assertSame(10, (int) $movement->quantity_after);
+    }
+
+    public function test_cancelling_twice_does_not_return_the_stock_twice(): void
+    {
+        [$transfer, $product] = $this->shippedTransfer();
+
+        $this->actingAs($this->admin)->post(route('admin.stock-transfers.cancel', $transfer), ['cancel_reason' => 'Erreur']);
+        $this->actingAs($this->admin)->post(route('admin.stock-transfers.cancel', $transfer), ['cancel_reason' => 'Erreur'])
+            ->assertSessionHas('error');
+
+        $this->assertSame(10, (int) $product->fresh()->quantity_in_stock);
+    }
+
+    public function test_a_received_transfer_cannot_be_cancelled(): void
+    {
+        $transfer = $this->listTransfer('TRF-RECU', StockTransfer::STATUS_RECEIVED, ['received_at' => now()]);
+
+        $this->actingAs($this->admin)->post(route('admin.stock-transfers.cancel', $transfer), ['cancel_reason' => 'Test'])
+            ->assertSessionHas('error');
+        $this->assertSame(StockTransfer::STATUS_RECEIVED, $transfer->fresh()->status);
+    }
+
+    public function test_cancelling_a_transfer_in_transit_requires_a_reason(): void
+    {
+        [$transfer, $product] = $this->shippedTransfer();
+
+        $this->actingAs($this->admin)->post(route('admin.stock-transfers.cancel', $transfer), ['cancel_reason' => ''])
+            ->assertSessionHasErrors('cancel_reason');
+        $this->assertSame(StockTransfer::STATUS_IN_TRANSIT, $transfer->fresh()->status);
+        $this->assertSame(6, (int) $product->fresh()->quantity_in_stock);
+    }
+
+    public function test_transfer_in_transit_page_offers_the_cancellation(): void
+    {
+        [$transfer] = $this->shippedTransfer();
+
+        $this->actingAs($this->admin)->get(route('admin.stock-transfers.show', $transfer))->assertOk()
+            ->assertSee('id="cancelModal"', false)
+            ->assertSee(route('admin.stock-transfers.cancel', $transfer), false);
     }
 }
