@@ -73,7 +73,8 @@ final class BackupCommandTest extends TestCase
         File::put($old, 'x');
         touch($old, now()->subDays(60)->getTimestamp());
 
-        $this->artisan('app:backup', ['--type' => 'files'])->assertSuccessful();
+        // Rien à sauvegarder : la commande le signale (code 1), la rotation a quand même tourné.
+        $this->artisan('app:backup', ['--type' => 'files'])->assertExitCode(1);
 
         $this->assertFileExists($old); // …la dernière copie existante reste là
     }

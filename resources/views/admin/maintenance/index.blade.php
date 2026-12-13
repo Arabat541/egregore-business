@@ -28,41 +28,34 @@
         </div>
     @endif
 
+    <div class="alert alert-warning">
+        <i class="bi bi-exclamation-triangle me-1"></i>
+        Ces sauvegardes sont sur le même serveur que le site : si le serveur est perdu, elles le sont aussi.
+        <strong>Téléchargez-en une régulièrement sur votre ordinateur</strong> (bouton <i class="bi bi-download"></i> ci-dessous).
+    </div>
+
     <div class="row">
         {{-- Colonne Gauche : Actions --}}
         <div class="col-lg-4">
-            {{-- Espace Disque --}}
+            {{-- Place utilisée (pas le disque entier du serveur partagé) --}}
             <div class="card shadow-sm mb-4">
                 <div class="card-header bg-white">
                     <h5 class="mb-0">
                         <i class="bi bi-hdd me-2"></i>
-                        Espace Disque
+                        Place utilisée par l'application
                     </h5>
                 </div>
                 <div class="card-body">
-                    <div class="mb-3">
-                        <div class="d-flex justify-content-between mb-1">
-                            <span>Utilisé</span>
-                            <span>{{ $diskInfo['used_formatted'] }} / {{ $diskInfo['total_formatted'] }}</span>
-                        </div>
-                        <div class="progress" style="height: 20px;">
-                            @php
-                                $progressClass = $diskInfo['percent_used'] > 90 ? 'bg-danger' : 
-                                    ($diskInfo['percent_used'] > 70 ? 'bg-warning' : 'bg-success');
-                            @endphp
-                            <div class="progress-bar {{ $progressClass }}" 
-                                 style="width: {{ $diskInfo['percent_used'] }}%">
-                                {{ $diskInfo['percent_used'] }}%
-                            </div>
-                        </div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span>Sauvegardes ({{ count($backups) }})</span>
+                        <strong>{{ $usage['backups'] }}</strong>
                     </div>
-                    <p class="text-muted small mb-0">
-                        <i class="bi bi-info-circle me-1"></i>
-                        Espace libre : {{ $diskInfo['free_formatted'] }}
-                    </p>
+                    <div class="d-flex justify-content-between">
+                        <span>Fichiers envoyés (photos, justificatifs)</span>
+                        <strong>{{ $usage['uploads'] }}</strong>
+                    </div>
                 </div>
             </div>
-
             {{-- Sauvegarde --}}
             <div class="card shadow-sm mb-4">
                 <div class="card-header bg-white">
@@ -146,7 +139,7 @@
                         <i class="bi bi-clock me-1"></i>
                         <strong>Automatique :</strong> 
                         @if($config['schedule']['cleanup_weekly'] ?? false)
-                            Chaque {{ ucfirst($config['schedule']['cleanup_day'] ?? 'dimanche') }} à {{ $config['schedule']['cleanup_time'] ?? '03:00' }}
+                            Chaque {{ ['monday'=>'lundi','tuesday'=>'mardi','wednesday'=>'mercredi','thursday'=>'jeudi','friday'=>'vendredi','saturday'=>'samedi','sunday'=>'dimanche'][$config['schedule']['cleanup_day'] ?? 'sunday'] ?? 'dimanche' }} à {{ $config['schedule']['cleanup_time'] ?? '03:00' }}
                         @else
                             Désactivé
                         @endif
@@ -303,6 +296,7 @@
                                     <tr>
                                         <th>Date</th>
                                         <th>Opération</th>
+                                        <th>Par</th>
                                         <th>Détails</th>
                                     </tr>
                                 </thead>
@@ -319,6 +313,7 @@
                                                     <span class="badge bg-warning">Nettoyage</span>
                                                 @endif
                                             </td>
+                                            <td class="small">{{ $log->user?->name ?? 'Automatique' }}</td>
                                             <td class="small">{{ $log->description }}</td>
                                         </tr>
                                     @endforeach
@@ -382,7 +377,7 @@ function runSimulation() {
 }
 
 async function runCleanup() {
-    const type = document.querySelector('select[name="type"]').value;
+    const type = document.querySelector('#cleanupForm select[name="type"]').value;
     const typeLabels = {
         'all': 'toutes les anciennes données',
         'logs': 'les anciens logs',

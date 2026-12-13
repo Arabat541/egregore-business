@@ -24,7 +24,8 @@ class CleanupCommand extends Command
     protected $signature = 'app:cleanup 
                             {--dry-run : Affiche ce qui serait supprimé sans effectuer de suppression}
                             {--force : Force l\'exécution sans confirmation}
-                            {--type= : Type spécifique à nettoyer (logs, sessions, all)}';
+                            {--type= : Type spécifique à nettoyer (logs, sessions, all)}
+                            {--by= : Identifiant de l\'admin qui a lancé le nettoyage}';
 
     protected $description = 'Nettoie les anciennes données selon les périodes de rétention configurées';
 
@@ -176,7 +177,7 @@ class CleanupCommand extends Command
         $totalDeleted = array_sum($this->stats);
 
         ActivityLog::create([
-            'user_id' => null,
+            'user_id' => $this->option('by') ?: null,
             'action' => 'system_cleanup',
             'description' => "Nettoyage système : {$totalDeleted} enregistrements supprimés",
             'new_values' => $this->stats,

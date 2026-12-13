@@ -39,11 +39,13 @@ class MaintenanceController extends Controller
             'schedule' => config('maintenance.schedule'),
         ];
 
-        // Espace disque
-        $diskInfo = $this->getDiskInfo();
-
+        // Place prise par l'application (le disque du serveur partagé n'a pas de sens ici)
+        $usage = [
+            'backups' => $this->formatBytes(array_sum(array_column($backups, 'size'))),
+            'uploads' => $this->formatBytes($this->folderSize(storage_path('app/public'))),
+        ];
         // Dernières opérations
-        $recentOperations = ActivityLog::whereIn('action', ['system_backup', 'system_cleanup'])
+        $recentOperations = ActivityLog::with('user')->whereIn('action', ['system_backup', 'system_cleanup'])
             ->orderBy('created_at', 'desc')
             ->limit(10)
             ->get();
@@ -52,7 +54,7 @@ class MaintenanceController extends Controller
             'cleanupStats',
             'backups',
             'config',
-            'diskInfo',
+            'usage',
             'recentOperations'
         ));
     }
@@ -69,6 +71,7 @@ class MaintenanceController extends Controller
         try {
             $exitCode = Artisan::call('app:backup', [
                 '--type' => $request->type,
+                '--by' => auth()->id(),
             ]);
 
             $output = Artisan::output();
@@ -78,7 +81,7 @@ class MaintenanceController extends Controller
                     ->with('success', 'Sauvegarde effectuée avec succès !');
             } else {
                 return redirect()->route('admin.maintenance.index')
-                    ->with('error', 'Erreur lors de la sauvegarde : ' . $output);
+                    ->with('error', 'La sauvegarde a échoué : ' . $this->errorLines($output));
             }
         } catch (\Throwable $e) {
             return redirect()->route('admin.maintenance.index')
@@ -100,6 +103,7 @@ class MaintenanceController extends Controller
             $options = [
                 '--type' => $request->type,
                 '--force' => true,
+                '--by' => auth()->id(),
             ];
 
             if ($request->boolean('dry_run')) {
@@ -119,7 +123,7 @@ class MaintenanceController extends Controller
                     ->with('cleanup_output', $output);
             } else {
                 return redirect()->route('admin.maintenance.index')
-                    ->with('error', 'Erreur lors du nettoyage');
+                    ->with('error', 'Le nettoyage a échoué : ' . $this->errorLines($output));
             }
         } catch (\Exception $e) {
             return redirect()->route('admin.maintenance.index')
@@ -255,22 +259,24 @@ class MaintenanceController extends Controller
             ->toArray();
     }
 
-    /**
-     * Informations sur l'espace disque
-     */
-    private function getDiskInfo(): array
+    /** Lignes d'erreur (❌) de la sortie d'une commande, sans le reste de l'affichage. */
+    private function errorLines(string $output): string
     {
-        $path = storage_path();
-        
-        return [
-            'total' => disk_total_space($path),
-            'free' => disk_free_space($path),
-            'used' => disk_total_space($path) - disk_free_space($path),
-            'total_formatted' => $this->formatBytes(disk_total_space($path)),
-            'free_formatted' => $this->formatBytes(disk_free_space($path)),
-            'used_formatted' => $this->formatBytes(disk_total_space($path) - disk_free_space($path)),
-            'percent_used' => round(((disk_total_space($path) - disk_free_space($path)) / disk_total_space($path)) * 100, 1),
-        ];
+        $lines = collect(preg_split('/\R/', $output))
+            ->filter(fn ($l) => str_contains($l, '❌'))
+            ->map(fn ($l) => trim(str_replace('❌', '', $l)))
+            ->implode(' ');
+
+        return $lines !== '' ? $lines : 'erreur inconnue (voir le journal du serveur).';
+    }
+
+    private function folderSize(string $path): int
+    {
+        if (!File::isDirectory($path)) {
+            return 0;
+        }
+
+        return (int) collect(File::allFiles($path))->sum(fn ($f) => $f->getSize());
     }
 
     /**

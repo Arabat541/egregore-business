@@ -22,7 +22,8 @@ class BackupCommand extends Command
                             {--type=full : Type de sauvegarde (full, database, files)}
                             {--keep= : Nombre de jours de sauvegardes à conserver}
                             {--no-compress : Ne pas compresser la sauvegarde}
-                            {--local-only : Ne pas recopier vers BACKUP_COPY_PATH (sauvegarde de sécurité avant restauration)}';
+                            {--local-only : Ne pas recopier vers BACKUP_COPY_PATH (sauvegarde de sécurité avant restauration)}
+                            {--by= : Identifiant de l\'admin qui a lancé la sauvegarde}';
 
     protected $description = 'Sauvegarde la base de données et les fichiers uploadés';
 
@@ -68,6 +69,7 @@ class BackupCommand extends Command
                 if ($filesBackup) {
                     $backupFiles['files'] = $filesBackup;
                 }
+
             }
 
             // Compresser si plusieurs fichiers ou si demandé
@@ -77,6 +79,12 @@ class BackupCommand extends Command
 
             // Rotation des anciennes sauvegardes
             $this->rotateBackups($this->backupPath);
+
+            if ($backupFiles === []) {
+                // Rien n'a été créé (« fichiers uniquement » sans fichier) : pas de faux succès.
+                $this->error('❌ Aucun fichier à sauvegarder (aucun fichier envoyé, ou sauvegarde des fichiers désactivée).');
+                return 1;
+            }
 
             // Logger la sauvegarde
             $this->logBackup($backupFiles);
@@ -363,7 +371,7 @@ class BackupCommand extends Command
     private function logBackup(array $backupFiles): void
     {
         ActivityLog::create([
-            'user_id' => null,
+            'user_id' => $this->option('by') ?: null,
             'action' => 'system_backup',
             'description' => 'Sauvegarde système effectuée',
             'new_values' => [
