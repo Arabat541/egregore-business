@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Cashier;
 
+use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
 
 class StoreRepairRequest extends FormRequest
 {
@@ -27,13 +29,17 @@ class StoreRepairRequest extends FormRequest
             'reported_issue'            => 'required|string',
             'diagnosis'                 => 'required|string',
             'repair_notes'              => 'nullable|string',
-            'technician_id'             => 'required|exists:users,id',
+            // Un technicien actif de la boutique de la caissière, comme dans la liste du formulaire.
+            'technician_id'             => ['required', Rule::in(
+                User::technicians()->active()->where('shop_id', $this->user()?->shop_id)->pluck('id')->all()
+            )],
             'labor_cost'                => 'nullable|numeric|min:0',
             'final_cost'                => 'required|numeric|min:0',
             'amount_paid'               => 'required|numeric|min:0|lte:final_cost', // jamais plus que le coût : sinon la caisse affiche un faux manque
-            'amount_given'              => 'nullable|numeric|min:0',
+            'amount_given'              => 'nullable|numeric|min:0|gte:amount_paid', // le client ne peut pas donner moins que ce qui entre en caisse
+            'payment_type'              => 'nullable|in:advance,full,custom',
             'payment_method_id'         => 'required|exists:payment_methods,id',
-            'estimated_completion_date' => 'required|date',
+            'estimated_completion_date' => 'required|date|after_or_equal:today',
             'print_ticket'              => 'nullable',
             // Pièces de rechange
             'parts'                     => 'nullable|array',
@@ -53,6 +59,9 @@ class StoreRepairRequest extends FormRequest
             'reported_issue.required'            => 'La description du problème est obligatoire.',
             'diagnosis.required'                 => 'Le diagnostic est obligatoire.',
             'technician_id.required'             => 'Veuillez assigner un technicien.',
+            'technician_id.in'                   => 'Choisissez un technicien actif de votre boutique.',
+            'amount_given.gte'                   => 'Le montant donné par le client est inférieur au montant à encaisser.',
+            'estimated_completion_date.after_or_equal' => 'La date de livraison estimée ne peut pas être passée.',
             'final_cost.required'                => 'Le coût total est obligatoire.',
             'amount_paid.required'               => 'Le montant avancé est obligatoire.',
             'amount_paid.lte'                    => 'Le montant encaissé ne peut pas dépasser le coût total de la réparation.',

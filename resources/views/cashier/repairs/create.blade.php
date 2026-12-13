@@ -206,6 +206,7 @@
                             <div class="spare-part-data" 
                                  data-id="{{ $part->id }}"
                                  data-name="{{ $part->name }}" 
+                                 data-sku="{{ $part->sku }}"
                                  data-price="{{ $part->normal_price }}"
                                  data-stock="{{ $part->quantity_in_stock }}"
                                  data-category="{{ $part->category->name ?? 'Non catégorisé' }}"
@@ -291,6 +292,7 @@
                         </div>
                     </div>
                     <input type="hidden" name="advance_amount" id="advanceAmount" value="0">
+                    <input type="hidden" name="payment_type" id="paymentTypeInput" value="advance">
 
                     <!-- Champ caché pour le coût total -->
                     <input type="hidden" name="final_cost" id="finalCost" value="{{ old('final_cost', 0) }}">
@@ -329,7 +331,7 @@
                     <div class="mb-3">
                         <label for="amountGiven" class="form-label">Montant donné par le client (FCFA) <span class="text-danger">*</span></label>
                         <input type="number" class="form-control form-control-lg text-center @error('amount_given') is-invalid @enderror" 
-                               name="amount_given" id="amountGiven" value="{{ old('amount_given') }}" min="0" required placeholder="Saisir le montant...">
+                               name="amount_given" id="amountGiven" value="{{ old('amount_given') }}" min="0" placeholder="Saisir le montant...">
                         @error('amount_given')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror
@@ -366,14 +368,14 @@
                     </div>
 
                     <div class="form-check mb-3">
-                        <input class="form-check-input" type="checkbox" name="print_ticket" id="printTicket" value="1" checked>
+                        <input class="form-check-input" type="checkbox" name="print_ticket" id="printTicket" value="1" {{ !session()->hasOldInput() || old('print_ticket') ? 'checked' : '' }}>
                         <label class="form-check-label" for="printTicket">
                             <i class="bi bi-printer"></i> Imprimer le ticket
                         </label>
                     </div>
 
                     <div class="d-grid gap-2">
-                        <button type="submit" class="btn btn-success btn-lg">
+                        <button type="submit" class="btn btn-success btn-lg" id="repairSubmitBtn">
                             <i class="bi bi-check-lg"></i> Valider
                         </button>
                         <a href="{{ route('cashier.repairs.index') }}" class="btn btn-outline-secondary">Annuler</a>
@@ -450,6 +452,7 @@ document.addEventListener('DOMContentLoaded', function() {
     const allSpareParts = Array.from(sparePartElements).map(el => ({
         id: el.dataset.id,
         name: el.dataset.name,
+        sku: el.dataset.sku || '',
         price: parseFloat(el.dataset.price),
         stock: parseInt(el.dataset.stock),
         category: el.dataset.category,
@@ -470,6 +473,9 @@ document.addEventListener('DOMContentLoaded', function() {
     const paymentHint = document.getElementById('paymentHint');
     const amountToPayFixed = document.getElementById('amountToPayFixed');
     const amountToPayInput = document.getElementById('amountToPayInput');
+    const paymentTypeInput = document.getElementById('paymentTypeInput');
+    const repairForm = document.getElementById('repairForm');
+    const repairSubmitBtn = document.getElementById('repairSubmitBtn');
 
     // Gestion des boutons de type de paiement
     document.querySelectorAll('.payment-type-btn').forEach(btn => {
@@ -477,6 +483,7 @@ document.addEventListener('DOMContentLoaded', function() {
             document.querySelectorAll('.payment-type-btn').forEach(b => b.classList.remove('active'));
             this.classList.add('active');
             paymentType = this.dataset.type;
+            paymentTypeInput.value = paymentType;
             updateTotals();
         });
     });
@@ -543,6 +550,10 @@ document.addEventListener('DOMContentLoaded', function() {
         const given = parseInt(amountGiven.value) || 0;
         const change = Math.max(0, given - toPay);
         changeAmount.textContent = formatNumber(change) + ' FCFA';
+        // Montant donné obligatoire seulement s'il y a quelque chose à encaisser,
+        // et jamais inférieur à ce qui entre en caisse.
+        amountGiven.required = toPay > 0;
+        repairSubmitBtn.disabled = toPay > 0 && given > 0 && given < toPay;
         
         if (toPay === 0) {
             changeAmount.classList.remove('bg-danger', 'text-white');
@@ -609,6 +620,7 @@ document.addEventListener('DOMContentLoaded', function() {
         
         const filtered = allSpareParts.filter(part => 
             part.name.toLowerCase().includes(query) || 
+            part.sku.toLowerCase().includes(query) ||
             part.category.toLowerCase().includes(query)
         ).slice(0, 15); // Limiter à 15 résultats
         
@@ -709,8 +721,34 @@ document.addEventListener('DOMContentLoaded', function() {
         }
     });
 
+    // Après un refus : pièces, type de paiement et avance saisie reviennent.
+    const oldInput = @json(session()->hasOldInput() ? old() : null);
+    if (oldInput) {
+        (oldInput.parts || []).forEach(p => {
+            const sp = allSpareParts.find(s => s.id == p.product_id);
+            if (sp) {
+                addedParts.push({ id: sp.id, name: sp.name, category: sp.category, price: sp.price, qty: parseInt(p.quantity) || 1, stock: sp.stock });
+            }
+        });
+        if (['advance', 'full', 'custom'].includes(oldInput.payment_type)) {
+            paymentType = oldInput.payment_type;
+            paymentTypeInput.value = paymentType;
+            document.querySelectorAll('.payment-type-btn').forEach(b => b.classList.toggle('active', b.dataset.type === paymentType));
+            if (paymentType === 'custom') amountToPayInput.value = oldInput.amount_paid ?? '';
+        }
+    }
+
     // Initialiser
-    updateTotals();
+    renderParts();
+
+    // Un seul envoi : un double clic créait deux réparations et encaissait deux fois.
+    repairForm.addEventListener('submit', function (e) {
+        if (e.defaultPrevented) return;
+        if (repairForm.dataset.sent === '1') { e.preventDefault(); return; }
+        repairForm.dataset.sent = '1';
+        repairSubmitBtn.disabled = true;
+        repairSubmitBtn.innerHTML = '<span class="spinner-border spinner-border-sm"></span> Enregistrement...';
+    });
 
     // Modal nouveau client
     const quickCustomerForm = document.getElementById('quickCustomerForm');

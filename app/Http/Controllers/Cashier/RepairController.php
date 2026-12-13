@@ -120,8 +120,13 @@ class RepairController extends Controller
             $amountGiven = $validated['amount_given'] ?? $validated['amount_paid'];
             $change      = max(0, $amountGiven - $validated['amount_paid']);
 
-            return redirect()
-                ->route('cashier.repairs.show', $repair)
+            $redirect = redirect()->route('cashier.repairs.show', $repair);
+
+            if (!$request->boolean('print_ticket')) {
+                return $redirect->with('success', "Réparation #{$repair->repair_number} enregistrée.");
+            }
+
+            return $redirect
                 ->with('show_print_modal', true)
                 ->with('print_amount_given', $amountGiven)
                 ->with('print_change', $change);

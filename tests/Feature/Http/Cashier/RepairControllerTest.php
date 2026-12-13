@@ -315,4 +315,72 @@ final class RepairControllerTest extends TestCase
             ->assertSeeInOrder(['Awa Koné', '0711223344'])
             ->assertSee('<strong>Client:</strong> Awa Koné', false);
     }
+
+    // ── Écran « Nouvelle réparation » ────────────────────────────────────────
+
+    /** Le client a donné moins que l'avance : refusé, rien en caisse. */
+    public function test_store_refuses_amount_given_below_amount_paid(): void
+    {
+        $this->actingAs($this->cashier)->post(route('cashier.repairs.store'), $this->basePayload(['amount_given' => 10_000]))
+            ->assertSessionHasErrors('amount_given');
+
+        $this->assertSame(0, Repair::count());
+        $this->assertSame(0, CashTransaction::count());
+    }
+
+    /** Le technicien doit être un technicien actif de la boutique. */
+    public function test_store_refuses_a_technician_outside_the_shop(): void
+    {
+        $other = Shop::create(['name' => 'Autre', 'code' => 'AUT', 'is_active' => true]);
+        $foreignTech = User::factory()->create(['shop_id' => $other->id, 'is_active' => true]);
+        $foreignTech->assignRole('technicien');
+
+        foreach ([$foreignTech->id, $this->cashier->id] as $id) {
+            $this->actingAs($this->cashier)->post(route('cashier.repairs.store'), $this->basePayload(['technician_id' => $id]))
+                ->assertSessionHasErrors('technician_id');
+        }
+        $this->assertSame(0, Repair::count());
+    }
+
+    /** La date de livraison estimée ne peut pas être passée. */
+    public function test_store_refuses_a_past_estimated_date(): void
+    {
+        $this->actingAs($this->cashier)->post(route('cashier.repairs.store'), $this->basePayload([
+            'estimated_completion_date' => now()->subDay()->format('Y-m-d'),
+        ]))->assertSessionHasErrors('estimated_completion_date');
+        $this->assertSame(0, Repair::count());
+    }
+
+    /** La case « Imprimer le ticket » décide de l'ouverture de la fenêtre d'impression. */
+    public function test_print_ticket_box_controls_the_print_window(): void
+    {
+        $this->actingAs($this->cashier)->post(route('cashier.repairs.store'), $this->basePayload())
+            ->assertSessionMissing('show_print_modal');
+
+        $this->actingAs($this->cashier)->post(route('cashier.repairs.store'), $this->basePayload([
+            'device_model' => 'A20', 'print_ticket' => '1',
+        ]))->assertSessionHas('show_print_modal', true);
+    }
+
+    /** Après un refus, les pièces, le type de paiement et l'avance saisie reviennent ; garde contre le double envoi ; recherche par code. */
+    public function test_refused_repair_keeps_parts_and_payment_choice(): void
+    {
+        $part = \App\Models\Product::factory()->create([
+            'shop_id' => $this->shop->id, 'quantity_in_stock' => 1, 'normal_price' => 10_000, 'sku' => 'ECR-A10',
+        ]);
+
+        $this->actingAs($this->cashier)->from(route('cashier.repairs.create'))
+            ->post(route('cashier.repairs.store'), $this->basePayload([
+                'parts' => [['product_id' => $part->id, 'quantity' => 3, 'unit_price' => 10_000]],
+                'payment_type' => 'custom', 'amount_paid' => 4_000, 'amount_given' => 5_000,
+            ]))->assertRedirect(route('cashier.repairs.create'));
+        $this->assertSame(0, Repair::count());
+
+        $html = $this->actingAs($this->cashier)->get(route('cashier.repairs.create'))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/"product_id":"?' . $part->id . '"?,"quantity":"?3"?/', $html);
+        $this->assertStringContainsString('"payment_type":"custom"', $html);
+        $this->assertStringContainsString('data-sku="ECR-A10"', $html);
+        $this->assertStringContainsString('id="repairSubmitBtn"', $html);
+        $this->assertDoesNotMatchRegularExpression('/id="amountGiven"[^>]*required/', $html);
+    }
 }
