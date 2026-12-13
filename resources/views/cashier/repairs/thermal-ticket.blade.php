@@ -215,7 +215,7 @@
         <div class="ticket-totals">
             <div class="total-row grand-total">
                 <span>TOTAL:</span>
-                <span>{{ number_format($repair->total_cost ?? ($repair->parts_cost + $repair->labor_cost), 0, ',', ' ') }} F</span>
+                <span>{{ number_format($repair->total_cost, 0, ',', ' ') }} F</span>
             </div>
             
             @if($repair->amount_paid > 0)
@@ -226,7 +226,7 @@
             @endif
 
             @php
-                $remaining = ($repair->total_cost ?? 0) - ($repair->amount_paid ?? 0);
+                $remaining = in_array($repair->status, ['delivered', 'cancelled']) ? 0 : $repair->remaining_amount;
             @endphp
             @if($remaining > 0)
             <div class="total-row" style="font-weight: bold; color: #c00;">

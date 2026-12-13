@@ -62,9 +62,9 @@
                         <p><strong>Modèle:</strong> {{ $repair->device_model }}</p>
                     </div>
                     <div class="col-md-6">
-                        <p><strong>IMEI/Série:</strong> {{ $repair->device_serial ?: '-' }}</p>
+                        <p><strong>IMEI/Série:</strong> {{ $repair->device_imei ?: '-' }}</p>
                         <p><strong>Code:</strong> {{ $repair->device_password ?: '-' }}</p>
-                        <p><strong>Accessoires:</strong> {{ $repair->accessories ?: '-' }}</p>
+                        <p><strong>Accessoires:</strong> {{ $repair->accessories_received ? implode(', ', (array) $repair->accessories_received) : '-' }}</p>
                     </div>
                 </div>
             </div>
@@ -77,9 +77,9 @@
             </div>
             <div class="card-body">
                 <p>{{ $repair->reported_issue }}</p>
-                @if($repair->physical_condition)
+                @if($repair->device_condition)
                     <hr>
-                    <p class="mb-0"><strong>État physique:</strong> {{ $repair->physical_condition }}</p>
+                    <p class="mb-0"><strong>État de l'appareil:</strong> {{ $repair->device_condition }}</p>
                 @endif
             </div>
         </div>
@@ -97,13 +97,13 @@
         @endif
 
         <!-- Travaux effectués -->
-        @if($repair->work_done)
+        @if($repair->repair_notes)
         <div class="card mb-3">
-            <div class="card-header bg-success text-white">
-                <i class="bi bi-check-circle"></i> Travaux effectués
+            <div class="card-header bg-secondary text-white">
+                <i class="bi bi-sticky"></i> Notes de réparation
             </div>
             <div class="card-body">
-                {{ $repair->work_done }}
+                <div style="white-space: pre-line">{{ $repair->repair_notes }}</div>
             </div>
         </div>
         @endif
@@ -160,16 +160,16 @@
                         <td>Créée le:</td>
                         <td>{{ $repair->created_at->format('d/m/Y H:i') }}</td>
                     </tr>
-                    @if($repair->started_at)
+                    @if($repair->diagnosis_at)
                     <tr>
-                        <td>Démarrée le:</td>
-                        <td>{{ $repair->started_at->format('d/m/Y H:i') }}</td>
+                        <td>Diagnostic le:</td>
+                        <td>{{ $repair->diagnosis_at->format('d/m/Y H:i') }}</td>
                     </tr>
                     @endif
-                    @if($repair->completed_at)
+                    @if($repair->repaired_at)
                     <tr>
                         <td>Terminée le:</td>
-                        <td>{{ $repair->completed_at->format('d/m/Y H:i') }}</td>
+                        <td>{{ $repair->repaired_at->format('d/m/Y H:i') }}</td>
                     </tr>
                     @endif
                     @if($repair->delivered_at)
@@ -271,18 +271,19 @@
         </div>
         @endif
 
-        @if(in_array($repair->status, ['repaired', 'ready_for_pickup']))
+        @if(in_array($repair->status, ['repaired', 'ready_for_pickup', 'unrepairable']))
+        @php $isReturn = $repair->status === 'unrepairable'; @endphp
         <div class="card">
             <div class="card-header bg-success text-white">
-                <i class="bi bi-check-circle"></i> Livraison
+                <i class="bi bi-check-circle"></i> {{ $isReturn ? "Rendre l'appareil (non réparable)" : 'Livraison' }}
             </div>
             <div class="card-body">
                 <form action="{{ route('cashier.repairs.deliver', $repair) }}" method="POST">
                     @csrf
                     <div class="mb-3">
-                        <label class="form-label">Montant à payer</label>
+                        <label class="form-label">{{ $isReturn ? 'Montant reçu (facultatif, ex. diagnostic)' : 'Montant à payer' }}</label>
                         <input aria-label="Montant à payer" type="number" class="form-control" name="paid_amount" 
-                               value="{{ $repair->remaining_amount }}" min="0" max="{{ $repair->remaining_amount }}" required>
+                               value="{{ $isReturn ? 0 : $repair->remaining_amount }}" min="0" max="{{ $repair->remaining_amount }}" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Mode de paiement</label>
@@ -292,24 +293,18 @@
                             @endforeach
                         </select>
                     </div>
+                    <div class="mb-3">
+                        <label class="form-label">Notes de livraison (optionnel)</label>
+                        <textarea aria-label="Notes de livraison (optionnel)" name="delivery_notes" class="form-control" rows="2"></textarea>
+                    </div>
                     <button type="submit" class="btn btn-success w-100">
-                        <i class="bi bi-check-lg"></i> Confirmer la livraison
+                        <i class="bi bi-check-lg"></i> {{ $isReturn ? "Rendre l'appareil" : 'Confirmer la livraison' }}
                     </button>
                 </form>
             </div>
         </div>
         @endif
 
-        @if($repair->internal_notes)
-        <div class="card mt-3">
-            <div class="card-header">
-                <i class="bi bi-sticky"></i> Notes internes
-            </div>
-            <div class="card-body">
-                {{ $repair->internal_notes }}
-            </div>
-        </div>
-        @endif
 
         {{-- Bouton annulation --}}
         @if(!in_array($repair->status, ['delivered', 'cancelled']))
@@ -421,7 +416,7 @@ document.addEventListener('DOMContentLoaded', function() {
                                 <br><strong>{{ $repair->parts->count() }} pièce(s)</strong> seront automatiquement remise(s) en stock.
                             @endif
                             @if($repair->amount_paid > 0)
-                                <br>L'acompte de <strong>{{ number_format($repair->amount_paid, 0, ',', ' ') }} F</strong> devra être remboursé manuellement si nécessaire.
+                                <br>L'acompte de <strong>{{ number_format($repair->amount_paid, 0, ',', ' ') }} F</strong> sera remboursé : il sortira de votre caisse.
                             @endif
                         </div>
                     </div>

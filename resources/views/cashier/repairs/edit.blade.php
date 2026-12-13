@@ -104,9 +104,9 @@
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label">Coût estimé (FCFA)</label>
-                        <input aria-label="Coût estimé (FCFA)" type="number" class="form-control" name="estimated_cost" min="0"
-                               value="{{ old('estimated_cost', $repair->estimated_cost) }}">
+                        <label class="form-label">Coût total (FCFA)</label>
+                        <div class="form-control bg-light">{{ number_format($repair->total_cost, 0, ',', ' ') }} FCFA</div>
+                        <small class="text-muted">Fixé à la création de la réparation : il ne se modifie pas ici.</small>
                     </div>
                 </div>
             </div>

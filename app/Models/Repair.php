@@ -208,6 +208,12 @@ class Repair extends Model
         return (float) $this->parts()->sum('total_cost');
     }
 
+    /** Coût total de la réparation (pièces + main d'œuvre), tel que facturé au client. */
+    public function getTotalCostAttribute(): float
+    {
+        return (float) ($this->final_cost ?: $this->estimated_cost ?: ((float) $this->parts_cost + (float) $this->labor_cost));
+    }
+
     public function getRemainingAmountAttribute(): float
     {
         $total = $this->final_cost ?? $this->estimated_cost ?? 0;

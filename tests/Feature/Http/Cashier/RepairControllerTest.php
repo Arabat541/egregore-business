@@ -383,4 +383,128 @@ final class RepairControllerTest extends TestCase
         $this->assertStringContainsString('id="repairSubmitBtn"', $html);
         $this->assertDoesNotMatchRegularExpression('/id="amountGiven"[^>]*required/', $html);
     }
+
+    // ── Écran « Réparations » (liste, fiche, livraison, modification) ────────
+
+    private function makeRepair(array $attrs = []): Repair
+    {
+        return Repair::create(array_merge([
+            'shop_id' => $this->shop->id, 'customer_id' => $this->customer->id, 'created_by' => $this->cashier->id,
+            'technician_id' => $this->technician->id, 'device_type' => 'phone', 'device_brand' => 'Samsung',
+            'device_model' => 'A10', 'reported_issue' => 'Test', 'diagnosis' => 'Test',
+            'status' => Repair::STATUS_IN_REPAIR, 'estimated_cost' => 15_000, 'final_cost' => 15_000,
+            'parts_cost' => 10_000, 'labor_cost' => 5_000,
+            'deposit_amount' => 10_000, 'amount_paid' => 10_000, 'payment_method' => 'cash',
+        ], $attrs));
+    }
+
+    private function text(string $url): string
+    {
+        $html = $this->actingAs($this->cashier)->get($url)->assertOk()->getContent();
+        $html = preg_replace('#<(style|script)\b.*?</\1>#s', '', $html);
+
+        return preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($html)));
+    }
+
+    /** Liste : vrai coût total, vrai reste ; une réparation annulée n'affiche ni avance ni reste. */
+    public function test_list_shows_real_cost_and_remaining(): void
+    {
+        $this->makeRepair();
+        $this->makeRepair(['status' => Repair::STATUS_CANCELLED, 'device_model' => 'ANNUL', 'final_cost' => 9_000, 'amount_paid' => 4_000]);
+
+        $text = $this->text(route('cashier.repairs.index'));
+        $this->assertStringContainsString('15 000 F Avance: 10 000 F Reste: 5 000 F', $text);
+        $this->assertStringNotContainsString('Avance: 4 000 F', $text);
+    }
+
+    /** Le ticket de dépôt indique le reste à payer. */
+    public function test_deposit_ticket_shows_remaining(): void
+    {
+        $repair = $this->makeRepair();
+        $text = $this->text(route('cashier.repairs.ticket', ['repair' => $repair, 'format' => 'thermal']));
+        $this->assertStringContainsString('Reste à payer: 5 000 F', $text);
+    }
+
+    /** Fiche : IMEI, accessoires, état et notes saisis sont affichés ; annulation : remboursement automatique annoncé. */
+    public function test_repair_page_shows_intake_details_and_true_refund_message(): void
+    {
+        $repair = $this->makeRepair([
+            'device_imei' => '356789012345678', 'accessories_received' => ['Chargeur'],
+            'device_condition' => 'Écran rayé', 'repair_notes' => 'Client pressé',
+        ]);
+        $text = $this->text(route('cashier.repairs.show', $repair));
+
+        $this->assertStringContainsString('356789012345678', $text);
+        $this->assertStringContainsString('Chargeur', $text);
+        $this->assertStringContainsString('Écran rayé', $text);
+        $this->assertStringContainsString('Client pressé', $text);
+        $this->assertStringContainsString('10 000 F sera remboursé : il sortira de votre caisse', $text);
+        $this->assertStringNotContainsString('manuellement', $text);
+        $this->assertStringNotContainsString('manuellement', $this->text(route('cashier.repairs.index')));
+    }
+
+    /** Un appareil non réparable peut être rendu depuis l'écran caissière, sans paiement. */
+    public function test_unrepairable_device_can_be_returned(): void
+    {
+        $repair = $this->makeRepair(['status' => Repair::STATUS_UNREPAIRABLE]);
+
+        $this->actingAs($this->cashier)->get(route('cashier.repairs.show', $repair))->assertOk()->assertSee("Rendre l'appareil");
+        $this->actingAs($this->cashier)->get(route('cashier.repairs.index'))->assertOk()->assertSee('deliverModal' . $repair->id, false);
+
+        $this->actingAs($this->cashier)->post(route('cashier.repairs.deliver', $repair), ['paid_amount' => 0])->assertRedirect();
+        $this->assertSame(Repair::STATUS_DELIVERED, $repair->fresh()->status);
+    }
+
+    /** Les notes de livraison sont enregistrées. */
+    public function test_delivery_notes_are_saved(): void
+    {
+        $repair = $this->makeRepair(['status' => Repair::STATUS_REPAIRED]);
+
+        $this->actingAs($this->cashier)->post(route('cashier.repairs.deliver', $repair), [
+            'paid_amount' => 5_000, 'payment_method_id' => $this->paymentMethod->id, 'delivery_notes' => 'Récupéré par le frère',
+        ])->assertRedirect();
+
+        $this->assertStringContainsString('Récupéré par le frère', (string) $repair->fresh()->repair_notes);
+    }
+
+    /** Sans caisse ouverte : liste, fiche, ticket et étiquette consultables ; l'annulation reste bloquée. */
+    public function test_consultation_without_open_register(): void
+    {
+        $repair = $this->makeRepair();
+        CashRegister::query()->update(['status' => 'closed']);
+
+        foreach ([route('cashier.repairs.index'), route('cashier.repairs.show', $repair),
+                  route('cashier.repairs.ticket', $repair), route('cashier.repairs.sticker', $repair)] as $url) {
+            $this->actingAs($this->cashier)->get($url)->assertOk();
+        }
+        $this->actingAs($this->cashier)->post(route('cashier.repairs.cancel', $repair), ['cancel_reason' => 'x'])
+            ->assertRedirect(route('cashier.cash-register.index'));
+        $this->assertSame(Repair::STATUS_IN_REPAIR, $repair->fresh()->status);
+    }
+
+    /** La tuile « CA réparations du jour » ne compte pas les réparations annulées. */
+    public function test_revenue_tile_excludes_cancelled_repairs(): void
+    {
+        $this->makeRepair();
+        $this->makeRepair(['status' => Repair::STATUS_CANCELLED, 'labor_cost' => 7_000]);
+
+        $stats = $this->actingAs($this->cashier)->get(route('cashier.repairs.index'))->viewData('stats');
+        $this->assertSame(5_000.0, (float) $stats['revenue_today']);
+    }
+
+    /** Modification : le coût n'est pas modifiable, le technicien doit être actif et de la boutique. */
+    public function test_edit_cannot_change_cost_or_pick_a_non_technician(): void
+    {
+        $repair = $this->makeRepair();
+        $this->actingAs($this->cashier)->get(route('cashier.repairs.edit', $repair))->assertOk()
+            ->assertDontSee('name="estimated_cost"', false);
+
+        $payload = ['customer_id' => $this->customer->id, 'device_type' => 'phone', 'reported_issue' => 'Test'];
+        $this->actingAs($this->cashier)->put(route('cashier.repairs.update', $repair), $payload + ['technician_id' => $this->cashier->id])
+            ->assertSessionHasErrors('technician_id');
+
+        $this->actingAs($this->cashier)->put(route('cashier.repairs.update', $repair), $payload + ['technician_id' => $this->technician->id, 'estimated_cost' => 1])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(15_000.0, (float) $repair->fresh()->estimated_cost);
+    }
 }

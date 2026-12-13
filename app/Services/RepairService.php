@@ -186,9 +186,9 @@ final class RepairService
         });
     }
 
-    public function deliver(Repair $repair, float $paidAmount, ?PaymentMethod $paymentMethod, ?CashRegister $cashRegister): void
+    public function deliver(Repair $repair, float $paidAmount, ?PaymentMethod $paymentMethod, ?CashRegister $cashRegister, ?string $notes = null): void
     {
-        DB::transaction(function () use ($repair, $paidAmount, $paymentMethod, $cashRegister): void {
+        DB::transaction(function () use ($repair, $paidAmount, $paymentMethod, $cashRegister, $notes): void {
             // Verrou + relecture : le reste à payer est calculé sur l'état réel, et un
             // double clic ne livre / n'encaisse pas deux fois.
             Repair::withoutGlobalScopes()->whereKey($repair->id)->lockForUpdate()->first();
@@ -239,6 +239,9 @@ final class RepairService
                 'amount_paid'  => ($repair->amount_paid ?? 0) + $paidAmount,
                 'status'       => Repair::STATUS_DELIVERED,
                 'delivered_at' => now(),
+                'repair_notes' => filled($notes)
+                    ? trim(($repair->repair_notes ? $repair->repair_notes . "\n\n" : '') . '[Livraison ' . now()->format('d/m/Y H:i') . '] ' . trim($notes))
+                    : $repair->repair_notes,
             ]);
 
             ActivityLog::log('update', $repair, null, [

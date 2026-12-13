@@ -404,6 +404,10 @@ Route::prefix('caisse')
         Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');
         Route::get('/sales/{sale}', [SaleController::class, 'show'])->whereNumber('sale')->name('sales.show');
         Route::get('/sales/{sale}/receipt', [SaleController::class, 'printReceipt'])->name('sales.receipt');
+        Route::get('/repairs', [CashierRepairController::class, 'index'])->name('repairs.index');
+        Route::get('/repairs/{repair}', [CashierRepairController::class, 'show'])->whereNumber('repair')->name('repairs.show');
+        Route::get('/repairs/{repair}/ticket', [CashierRepairController::class, 'printTicket'])->name('repairs.ticket');
+        Route::get('/repairs/{repair}/sticker', [CashierRepairController::class, 'printSticker'])->name('repairs.sticker');
         // Modification d'une vente (sans caisse ouverte requise — correction d'erreur)
         Route::get('/sales/{sale}/edit', [SaleController::class, 'edit'])->name('sales.edit');
         Route::put('/sales/{sale}', [SaleController::class, 'update'])->name('sales.update');
@@ -438,13 +442,12 @@ Route::prefix('caisse')
             Route::post('/pending-sales/{pendingSale}/validate', [PendingSaleController::class, 'validate'])->name('pending-sales.validate');
             Route::delete('/pending-sales/{pendingSale}', [PendingSaleController::class, 'cancel'])->name('pending-sales.cancel');
 
-            // Réparations
-            Route::resource('repairs', CashierRepairController::class)->except(['destroy']);
+            // Réparations (consultation et réimpression : hors caisse, plus haut)
+            Route::resource('repairs', CashierRepairController::class)->except(['index', 'show', 'destroy']);
             Route::post('/repairs/{repair}/pay', [CashierRepairController::class, 'pay'])->name('repairs.pay');
             Route::post('/repairs/{repair}/deliver', [CashierRepairController::class, 'deliver'])->name('repairs.deliver');
             Route::post('/repairs/{repair}/cancel', [CashierRepairController::class, 'cancel'])->name('repairs.cancel');
-            Route::get('/repairs/{repair}/ticket', [CashierRepairController::class, 'printTicket'])->name('repairs.ticket');
-            Route::get('/repairs/{repair}/sticker', [CashierRepairController::class, 'printSticker'])->name('repairs.sticker');
+
 
             // Créances revendeurs - Paiements
             Route::get('/creances/{reseller}/paiement', [ResellerPaymentController::class, 'createPayment'])->name('reseller-payments.create');

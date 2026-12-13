@@ -191,11 +191,11 @@
                                 </span>
                             </td>
                             <td class="text-end">
-                                <strong>{{ number_format($repair->total_cost ?? 0, 0, ',', ' ') }} F</strong>
-                                @if($repair->amount_paid > 0)
+                                <strong>{{ number_format($repair->total_cost, 0, ',', ' ') }} F</strong>
+                                @if($repair->amount_paid > 0 && $repair->status !== 'cancelled')
                                     <br><small class="text-success">Avance: {{ number_format($repair->amount_paid, 0, ',', ' ') }} F</small>
                                 @endif
-                                @php $remaining = ($repair->total_cost ?? 0) - ($repair->amount_paid ?? 0); @endphp
+                                @php $remaining = in_array($repair->status, ['delivered', 'cancelled']) ? 0 : $repair->remaining_amount; @endphp
                                 @if($remaining > 0)
                                     <br><small class="text-danger">Reste: {{ number_format($remaining, 0, ',', ' ') }} F</small>
                                 @endif
@@ -213,8 +213,8 @@
                                     <a href="{{ route('cashier.repairs.ticket', $repair) }}" class="btn btn-outline-secondary" title="Imprimer" target="_blank">
                                         <i class="bi bi-printer"></i>
                                     </a>
-                                    @if(in_array($repair->status, ['repaired', 'ready_for_pickup']))
-                                        <button type="button" class="btn btn-outline-success" title="Livrer" 
+                                    @if(in_array($repair->status, ['repaired', 'ready_for_pickup', 'unrepairable']))
+                                        <button type="button" class="btn btn-outline-success" title="{{ $repair->status === 'unrepairable' ? "Rendre l'appareil" : 'Livrer' }}" 
                                                 data-bs-toggle="modal" data-bs-target="#deliverModal{{ $repair->id }}">
                                             <i class="bi bi-check-circle"></i>
                                         </button>
@@ -260,13 +260,14 @@
 
 <!-- Modals de livraison -->
 @foreach($repairs as $repair)
-    @if(in_array($repair->status, ['repaired', 'ready_for_pickup']))
+    @if(in_array($repair->status, ['repaired', 'ready_for_pickup', 'unrepairable']))
+    @php $isReturn = $repair->status === 'unrepairable'; @endphp
     <div class="modal fade" id="deliverModal{{ $repair->id }}" tabindex="-1">
         <div class="modal-dialog">
             <div class="modal-content">
                 <div class="modal-header bg-success text-white">
                     <h5 class="modal-title">
-                        <i class="bi bi-check-circle"></i> Livraison - {{ $repair->repair_number }}
+                        <i class="bi bi-check-circle"></i> {{ $isReturn ? "Rendre l'appareil (non réparable)" : 'Livraison' }} - {{ $repair->repair_number }}
                     </h5>
                     <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
@@ -304,9 +305,9 @@
                                 </select>
                             </div>
                             <div class="mb-3">
-                                <label class="form-label">Montant reçu</label>
+                                <label class="form-label">{{ $isReturn ? 'Montant reçu (facultatif, ex. diagnostic)' : 'Montant reçu' }}</label>
                                 <input aria-label="Montant reçu" type="number" name="paid_amount" class="form-control" 
-                                       value="{{ $remainingAmount }}" min="0" max="{{ $remainingAmount }}" required>
+                                       value="{{ $isReturn ? 0 : $remainingAmount }}" min="0" max="{{ $remainingAmount }}" required>
                             </div>
                         @else
                             <div class="alert alert-success">
@@ -355,7 +356,7 @@
                                     <br><strong>{{ $repair->parts->count() }} pièce(s)</strong> seront remise(s) en stock.
                                 @endif
                                 @if($repair->amount_paid > 0)
-                                    <br>Acompte de <strong>{{ number_format($repair->amount_paid, 0, ',', ' ') }} F</strong> à rembourser manuellement.
+                                    <br>L'acompte de <strong>{{ number_format($repair->amount_paid, 0, ',', ' ') }} F</strong> sera remboursé : il sortira de votre caisse.
                                 @endif
                             </div>
                         </div>

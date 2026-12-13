@@ -68,7 +68,7 @@ class RepairController extends Controller
             'today' => Repair::whereDate('created_at', today())->count(),
             'delivered_today' => Repair::where('status', 'delivered')->whereDate('delivered_at', today())->count(),
             // CA Réparations = main d'œuvre uniquement
-            'revenue_today' => Repair::whereDate('created_at', today())->sum('labor_cost'),
+            'revenue_today' => Repair::whereDate('created_at', today())->where('status', '!=', Repair::STATUS_CANCELLED)->sum('labor_cost'),
         ];
 
         // Techniciens pour le filtre (uniquement ceux de la même boutique)
@@ -174,8 +174,12 @@ class RepairController extends Controller
             'device_condition' => 'nullable|string',
             'accessories_received' => 'nullable|array',
             'reported_issue' => 'required|string',
-            'estimated_cost' => 'nullable|numeric|min:0',
-            'technician_id' => 'nullable|exists:users,id',
+            // Le coût est fixé à la création (il a servi à l'encaissement) : non modifiable ici.
+            'technician_id' => ['nullable', \Illuminate\Validation\Rule::in(
+                User::technicians()->active()->where('shop_id', Auth::user()->shop_id)->pluck('id')->all()
+            )],
+        ], [
+            'technician_id.in' => 'Choisissez un technicien actif de votre boutique.',
         ]);
 
         $oldValues = $repair->toArray();
@@ -231,7 +235,10 @@ class RepairController extends Controller
 
         $validated = $request->validate([
             'paid_amount'       => 'required|numeric|min:0',
-            'payment_method_id' => 'nullable|exists:payment_methods,id',
+            'payment_method_id' => 'nullable|required_unless:paid_amount,0|exists:payment_methods,id',
+            'delivery_notes'    => 'nullable|string|max:1000',
+        ], [
+            'payment_method_id.required_unless' => 'Choisissez le mode de paiement du montant encaissé.',
         ]);
 
         $paidAmount    = (float) $validated['paid_amount'];
@@ -249,7 +256,7 @@ class RepairController extends Controller
         $originalStatus = $repair->status;
 
         try {
-            $this->repairService->deliver($repair, $paidAmount, $paymentMethod, $cashRegister);
+            $this->repairService->deliver($repair, $paidAmount, $paymentMethod, $cashRegister, $validated['delivery_notes'] ?? null);
 
             $successMsg = $originalStatus === Repair::STATUS_UNREPAIRABLE
                 ? "Appareil #{$repair->repair_number} rendu au client. Pensez à rembourser l'acompte via une sortie de caisse si nécessaire."
