@@ -7,8 +7,11 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ActivityLog;
 use App\Models\Category;
+use App\Models\Product;
 use App\Models\Shop;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Gestion des catégories - Admin uniquement
@@ -20,45 +23,80 @@ class CategoryController extends Controller
     {
         $shopId = $request->get('shop_id');
         $shops = Shop::active()->orderBy('name')->get();
-        
-        $query = Category::with('parent', 'children', 'shop')
-            ->withCount('products')
+
+        $query = Category::with('parent', 'shop')
+            ->withCount('children')
+            // Produits supprimés compris : ils empêchent la suppression (voir destroy)
+            ->withCount(['products as all_products_count' => fn($q) => $q->withTrashed()])
             ->ordered();
-        
+
         if ($shopId === 'global') {
-            // Catégories globales uniquement
             $query->global();
         } elseif ($shopId) {
-            // Catégories d'une boutique spécifique (inclut globales)
-            $query->forShop($shopId);
+            // Les produits d'une boutique utilisent aussi des catégories d'autres boutiques :
+            // on montre celles de la boutique, les globales et toutes celles que ses produits utilisent.
+            $query->where(fn($q) => $q->forShop($shopId)
+                ->orWhereIn('id', Product::where('shop_id', $shopId)->select('category_id')));
         }
-        
-        $categories = $query->paginate(20);
 
-        return view('admin.categories.index', compact('categories', 'shops', 'shopId'));
+        $categories = $query->paginate(20)->withQueryString();
+
+        // Nombre de produits (non supprimés) par catégorie et par boutique
+        $countsByShop = DB::table('products')
+            ->whereNull('deleted_at')
+            ->whereIn('category_id', $categories->pluck('id'))
+            ->selectRaw('category_id, shop_id, count(*) as n')
+            ->groupBy('category_id', 'shop_id')
+            ->get()
+            ->groupBy('category_id');
+        $shopCodes = Shop::pluck('code', 'id');
+
+        return view('admin.categories.index', compact('categories', 'shops', 'shopId', 'countsByShop', 'shopCodes'));
     }
 
-    public function store(Request $request)
+    /** Règles communes ; le nom doit être unique au même endroit (même boutique, ou global). */
+    private function validated(Request $request, ?Category $category = null): array
     {
         $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'slug' => 'nullable|string|unique:categories,slug',
+            'name' => [
+                'required', 'string', 'max:255',
+                function (string $attribute, mixed $value, \Closure $fail) use ($request, $category): void {
+                    $twin = Category::where('slug', Str::slug((string) $value))
+                        ->when($request->filled('shop_id'),
+                            fn($q) => $q->where('shop_id', $request->shop_id),
+                            fn($q) => $q->whereNull('shop_id'))
+                        ->when($category, fn($q) => $q->whereKeyNot($category->id))
+                        ->first();
+                    if ($twin) {
+                        $fail("Une catégorie « {$twin->name} » existe déjà au même endroit.");
+                    }
+                },
+            ],
             'description' => 'nullable|string',
             'parent_id' => 'nullable|exists:categories,id',
-            'is_active' => 'boolean',
             'sort_order' => 'integer|min:0',
             'shop_id' => 'nullable|exists:shops,id',
             'is_global' => 'boolean',
         ]);
 
+        // Case décochée = absente de la requête : la catégorie est inactive
+        $validated['is_active'] = $request->boolean('is_active');
+        $validated['slug'] = Str::slug($validated['name']);
+
         // Si pas de shop_id, c'est une catégorie globale
         if (empty($validated['shop_id'])) {
             $validated['is_global'] = true;
+            $validated['shop_id'] = null;
         } else {
             $validated['is_global'] = $request->boolean('is_global');
         }
 
-        $category = Category::create($validated);
+        return $validated;
+    }
+
+    public function store(Request $request)
+    {
+        $category = Category::create($this->validated($request));
 
         ActivityLog::log('create', $category, null, $category->toArray(), "Création catégorie: {$category->name}");
 
@@ -68,28 +106,11 @@ class CategoryController extends Controller
 
     public function update(Request $request, Category $category)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'slug' => 'nullable|string|unique:categories,slug,' . $category->id,
-            'description' => 'nullable|string',
-            'parent_id' => 'nullable|exists:categories,id',
-            'is_active' => 'boolean',
-            'sort_order' => 'integer|min:0',
-            'shop_id' => 'nullable|exists:shops,id',
-            'is_global' => 'boolean',
-        ]);
+        $validated = $this->validated($request, $category);
 
         // Empêcher de se mettre soi-même comme parent
         if (($validated['parent_id'] ?? null) == $category->id) {
             return back()->with('error', 'Une catégorie ne peut pas être son propre parent.');
-        }
-
-        // Si pas de shop_id, c'est une catégorie globale
-        if (empty($validated['shop_id'])) {
-            $validated['is_global'] = true;
-            $validated['shop_id'] = null;
-        } else {
-            $validated['is_global'] = $request->boolean('is_global');
         }
 
         $oldValues = $category->toArray();
@@ -103,12 +124,12 @@ class CategoryController extends Controller
 
     public function destroy(Category $category)
     {
-        // Vérifier si la catégorie a des produits
-        if ($category->products()->exists()) {
-            return back()->with('error', 'Impossible de supprimer cette catégorie car elle contient des produits.');
+        // Produits supprimés compris : la base efface en cascade les produits d'une catégorie
+        // supprimée, avec leurs lignes de vente et leurs mouvements de stock.
+        if ($category->products()->withTrashed()->exists()) {
+            return back()->with('error', 'Impossible de supprimer cette catégorie : elle contient des produits (y compris des produits supprimés, dont l\'historique des ventes serait effacé). Désactivez-la plutôt.');
         }
 
-        // Vérifier si la catégorie a des sous-catégories
         if ($category->children()->exists()) {
             return back()->with('error', 'Impossible de supprimer cette catégorie car elle a des sous-catégories.');
         }

@@ -51,12 +51,7 @@
                 <tbody>
                     @forelse($categories as $category)
                     <tr>
-                        <td>
-                            @if($category->color)
-                                <span class="badge" style="background-color: {{ $category->color }};">&nbsp;</span>
-                            @endif
-                            <strong>{{ $category->name }}</strong>
-                        </td>
+                        <td><strong>{{ $category->name }}</strong></td>
                         <td>{{ $category->description ?: '-' }}</td>
                         <td>
                             @if($category->is_global || !$category->shop_id)
@@ -65,7 +60,13 @@
                                 <span class="badge bg-info"><i class="bi bi-shop me-1"></i>{{ $category->shop->name ?? 'N/A' }}</span>
                             @endif
                         </td>
-                        <td><span class="badge bg-info">{{ $category->products_count }}</span></td>
+                        <td>
+                            @forelse($countsByShop[$category->id] ?? [] as $row)
+                                <span class="badge bg-info">{{ $shopCodes[$row->shop_id] ?? '?' }} : {{ $row->n }}</span>
+                            @empty
+                                <span class="text-muted">0</span>
+                            @endforelse
+                        </td>
                         <td>
                             @if($category->is_active)
                                 <span class="badge bg-success">Active</span>
@@ -74,11 +75,16 @@
                             @endif
                         </td>
                         <td>
-                            <button type="button" class="btn btn-sm btn-outline-primary" 
-                                    onclick="editCategory({{ $category->id }}, '{{ addslashes($category->name) }}', '{{ addslashes($category->description ?? '') }}', '{{ $category->color ?? '#6c757d' }}', {{ $category->is_active ? 'true' : 'false' }}, {{ $category->shop_id ?? 'null' }}, {{ $category->is_global ? 'true' : 'false' }})">
+                            <button type="button" class="btn btn-sm btn-outline-primary js-edit-category" title="Modifier" aria-label="Modifier"
+                                    data-action="{{ route('admin.categories.update', $category) }}"
+                                    data-name="{{ $category->name }}"
+                                    data-description="{{ $category->description }}"
+                                    data-active="{{ $category->is_active ? 1 : 0 }}"
+                                    data-shop="{{ $category->shop_id }}"
+                                    data-global="{{ $category->is_global ? 1 : 0 }}">
                                 <i class="bi bi-pencil"></i>
                             </button>
-                            @if($category->products_count === 0)
+                            @if($category->all_products_count === 0 && $category->children_count === 0)
                                 <form action="{{ route('admin.categories.destroy', $category) }}" method="POST" class="d-inline">
                                     @csrf
                                     @method('DELETE')
@@ -126,10 +132,7 @@
                         <label for="categoryDescription" class="form-label">Description</label>
                         <textarea class="form-control" name="description" id="categoryDescription" rows="2"></textarea>
                     </div>
-                    <div class="mb-3">
-                        <label for="categoryColor" class="form-label">Couleur</label>
-                        <input type="color" class="form-control form-control-color" name="color" id="categoryColor" value="#6c757d">
-                    </div>
+
                     <div class="mb-3">
                         <label for="categoryShop" class="form-label"><i class="bi bi-shop me-1"></i>Boutique</label>
                         <select name="shop_id" id="categoryShop" class="form-select">
@@ -172,20 +175,23 @@ document.getElementById('categoryShop').addEventListener('change', function() {
     document.getElementById('globalCheckboxContainer').style.display = this.value ? 'block' : 'none';
 });
 
-function editCategory(id, name, description, color, isActive, shopId, isGlobal) {
-    document.getElementById('modalTitle').innerHTML = '<i class="bi bi-pencil"></i> Modifier la catégorie';
-    document.getElementById('categoryForm').action = '/admin/categories/' + id;
-    document.getElementById('formMethod').value = 'PUT';
-    document.getElementById('categoryName').value = name;
-    document.getElementById('categoryDescription').value = description;
-    document.getElementById('categoryColor').value = color || '#6c757d';
-    document.getElementById('categoryActive').checked = isActive;
-    document.getElementById('categoryShop').value = shopId || '';
-    document.getElementById('categoryGlobal').checked = isGlobal;
-    document.getElementById('globalCheckboxContainer').style.display = shopId ? 'block' : 'none';
-    
-    new bootstrap.Modal(document.getElementById('categoryModal')).show();
-}
+// Valeurs lues dans les attributs data-* : retours à la ligne et guillemets ne cassent plus rien
+document.querySelectorAll('.js-edit-category').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+        const d = btn.dataset;
+        document.getElementById('modalTitle').innerHTML = '<i class="bi bi-pencil"></i> Modifier la catégorie';
+        document.getElementById('categoryForm').action = d.action;
+        document.getElementById('formMethod').value = 'PUT';
+        document.getElementById('categoryName').value = d.name;
+        document.getElementById('categoryDescription').value = d.description || '';
+        document.getElementById('categoryActive').checked = d.active === '1';
+        document.getElementById('categoryShop').value = d.shop || '';
+        document.getElementById('categoryGlobal').checked = d.global === '1';
+        document.getElementById('globalCheckboxContainer').style.display = d.shop ? 'block' : 'none';
+
+        new bootstrap.Modal(document.getElementById('categoryModal')).show();
+    });
+});
 
 // Reset form when modal is hidden
 document.getElementById('categoryModal').addEventListener('hidden.bs.modal', function() {
