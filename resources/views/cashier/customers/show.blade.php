@@ -235,7 +235,7 @@
                                 <td class="text-nowrap">{{ $repair->created_at->format('d/m/Y') }}</td>
                                 <td><code>{{ $repair->repair_number }}</code></td>
                                 <td>{{ $repair->device_brand }} {{ $repair->device_model }}</td>
-                                <td class="text-muted small">{{ Str::limit($repair->problem_description, 35) }}</td>
+                                <td class="text-muted small">{{ Str::limit($repair->reported_issue, 35) }}</td>
                                 <td class="text-end">{{ number_format($repair->final_cost ?? 0, 0, ',', ' ') }} F</td>
                                 <td>
                                     <span class="badge bg-{{ $statusColors[$repair->status] ?? 'secondary' }}">
@@ -278,8 +278,8 @@
                                 <td>{{ $ticket->type_name ?? $ticket->type }}</td>
                                 <td class="text-muted small">{{ Str::limit($ticket->issue_description, 40) }}</td>
                                 <td>
-                                    <span class="badge bg-{{ in_array($ticket->status, ['resolved','closed']) ? 'success' : 'info' }}">
-                                        {{ ucfirst($ticket->status) }}
+                                    <span class="badge bg-{{ $ticket->status_color }}">
+                                        {{ $ticket->status_name }}
                                     </span>
                                 </td>
                                 <td>

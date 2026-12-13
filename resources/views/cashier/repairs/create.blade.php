@@ -40,7 +40,7 @@
                     <div class="row">
                         <div class="col-md-8">
                             <div class="mb-3">
-                                <x-customer-search :customers="$customers" :selected="old('customer_id')" />
+                                <x-customer-search :customers="$customers" :selected="old('customer_id', request('customer_id'))" />
                             </div>
                         </div>
                         <div class="col-md-4">

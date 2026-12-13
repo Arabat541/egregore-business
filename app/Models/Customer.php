@@ -79,6 +79,15 @@ class Customer extends Model
               ->orWhere('last_name', 'like', "%{$search}%")
               ->orWhere('phone', 'like', "%{$search}%")
               ->orWhere('email', 'like', "%{$search}%");
+
+            // Téléphone tapé avec espaces, points, tirets ou +225 : on compare les chiffres seuls.
+            $digits = preg_replace('/\D/', '', (string) $search);
+            if (strlen($digits) >= 4) {
+                $q->orWhereRaw(
+                    "REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '.', ''), '-', ''), '+', '') LIKE ?",
+                    ['%' . $digits . '%']
+                );
+            }
         });
     }
 

@@ -305,4 +305,63 @@ final class CustomerControllerTest extends TestCase
         $this->actingAs($this->cashier)->put(route('cashier.customers.update', $other), ['first_name' => 'Ali', 'phone' => '07.08.09.10.11'])
             ->assertSessionHasErrors('phone');
     }
+
+    // ── Fiche client, préremplissage, fenêtre client, recherche ───────────────
+
+    /** Onglet Réparations : la panne déclarée s'affiche ; onglet SAV : statut en français. */
+    public function test_customer_page_shows_repair_issue_and_french_sav_status(): void
+    {
+        $customer = Customer::factory()->create(['shop_id' => $this->shop->id]);
+        \App\Models\Repair::create([
+            'shop_id' => $this->shop->id, 'customer_id' => $customer->id, 'created_by' => $this->cashier->id,
+            'device_type' => 'phone', 'device_brand' => 'Tecno', 'device_model' => 'Pop 8',
+            'reported_issue' => 'Ecran fissure coin', 'status' => 'in_repair', 'final_cost' => 10_000,
+        ]);
+        \App\Models\SavTicket::create([
+            'shop_id' => $this->shop->id, 'ticket_number' => 'SAV-C1', 'customer_id' => $customer->id, 'type' => 'complaint',
+            'issue_description' => 'Bruit', 'priority' => 'medium', 'status' => 'open', 'created_by' => $this->cashier->id,
+        ]);
+
+        $this->actingAs($this->cashier)->get(route('cashier.customers.show', $customer))->assertOk()
+            ->assertSee('Ecran fissure coin')
+            ->assertSee('Ouvert')
+            ->assertDontSee('>Open<', false);
+    }
+
+    /** « Nouvelle vente » / « Nouvelle réparation » depuis la fiche : le client est déjà choisi. */
+    public function test_new_sale_and_repair_from_customer_page_preselect_the_customer(): void
+    {
+        Role::firstOrCreate(['name' => 'technicien', 'guard_name' => 'web']);
+        $customer = Customer::factory()->create(['shop_id' => $this->shop->id, 'is_active' => true]);
+        CashRegister::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id, 'date' => today(),
+            'opening_balance' => 0, 'status' => 'open', 'opened_at' => now(),
+        ]);
+
+        $this->actingAs($this->cashier)->get(route('cashier.sales.create', ['customer_id' => $customer->id]))->assertOk()
+            ->assertSee('"customer_id":"' . $customer->id . '"', false);
+        $this->actingAs($this->cashier)->get(route('cashier.repairs.create', ['customer_id' => $customer->id]))->assertOk()
+            ->assertSee('id="customerId" value="' . $customer->id . '"', false);
+    }
+
+    /** Fenêtre client refusée : elle se rouvre avec la saisie et le message. */
+    public function test_refused_customer_form_reopens_with_input(): void
+    {
+        $this->actingAs($this->cashier)->from(route('cashier.customers.index'))
+            ->post(route('cashier.customers.store'), ['first_name' => 'Saisie-gardee', 'phone' => '123'])
+            ->assertRedirect(route('cashier.customers.index'));
+
+        $this->actingAs($this->cashier)->get(route('cashier.customers.index'))->assertOk()
+            ->assertSee('id="customerFormErrors"', false)
+            ->assertSee('"first_name":"Saisie-gardee"', false);
+    }
+
+    /** Recherche par téléphone quel que soit le format tapé. */
+    public function test_search_finds_phone_typed_with_spaces(): void
+    {
+        $customer = Customer::factory()->create(['shop_id' => $this->shop->id, 'phone' => '0715371476', 'is_active' => true]);
+
+        $this->actingAs($this->cashier)->get(route('cashier.customers.index', ['search' => '07 15 37']))->assertOk()
+            ->assertViewHas('customers', fn ($c) => $c->contains('id', $customer->id));
+    }
 }

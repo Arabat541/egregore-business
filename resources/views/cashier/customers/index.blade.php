@@ -98,6 +98,7 @@
             <form id="customerForm" method="POST" action="{{ route('cashier.customers.store') }}">
                 @csrf
                 <input type="hidden" name="_method" id="formMethod" value="POST">
+                <input type="hidden" name="edit_id" id="editId" value="">
                 
                 <div class="modal-header">
                     <h5 class="modal-title" id="modalTitle">
@@ -106,6 +107,9 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                 </div>
                 <div class="modal-body">
+                    @if($errors->any() && session()->hasOldInput('phone'))
+                        <div class="alert alert-danger" id="customerFormErrors">@foreach($errors->all() as $e)<div>{{ $e }}</div>@endforeach</div>
+                    @endif
                     <div class="row">
                         <div class="col-md-6">
                             <div class="mb-3">
@@ -156,6 +160,7 @@ function editCustomer(customer) {
     document.getElementById('modalTitle').innerHTML = '<i class="bi bi-pencil"></i> Modifier le client';
     document.getElementById('customerForm').action = '/caisse/customers/' + customer.id;
     document.getElementById('formMethod').value = 'PUT';
+    document.getElementById('editId').value = customer.id;
     document.getElementById('firstName').value = customer.first_name;
     document.getElementById('lastName').value = customer.last_name;
     document.getElementById('phone').value = customer.phone;
@@ -171,6 +176,24 @@ document.getElementById('customerModal').addEventListener('hidden.bs.modal', fun
     document.getElementById('customerForm').action = '{{ route('cashier.customers.store') }}';
     document.getElementById('formMethod').value = 'POST';
     document.getElementById('customerForm').reset();
+    document.getElementById('editId').value = '';
+    document.getElementById('customerFormErrors')?.remove();
 });
+
+// Après un refus : la fenêtre se rouvre avec la saisie et le message.
+const oldCustomer = @json(session()->hasOldInput('phone') ? old() : null);
+if (oldCustomer) {
+    document.addEventListener('DOMContentLoaded', function () {
+        if (oldCustomer.edit_id) {
+            editCustomer({ ...oldCustomer, id: oldCustomer.edit_id });
+            return;
+        }
+        ['first_name:firstName', 'last_name:lastName', 'phone:phone', 'email:email', 'address:address', 'notes:notes'].forEach(pair => {
+            const [key, id] = pair.split(':');
+            document.getElementById(id).value = oldCustomer[key] ?? '';
+        });
+        new bootstrap.Modal(document.getElementById('customerModal')).show();
+    });
+}
 </script>
 @endpush

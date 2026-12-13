@@ -757,7 +757,8 @@ document.getElementById('newCustomerForm').addEventListener('submit', async func
 });
 
 /* ── Après un refus : on retrouve la saisie ─────────────── */
-const oldInput = @json(session()->hasOldInput() ? old() : null);
+// Après un refus : la saisie ; depuis la fiche client : le client déjà choisi.
+const oldInput = @json(session()->hasOldInput() ? old() : (request()->filled('customer_id') ? ['client_type' => 'customer', 'customer_id' => (string) request('customer_id')] : null));
 function restoreOldInput() {
     if (!oldInput) return;
     const typeEl = document.getElementById('clientType');
