@@ -110,7 +110,7 @@
                                 <span class="badge bg-secondary">{{ $types[$alert->type] ?? $alert->type }}</span>
                             </td>
                             <td style="max-width: 300px;">
-                                {{ $alert->message }}
+                                {{ $alert->description }}
                             </td>
                             <td>
                                 @if($alert->user)
@@ -172,7 +172,7 @@
                                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
                                         </div>
                                         <div class="modal-body">
-                                            <p><strong>{{ $alert->message }}</strong></p>
+                                            <p><strong>{{ $alert->description }}</strong></p>
                                             <div class="mb-3">
                                                 <label class="form-label">Notes de résolution (optionnel)</label>
                                                 <textarea aria-label="Notes de résolution (optionnel)" name="notes" class="form-control" rows="3"
@@ -212,7 +212,7 @@
                                             </dd>
 
                                             <dt class="col-sm-4">Message</dt>
-                                            <dd class="col-sm-8">{{ $alert->message }}</dd>
+                                            <dd class="col-sm-8">{{ $alert->description }}</dd>
 
                                             <dt class="col-sm-4">Utilisateur</dt>
                                             <dd class="col-sm-8">{{ $alert->user?->name ?? 'N/A' }}</dd>

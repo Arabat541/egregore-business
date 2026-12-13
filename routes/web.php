@@ -362,7 +362,6 @@ Route::prefix('admin')
             Route::post('/users/{user}/terminate-sessions', [SecurityController::class, 'terminateUserSessions'])->name('terminate-user-sessions');
             Route::get('/login-history', [SecurityController::class, 'loginHistory'])->name('login-history');
             Route::post('/users/{user}/unlock', [SecurityController::class, 'unlockAccount'])->name('unlock-account');
-            Route::post('/users/{user}/force-logout', [SecurityController::class, 'forceLogout'])->name('force-logout');
             Route::post('/users/{user}/force-password-change', [SecurityController::class, 'forcePasswordChange'])->name('force-password-change');
             Route::get('/export-alerts', [SecurityController::class, 'exportAlerts'])->name('export-alerts');
             Route::get('/export-login-history', [SecurityController::class, 'exportLoginHistory'])->name('export-login-history');

@@ -77,26 +77,7 @@ class SecurityController extends Controller
      */
     public function alerts(Request $request)
     {
-        $query = SecurityAlert::with('user')->orderBy('created_at', 'desc');
-
-        // Filtres
-        if ($request->filled('status')) {
-            if ($request->status === 'resolved') {
-                $query->whereNotNull('resolved_at');
-            } else {
-                $query->whereNull('resolved_at');
-            }
-        }
-
-        if ($request->filled('type')) {
-            $query->where('type', $request->type);
-        }
-
-        if ($request->filled('severity')) {
-            $query->where('severity', $request->severity);
-        }
-
-        $alerts = $query->paginate(25);
+        $alerts = $this->alertsQuery($request)->paginate(25)->withQueryString();
 
         $types = [
             SecurityAlert::TYPE_BRUTE_FORCE => 'Force brute',
@@ -110,6 +91,44 @@ class SecurityController extends Controller
         ];
 
         return view('admin.security.alerts', compact('alerts', 'types'));
+    }
+
+    /** Alertes filtrées comme à l'écran (liste et export). */
+    private function alertsQuery(Request $request)
+    {
+        $query = SecurityAlert::with('user', 'resolvedBy')->orderBy('created_at', 'desc');
+
+        if ($request->filled('status')) {
+            $request->status === 'resolved' ? $query->whereNotNull('resolved_at') : $query->whereNull('resolved_at');
+        }
+        if ($request->filled('type')) {
+            $query->where('type', $request->type);
+        }
+        if ($request->filled('severity')) {
+            $query->where('severity', $request->severity);
+        }
+
+        return $query;
+    }
+
+    /** Historique filtré comme à l'écran (liste et export). */
+    private function loginHistoryQuery(Request $request)
+    {
+        $query = LoginAttempt::with('user')->orderBy('created_at', 'desc');
+
+        if ($request->filled('status')) {
+            $request->status === 'success' ? $query->successful() : $query->failed();
+        }
+        // Recherche sur une partie de l'e-mail ou de l'IP (forEmail/forIp restent exacts :
+        // ils servent au comptage des échecs avant blocage).
+        if ($request->filled('email')) {
+            $query->where('email', 'like', '%' . $request->email . '%');
+        }
+        if ($request->filled('ip')) {
+            $query->where('ip_address', 'like', '%' . $request->ip . '%');
+        }
+
+        return $query;
     }
 
     /**
@@ -143,9 +162,9 @@ class SecurityController extends Controller
      */
     public function terminateSession(UserSession $session)
     {
-        UserSession::terminateSession($session->session_id);
+        $this->securityService->terminateSession($session->session_id);
 
-        return back()->with('success', 'Session terminée.');
+        return back()->with('success', 'Session terminée : l\'appareil est déconnecté.');
     }
 
     /**
@@ -153,9 +172,9 @@ class SecurityController extends Controller
      */
     public function terminateUserSessions(User $user)
     {
-        UserSession::terminateAllUserSessions($user->id);
+        $this->securityService->forceLogout($user);
 
-        return back()->with('success', "Toutes les sessions de {$user->name} ont été terminées.");
+        return back()->with('success', "{$user->name} est déconnecté de tous ses appareils.");
     }
 
     /**
@@ -163,27 +182,7 @@ class SecurityController extends Controller
      */
     public function loginHistory(Request $request)
     {
-        $query = LoginAttempt::with('user')->orderBy('created_at', 'desc');
-
-        if ($request->filled('status')) {
-            if ($request->status === 'success') {
-                $query->successful();
-            } else {
-                $query->failed();
-            }
-        }
-
-        // Recherche sur une partie de l'e-mail ou de l'IP (forEmail/forIp restent exacts :
-        // ils servent au comptage des échecs avant blocage).
-        if ($request->filled('email')) {
-            $query->where('email', 'like', '%' . $request->email . '%');
-        }
-
-        if ($request->filled('ip')) {
-            $query->where('ip_address', 'like', '%' . $request->ip . '%');
-        }
-
-        $attempts = $query->paginate(50);
+        $attempts = $this->loginHistoryQuery($request)->paginate(50)->withQueryString();
 
         return view('admin.security.login-history', compact('attempts'));
     }
@@ -196,16 +195,6 @@ class SecurityController extends Controller
         $this->securityService->unlockAccount($user);
 
         return back()->with('success', "Le compte de {$user->name} a été débloqué.");
-    }
-
-    /**
-     * Forcer la déconnexion d'un utilisateur
-     */
-    public function forceLogout(User $user)
-    {
-        $this->securityService->forceLogout($user);
-
-        return back()->with('success', "{$user->name} a été déconnecté de force.");
     }
 
     /**
@@ -223,16 +212,7 @@ class SecurityController extends Controller
      */
     public function exportAlerts(Request $request)
     {
-        $query = SecurityAlert::with('user', 'resolvedBy');
-
-        if ($request->filled('start_date')) {
-            $query->whereDate('created_at', '>=', $request->start_date);
-        }
-        if ($request->filled('end_date')) {
-            $query->whereDate('created_at', '<=', $request->end_date);
-        }
-
-        $alerts = $query->orderBy('created_at', 'desc')->get();
+        $alerts = $this->alertsQuery($request)->get();
 
         $filename = 'alertes_securite_' . now()->format('Y-m-d_His') . '.csv';
 
@@ -265,7 +245,7 @@ class SecurityController extends Controller
                     $alert->created_at->format('d/m/Y H:i:s'),
                     $alert->type,
                     $alert->severity,
-                    $alert->message,
+                    $alert->description,
                     $alert->user?->name ?? '-',
                     $alert->ip_address ?? '-',
                     $alert->resolved_at ? 'Résolu' : 'Non résolu',
@@ -286,16 +266,7 @@ class SecurityController extends Controller
      */
     public function exportLoginHistory(Request $request)
     {
-        $query = LoginAttempt::with('user');
-
-        if ($request->filled('start_date')) {
-            $query->whereDate('created_at', '>=', $request->start_date);
-        }
-        if ($request->filled('end_date')) {
-            $query->whereDate('created_at', '<=', $request->end_date);
-        }
-
-        $attempts = $query->orderBy('created_at', 'desc')->get();
+        $attempts = $this->loginHistoryQuery($request)->get();
 
         $filename = 'historique_connexions_' . now()->format('Y-m-d_His') . '.csv';
 

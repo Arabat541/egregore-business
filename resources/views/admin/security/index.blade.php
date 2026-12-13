@@ -256,7 +256,7 @@
                                         {{ strtoupper($alert->severity) }}
                                     </span>
                                     <small class="text-muted">{{ $alert->created_at->format('d/m H:i') }}</small>
-                                    <p class="mb-1 mt-1">{{ $alert->message }}</p>
+                                    <p class="mb-1 mt-1">{{ $alert->description }}</p>
                                     @if($alert->user)
                                         <small class="text-muted">
                                             <i class="bi bi-person me-1"></i>{{ $alert->user->name }}

@@ -54,6 +54,11 @@ class SecurityAlert extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function resolvedBy()
+    {
+        return $this->belongsTo(User::class, 'resolved_by');
+    }
+
     // Scopes
     public function scopeUnresolved($query)
     {

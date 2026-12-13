@@ -9,6 +9,8 @@ use App\Models\LoginAttempt;
 use App\Models\SecurityAlert;
 use App\Models\User;
 use App\Models\UserSession;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 /**
  * Service centralisé pour la gestion de la sécurité
@@ -21,7 +23,6 @@ class SecurityService
     const MAX_IP_ATTEMPTS = 20;
     const PASSWORD_MIN_LENGTH = 8;
     const SESSION_TIMEOUT_MINUTES = 120;
-    const MAX_CONCURRENT_SESSIONS = 3;
 
     /**
      * Vérifier si un utilisateur peut tenter de se connecter
@@ -41,8 +42,11 @@ class SecurityService
             ];
         }
 
-        // Vérifier le nombre de tentatives pour cet email
-        $failedAttempts = LoginAttempt::countRecentFailedAttempts($email);
+        $user = User::where('email', $email)->first();
+
+        // Adresse inconnue : blocage sur les échecs récents. Un vrai compte a son
+        // propre verrou (locked_until), que l'admin peut lever avec « Débloquer ».
+        $failedAttempts = $user ? 0 : LoginAttempt::countRecentFailedAttempts($email);
         if ($failedAttempts >= self::MAX_LOGIN_ATTEMPTS) {
             SecurityAlert::alertBruteForce($email, $failedAttempts);
             return [
@@ -54,7 +58,6 @@ class SecurityService
         }
 
         // Vérifier si le compte existe et est verrouillé
-        $user = User::where('email', $email)->first();
         if ($user && $user->locked_until && $user->locked_until > now()) {
             $waitMinutes = now()->diffInMinutes($user->locked_until);
             return [
@@ -73,6 +76,9 @@ class SecurityService
      */
     public function recordSuccessfulLogin(User $user): void
     {
+        // Comparer à la connexion précédente AVANT de l'écraser
+        $this->checkSuspiciousLogin($user, $user->last_login_ip);
+
         // Enregistrer la tentative
         LoginAttempt::recordAttempt($user->email, true, $user->id);
 
@@ -87,14 +93,8 @@ class SecurityService
         // Créer/mettre à jour la session
         UserSession::createOrUpdate($user->id, session()->getId());
 
-        // Vérifier si c'est une connexion suspecte
-        $this->checkSuspiciousLogin($user);
-
         // Logger l'activité
         ActivityLog::logLogin();
-
-        // Vérifier le nombre de sessions actives
-        $this->enforceMaxSessions($user);
     }
 
     /**
@@ -107,6 +107,10 @@ class SecurityService
         LoginAttempt::recordAttempt($email, false, $user?->id, $reason);
 
         if ($user) {
+            // Verrou expiré : on repart de zéro (sinon une seule faute reverrouille).
+            if ($user->locked_until && $user->locked_until <= now()) {
+                $user->update(['failed_login_attempts' => 0, 'locked_until' => null]);
+            }
             $user->increment('failed_login_attempts');
 
             // Verrouiller le compte si trop de tentatives
@@ -134,10 +138,9 @@ class SecurityService
     /**
      * Vérifier si c'est une connexion suspecte
      */
-    protected function checkSuspiciousLogin(User $user): void
+    protected function checkSuspiciousLogin(User $user, ?string $lastIp): void
     {
         $currentIp = request()->ip();
-        $lastIp = $user->last_login_ip;
 
         // Nouvelle IP
         if ($lastIp && $lastIp !== $currentIp) {
@@ -162,29 +165,6 @@ class SecurityService
             SecurityAlert::alertSuspiciousLogin(
                 $user,
                 "Connexion à une heure inhabituelle: " . now()->format('H:i')
-            );
-        }
-    }
-
-    /**
-     * Limiter le nombre de sessions actives
-     */
-    protected function enforceMaxSessions(User $user): void
-    {
-        $activeSessions = UserSession::forUser($user->id)->active()->count();
-
-        if ($activeSessions > self::MAX_CONCURRENT_SESSIONS) {
-            // Supprimer les sessions les plus anciennes
-            UserSession::forUser($user->id)
-                ->orderBy('last_activity_at', 'asc')
-                ->limit($activeSessions - self::MAX_CONCURRENT_SESSIONS)
-                ->delete();
-
-            SecurityAlert::create_alert(
-                SecurityAlert::TYPE_MULTIPLE_SESSIONS,
-                SecurityAlert::SEVERITY_LOW,
-                "Sessions multiples détectées pour {$user->name}. Anciennes sessions terminées.",
-                $user->id
             );
         }
     }
@@ -260,9 +240,21 @@ class SecurityService
      */
     public function forceLogout(User $user): void
     {
+        // Les vraies sessions (pilote « database ») et le cookie « se souvenir de moi ».
+        DB::table(config('session.table', 'sessions'))->where('user_id', $user->id)->delete();
         UserSession::terminateAllUserSessions($user->id);
-        
+        $user->forceFill(['remember_token' => Str::random(60)])->save();
+
         ActivityLog::log('force_logout', $user, null, null, 'Déconnexion forcée par admin');
+    }
+
+    /**
+     * Terminer une session précise (la vraie session et sa ligne de suivi)
+     */
+    public function terminateSession(string $sessionId): void
+    {
+        DB::table(config('session.table', 'sessions'))->where('id', $sessionId)->delete();
+        UserSession::terminateSession($sessionId);
     }
 
     /**

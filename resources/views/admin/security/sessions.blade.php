@@ -132,6 +132,13 @@
                                         <i class="bi bi-x-octagon me-1"></i>Toutes
                                     </button>
                                 </form>
+                                <form action="{{ route('admin.security.force-password-change', $session->user) }}" method="POST" class="d-inline"
+                                      data-confirm="Obliger {{ $session->user->name }} à choisir un nouveau mot de passe à sa prochaine page ?" data-confirm-ok="Exiger" data-confirm-cancel="Revenir">
+                                    @csrf
+                                    <button type="submit" class="btn btn-outline-warning btn-sm" title="Exiger un nouveau mot de passe">
+                                        <i class="bi bi-key me-1"></i>Mot de passe
+                                    </button>
+                                </form>
                                 @endif
                             </td>
                         </tr>
