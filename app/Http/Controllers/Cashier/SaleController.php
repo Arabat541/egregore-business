@@ -215,6 +215,7 @@ class SaleController extends Controller
             'shop_address'  => $shop?->address  ?: Setting::get('shop_address', ''),
             'shop_email'    => $shop?->email    ?: Setting::get('shop_email', ''),
             'shop_siret'    => Setting::get('shop_siret', ''),
+            'print_logo'    => (string) Setting::get('print_logo', '1'),
         ];
         
         // Générer l'URL de suivi public

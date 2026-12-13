@@ -328,7 +328,7 @@ Route::prefix('admin')
         
         // Modes de paiement
         Route::post('/payment-methods', [SettingController::class, 'storePaymentMethod'])->name('payment-methods.store');
-        Route::delete('/payment-methods/{paymentMethod}', [SettingController::class, 'destroyPaymentMethod'])->name('payment-methods.destroy');
+        Route::post('/payment-methods/{paymentMethod}/toggle', [SettingController::class, 'togglePaymentMethod'])->name('payment-methods.toggle');
 
         // Rapports et Analyses
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');

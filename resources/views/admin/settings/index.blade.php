@@ -55,11 +55,6 @@
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="tab-facturation" data-bs-toggle="pill" data-bs-target="#pane-facturation" type="button" role="tab">
-                            <i class="bi bi-receipt me-1"></i>Facturation
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
                         <button class="nav-link" id="tab-reparations" data-bs-toggle="pill" data-bs-target="#pane-reparations" type="button" role="tab">
                             <i class="bi bi-tools me-1"></i>Réparations
                         </button>
@@ -67,11 +62,6 @@
                     <li class="nav-item" role="presentation">
                         <button class="nav-link" id="tab-ventes" data-bs-toggle="pill" data-bs-target="#pane-ventes" type="button" role="tab">
                             <i class="bi bi-cart-check me-1"></i>Ventes & SAV
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="tab-notifications" data-bs-toggle="pill" data-bs-target="#pane-notifications" type="button" role="tab">
-                            <i class="bi bi-bell me-1"></i>Notifications
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
@@ -88,7 +78,8 @@
                     <div class="tab-pane fade show active" id="pane-entreprise" role="tabpanel">
                         <div class="card border-0 shadow-sm">
                             <div class="card-body">
-                                <h5 class="card-title mb-3"><i class="bi bi-building me-2 text-primary"></i>Informations entreprise</h5>
+                                <h5 class="card-title mb-1"><i class="bi bi-building me-2 text-primary"></i>Informations entreprise</h5>
+                                <p class="text-muted small mb-3">Utilisées sur les tickets de réparation, les relevés PDF des rapports et la boutique en ligne. Le reçu de vente utilise la fiche de la boutique (Boutiques, puis Modifier) : nom, téléphone et adresse.</p>
                                 <div class="row g-3">
                                     <div class="col-md-6">
                                         <label for="company_name" class="form-label fw-semibold">Nom</label>
@@ -120,14 +111,6 @@
                                         </div>
                                     </div>
                                     <div class="col-md-6">
-                                        <label for="company_website" class="form-label fw-semibold">Site web</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text"><i class="bi bi-globe"></i></span>
-                                            <input type="text" class="form-control" id="company_website" name="company_website"
-                                                   value="{{ $settings['company_website'] ?? '' }}" placeholder="www.entreprise.com">
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
                                         <label for="company_facebook" class="form-label fw-semibold">Page Facebook</label>
                                         <div class="input-group">
                                             <span class="input-group-text"><i class="bi bi-facebook text-primary"></i></span>
@@ -144,49 +127,6 @@
                                         <input type="text" class="form-control" id="company_siret" name="company_siret"
                                                value="{{ $settings['company_siret'] ?? '' }}">
                                     </div>
-                                    <div class="col-md-6">
-                                        <label for="company_tva" class="form-label fw-semibold">N° TVA</label>
-                                        <input type="text" class="form-control" id="company_tva" name="company_tva"
-                                               value="{{ $settings['company_tva'] ?? '' }}">
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- ═══════ FACTURATION ═══════ -->
-                    <div class="tab-pane fade" id="pane-facturation" role="tabpanel">
-                        <div class="card border-0 shadow-sm">
-                            <div class="card-body">
-                                <h5 class="card-title mb-3"><i class="bi bi-receipt me-2 text-primary"></i>Facturation</h5>
-                                <div class="row g-3">
-                                    <div class="col-md-4">
-                                        <label for="invoice_prefix" class="form-label fw-semibold">Préfixe facture</label>
-                                        <input type="text" class="form-control" id="invoice_prefix" name="invoice_prefix"
-                                               value="{{ $settings['invoice_prefix'] ?? 'FAC' }}">
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label for="quote_prefix" class="form-label fw-semibold">Préfixe devis</label>
-                                        <input type="text" class="form-control" id="quote_prefix" name="quote_prefix"
-                                               value="{{ $settings['quote_prefix'] ?? 'DEV' }}">
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label for="repair_prefix" class="form-label fw-semibold">Préfixe réparation</label>
-                                        <input type="text" class="form-control" id="repair_prefix" name="repair_prefix"
-                                               value="{{ $settings['repair_prefix'] ?? 'REP' }}">
-                                    </div>
-                                    <div class="col-md-4">
-                                        <label for="default_tva_rate" class="form-label fw-semibold">Taux TVA (%)</label>
-                                        <div class="input-group">
-                                            <input type="number" step="0.01" class="form-control" id="default_tva_rate" name="default_tva_rate"
-                                                   value="{{ $settings['default_tva_rate'] ?? '20' }}">
-                                            <span class="input-group-text">%</span>
-                                        </div>
-                                    </div>
-                                </div>
-                                <div class="mt-3">
-                                    <label for="invoice_footer" class="form-label fw-semibold">Pied de page facture</label>
-                                    <textarea class="form-control" id="invoice_footer" name="invoice_footer" rows="2" placeholder="Texte affiché en bas des factures">{{ $settings['invoice_footer'] ?? '' }}</textarea>
                                 </div>
                             </div>
                         </div>
@@ -206,18 +146,6 @@
                                             <span class="input-group-text">jours</span>
                                         </div>
                                         <small class="text-muted">Durée de garantie après livraison</small>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label for="repair_default_diagnostic_fee" class="form-label fw-semibold">Frais diagnostic</label>
-                                        <div class="input-group">
-                                            <input type="number" step="0.01" class="form-control" id="repair_default_diagnostic_fee" name="repair_default_diagnostic_fee"
-                                                   value="{{ $settings['repair_default_diagnostic_fee'] ?? '0' }}">
-                                            <span class="input-group-text">FCFA</span>
-                                        </div>
-                                    </div>
-                                    <div class="col-12">
-                                        <label for="repair_terms" class="form-label fw-semibold">Conditions de réparation</label>
-                                        <textarea class="form-control" id="repair_terms" name="repair_terms" rows="3" placeholder="Conditions affichées sur les fiches réparation">{{ $settings['repair_terms'] ?? '' }}</textarea>
                                     </div>
                                 </div>
                             </div>
@@ -319,73 +247,12 @@
                         </div>
                     </div>
 
-                    <!-- ═══════ NOTIFICATIONS ═══════ -->
-                    <div class="tab-pane fade" id="pane-notifications" role="tabpanel">
-                        <div class="card border-0 shadow-sm">
-                            <div class="card-body">
-                                <h5 class="card-title mb-3"><i class="bi bi-bell me-2 text-primary"></i>Notifications</h5>
-                                <div class="row g-3">
-                                    <div class="col-md-6">
-                                        <div class="border rounded p-3">
-                                            <div class="form-check form-switch mb-2">
-                                                <input class="form-check-input" type="checkbox" id="notify_low_stock" name="notify_low_stock" value="1"
-                                                       {{ ($settings['notify_low_stock'] ?? '1') == '1' ? 'checked' : '' }}>
-                                                <label class="form-check-label fw-semibold" for="notify_low_stock">Alerte stock bas</label>
-                                            </div>
-                                            <small class="text-muted">Le seuil d'alerte se règle sur chaque fiche produit.</small>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="border rounded p-3">
-                                            <div class="form-check form-switch mb-2">
-                                                <input class="form-check-input" type="checkbox" id="notify_repair_ready" name="notify_repair_ready" value="1"
-                                                       {{ ($settings['notify_repair_ready'] ?? '1') == '1' ? 'checked' : '' }}>
-                                                <label class="form-check-label fw-semibold" for="notify_repair_ready">Réparation terminée</label>
-                                            </div>
-                                            <div class="form-check form-switch mt-3">
-                                                <input class="form-check-input" type="checkbox" id="send_sms_notifications" name="send_sms_notifications" value="1"
-                                                       {{ ($settings['send_sms_notifications'] ?? '0') == '1' ? 'checked' : '' }}>
-                                                <label class="form-check-label fw-semibold" for="send_sms_notifications">SMS clients</label>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
                     <!-- ═══════ IMPRESSION ═══════ -->
                     <div class="tab-pane fade" id="pane-impression" role="tabpanel">
                         <div class="card border-0 shadow-sm">
                             <div class="card-body">
                                 <h5 class="card-title mb-3"><i class="bi bi-printer me-2 text-primary"></i>Impression</h5>
                                 <div class="row g-3">
-                                    <div class="col-md-6">
-                                        <label for="receipt_printer_name" class="form-label fw-semibold">Imprimante ticket</label>
-                                        <div class="input-group">
-                                            <span class="input-group-text"><i class="bi bi-printer"></i></span>
-                                            <input type="text" class="form-control" id="receipt_printer_name" name="receipt_printer_name"
-                                                   value="{{ $settings['receipt_printer_name'] ?? '' }}" placeholder="Nom de l'imprimante">
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <label for="receipt_width" class="form-label fw-semibold">Largeur ticket</label>
-                                        <div class="input-group">
-                                            <input type="number" class="form-control" id="receipt_width" name="receipt_width"
-                                                   value="{{ $settings['receipt_width'] ?? '80' }}">
-                                            <span class="input-group-text">mm</span>
-                                        </div>
-                                    </div>
-                                    <div class="col-md-6">
-                                        <div class="border rounded p-3">
-                                            <div class="form-check form-switch">
-                                                <input class="form-check-input" type="checkbox" id="auto_print_receipt" name="auto_print_receipt" value="1"
-                                                       {{ ($settings['auto_print_receipt'] ?? '0') == '1' ? 'checked' : '' }}>
-                                                <label class="form-check-label fw-semibold" for="auto_print_receipt">Impression automatique</label>
-                                            </div>
-                                            <small class="text-muted">Imprimer le ticket après chaque vente</small>
-                                        </div>
-                                    </div>
                                     <div class="col-md-6">
                                         <div class="border rounded p-3">
                                             <div class="form-check form-switch">
@@ -434,6 +301,7 @@
                                 <div>
                                     <i class="bi bi-{{ $method->icon ?? 'credit-card' }} me-2 text-muted"></i>
                                     <span class="fw-medium">{{ $method->name }}</span>
+                                    <small class="text-muted ms-1">{{ ['cash' => 'espèces', 'mobile_money' => 'mobile money', 'card' => 'carte', 'bank' => 'virement'][$method->type] ?? $method->type }}</small>
                                 </div>
                                 <div class="d-flex align-items-center gap-1">
                                     @if($method->is_active)
@@ -441,14 +309,15 @@
                                     @else
                                         <span class="badge bg-secondary rounded-pill">Inactif</span>
                                     @endif
-                                    <form action="{{ route('admin.payment-methods.destroy', $method) }}" method="POST" class="d-inline"
-                                          data-confirm="Supprimer le moyen de paiement « {{ $method->name }} » ?" data-confirm-ok="Supprimer" data-confirm-cancel="Garder" data-confirm-danger>
+                                    @unless($method->code === 'cash' && $method->is_active)
+                                    <form action="{{ route('admin.payment-methods.toggle', $method) }}" method="POST" class="d-inline">
                                         @csrf
-                                        @method('DELETE')
-                                        <button type="submit" class="btn btn-sm btn-outline-danger border-0" title="Supprimer" aria-label="Supprimer">
-                                            <i class="bi bi-trash"></i>
+                                        <button type="submit" class="btn btn-sm btn-outline-{{ $method->is_active ? 'warning' : 'success' }} border-0"
+                                                title="{{ $method->is_active ? 'Désactiver' : 'Activer' }}" aria-label="{{ $method->is_active ? 'Désactiver' : 'Activer' }}">
+                                            <i class="bi bi-{{ $method->is_active ? 'pause-circle' : 'play-circle' }}"></i>
                                         </button>
                                     </form>
+                                    @endunless
                                 </div>
                             </li>
                         @empty
@@ -520,8 +389,14 @@
                         <input type="text" class="form-control" id="pm_code" name="code" required>
                     </div>
                     <div class="mb-3">
-                        <label for="pm_icon" class="form-label">Icône</label>
-                        <input type="text" class="form-control" id="pm_icon" name="icon" value="credit-card">
+                        <label for="pm_type" class="form-label">Type</label>
+                        <select class="form-select" id="pm_type" name="type" required>
+                            <option value="">-- Choisir --</option>
+                            @foreach(\App\Http\Controllers\Admin\SettingController::PAYMENT_TYPES as $value => $label)
+                                <option value="{{ $value }}" @selected(old('type') === $value)>{{ $label }}</option>
+                            @endforeach
+                        </select>
+                        <small class="text-muted">Seules les espèces comptent dans le solde du tiroir-caisse.</small>
                     </div>
                     <div class="form-check">
                         <input class="form-check-input" type="checkbox" id="pm_active" name="is_active" value="1" checked>

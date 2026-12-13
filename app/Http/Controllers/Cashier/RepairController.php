@@ -319,6 +319,7 @@ class RepairController extends Controller
             'company_address' => Setting::get('company_address', ''),
             'company_phone' => Setting::get('company_phone', ''),
             'receipt_footer' => Setting::get('receipt_footer', 'Merci de votre confiance !'),
+            'print_logo' => (string) Setting::get('print_logo', '1'),
         ];
         return view('cashier.repairs.ticket', compact('repair', 'settings', 'ticketData'));
     }

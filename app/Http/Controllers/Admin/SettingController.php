@@ -19,11 +19,21 @@ use App\Support\MysqlClient;
  */
 class SettingController extends Controller
 {
+    public const PAYMENT_TYPES = [
+        'cash'         => 'Espèces (entre dans le tiroir-caisse)',
+        'mobile_money' => 'Mobile money',
+        'card'         => 'Carte bancaire',
+        'bank'         => 'Virement bancaire',
+    ];
+
     public function index(Request $request)
     {
         $shops = Shop::active()->orderBy('name')->get();
         $selectedShopId = $request->get('shop_id');
         $selectedShop = $selectedShopId ? Shop::find($selectedShopId) : null;
+        if ($selectedShopId && !$selectedShop) {
+            return redirect()->route('admin.settings.index')->with('error', 'Cette boutique n\'existe pas.');
+        }
         
         // Récupérer les paramètres selon le contexte
         if ($selectedShopId) {
@@ -56,31 +66,34 @@ class SettingController extends Controller
 
     public function update(Request $request)
     {
+        $request->validate(['shop_id' => 'nullable|integer|exists:shops,id']);
         $shopId = $request->shop_id;
-        
-        // Liste des clés de paramètres attendues
+
+        // Seulement les réglages réellement utilisés par l'application.
+        // La part technicien a son propre formulaire (updateLaborShares) : jamais ici,
+        // sinon ce bouton l'effacerait.
         $settingKeys = [
-            'company_name', 'company_phone', 'company_email', 'company_whatsapp', 'company_website',
-            'company_facebook',
-            'company_address', 'company_siret', 'company_tva',
-            'invoice_prefix', 'quote_prefix', 'repair_prefix', 'default_tva_rate', 'invoice_footer',
-            'repair_warranty_days', 'repair_default_diagnostic_fee', 'repair_terms', 'technician_labor_share',
-            'sale_warranty_days',
-            'notify_low_stock', 'notify_repair_ready', 'send_sms_notifications',
-            'receipt_printer_name', 'receipt_width', 'auto_print_receipt', 'print_logo',
+            'company_name', 'company_phone', 'company_email', 'company_whatsapp',
+            'company_facebook', 'company_address', 'company_siret',
+            'repair_warranty_days', 'sale_warranty_days',
+            'print_logo',
         ];
-        
+
         // Valeurs des checkboxes (si non cochées, elles ne sont pas envoyées)
-        $checkboxKeys = ['notify_low_stock', 'notify_repair_ready', 'send_sms_notifications', 'auto_print_receipt', 'print_logo'];
+        $checkboxKeys = ['print_logo'];
 
         foreach ($settingKeys as $key) {
             $value = $request->input($key);
-            
+
             // Pour les checkboxes, mettre 0 si non présentes
             if (in_array($key, $checkboxKeys)) {
                 $value = $request->has($key) ? '1' : '0';
+                // Boutique : identique au global = pas de réglage propre (elle suit le global)
+                if ($shopId && $value === (string) (Setting::where('key', $key)->whereNull('shop_id')->value('value') ?? '1')) {
+                    $value = null;
+                }
             }
-            
+
             // Si la valeur est vide et on est sur une boutique, on ne sauvegarde pas (utilise global)
             if ($shopId && ($value === null || $value === '')) {
                 // Supprimer le paramètre de la boutique si existant
@@ -219,9 +232,10 @@ class SettingController extends Controller
             if (file_exists($backupPath)) {
                 ActivityLog::log('create', null, null, null, "Sauvegarde créée: {$filename}");
 
+                // Une copie complète de la base ne reste pas sur le serveur
                 return response()->download($backupPath, $filename, [
                     'Content-Type' => 'application/sql',
-                ]);
+                ])->deleteFileAfterSend(true);
             }
 
             return back()->with('error', 'Erreur lors de la création de la sauvegarde.');
@@ -234,40 +248,36 @@ class SettingController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'code' => 'required|string|unique:payment_methods,code',
-            'icon' => 'nullable|string|max:50',
+            'code' => 'required|string|max:50|unique:payment_methods,code',
+            // Le type décide si l'argent entre dans le tiroir-caisse (espèces) ou non
+            'type' => 'required|in:' . implode(',', array_keys(self::PAYMENT_TYPES)),
             'is_active' => 'nullable',
+        ], ['type.required' => 'Choisissez le type du mode de paiement.']);
+
+        $paymentMethod = PaymentMethod::create([
+            'name'       => $validated['name'],
+            'code'       => $validated['code'],
+            'type'       => $validated['type'],
+            'is_active'  => $request->has('is_active'),
+            'sort_order' => (int) PaymentMethod::max('sort_order') + 1,
         ]);
-
-        $validated['is_active'] = $request->has('is_active');
-        $validated['type'] = 'cash'; // default type
-
-        $paymentMethod = PaymentMethod::create($validated);
 
         ActivityLog::log('create', $paymentMethod, null, $paymentMethod->toArray(), "Création mode de paiement: {$paymentMethod->name}");
 
         return back()->with('success', 'Mode de paiement créé avec succès.');
     }
 
-    public function updatePaymentMethod(Request $request, PaymentMethod $paymentMethod)
+    /** Activer / désactiver (jamais supprimer : les anciennes ventes s'y réfèrent). */
+    public function togglePaymentMethod(PaymentMethod $paymentMethod)
     {
-        $validated = $request->validate([
-            'name' => 'required|string|max:255',
-            'code' => 'required|string|unique:payment_methods,code,' . $paymentMethod->id,
-            'type' => 'required|in:cash,mobile_money,card',
-            'description' => 'nullable|string',
-            'is_active' => 'boolean',
-            'sort_order' => 'integer|min:0',
-        ]);
+        if ($paymentMethod->code === 'cash' && $paymentMethod->is_active) {
+            return back()->with('error', 'Le mode « Espèces » ne peut pas être désactivé.');
+        }
 
-        $paymentMethod->update($validated);
+        $paymentMethod->update(['is_active' => !$paymentMethod->is_active]);
+        $status = $paymentMethod->is_active ? 'activé' : 'désactivé';
+        ActivityLog::log('update', $paymentMethod, null, null, "Mode de paiement {$status}: {$paymentMethod->name}");
 
-        return back()->with('success', 'Mode de paiement mis à jour.');
-    }
-
-    public function destroyPaymentMethod(PaymentMethod $paymentMethod)
-    {
-        $paymentMethod->delete();
-        return back()->with('success', 'Mode de paiement supprimé.');
+        return back()->with('success', "Mode de paiement « {$paymentMethod->name} » {$status}.");
     }
 }
