@@ -70,9 +70,10 @@ class OnlineOrderController extends Controller
     public function updatePayment(Request $request, OnlineOrder $onlineOrder)
     {
         $validated = $request->validate([
-            'payment_status'   => 'required|in:pending,paid,refunded',
+            'payment_status'   => 'required|in:pending,paid',
             'cash_register_id' => 'nullable|required_if:payment_status,paid|integer',
         ], [
+            'payment_status.in' => 'Une commande non payée n\'a rien à rembourser. Une commande payée se rembourse en annulant sa vente depuis la caisse.',
             'cash_register_id.required_if' => 'Choisissez la caisse dans laquelle l\'argent entre.',
         ]);
 

@@ -258,4 +258,45 @@ final class OnlineOrderControllerTest extends TestCase
 
         $this->assertSame('Client à rappeler', $order->fresh()->admin_notes);
     }
+
+    public function test_a_delivered_order_cannot_go_back_then_be_cancelled(): void
+    {
+        [$order, $product] = $this->makeOrderWithItem(productQty: 5, orderedQty: 2);
+        $order->update(['status' => 'delivered']);
+
+        $this->actingAs($this->admin)->patch(route('admin.online-orders.update-status', $order), ['status' => 'pending'])
+            ->assertSessionHas('error');
+        $this->assertSame('delivered', $order->fresh()->status);
+
+        $this->patch(route('admin.online-orders.update-status', $order), ['status' => 'cancelled']);
+        $this->assertSame(5, (int) $product->fresh()->quantity_in_stock);
+    }
+
+    public function test_refunded_cannot_be_chosen_for_an_unpaid_order(): void
+    {
+        [$order] = $this->makeOrderWithItem();
+
+        $this->actingAs($this->admin)->patch(route('admin.online-orders.update-payment', $order), ['payment_status' => 'refunded'])
+            ->assertSessionHasErrors('payment_status');
+        $this->assertSame('pending', $order->fresh()->payment_status);
+        $this->get(route('admin.online-orders.show', $order))->assertDontSee('value="refunded"', false);
+    }
+
+    public function test_status_menu_offers_only_possible_statuses(): void
+    {
+        [$order] = $this->makeOrderWithItem();
+
+        $order->update(['status' => 'delivered']);
+        $page = $this->actingAs($this->admin)->get(route('admin.online-orders.show', $order))->getContent();
+        $this->assertStringNotContainsString('name="status"', $page);
+        $this->assertStringContainsString('Livrée : statut définitif', $page);
+
+        $order->update(['status' => 'cancelled']);
+        $page = $this->get(route('admin.online-orders.show', $order))->getContent();
+        $this->assertStringNotContainsString('name="status"', $page);
+        $this->assertStringContainsString('statut verrouillé', $page);
+
+        $order->update(['status' => 'confirmed']);
+        $this->get(route('admin.online-orders.show', $order))->assertSee('name="status"', false);
+    }
 }

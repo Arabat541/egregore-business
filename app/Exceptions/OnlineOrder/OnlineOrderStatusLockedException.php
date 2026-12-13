@@ -22,6 +22,6 @@ final class OnlineOrderStatusLockedException extends InvalidStateException
 
     public static function delivered(): self
     {
-        return new self('Une commande livrée ne peut pas être annulée : enregistrez un retour à la place.');
+        return new self('Une commande livrée a un statut définitif : elle ne peut plus être modifiée ni annulée. Enregistrez un retour à la place.');
     }
 }

@@ -42,7 +42,12 @@ final class OnlineOrderService
             throw OnlineOrderStatusLockedException::cancelled();
         }
 
-        if ($newStatus === OnlineOrder::STATUS_CANCELLED && $previousStatus === OnlineOrder::STATUS_DELIVERED) {
+        // Livrée = définitif : repasser « en attente » puis annuler remettrait en stock
+        // des articles qui sont chez le client.
+        if ($previousStatus === OnlineOrder::STATUS_DELIVERED) {
+            if ($newStatus === OnlineOrder::STATUS_DELIVERED) {
+                return;
+            }
             throw OnlineOrderStatusLockedException::delivered();
         }
 
@@ -118,7 +123,7 @@ final class OnlineOrderService
             }
 
             if ($paymentStatus !== 'paid') {
-                $order->update(['payment_status' => $paymentStatus]); // pending ↔ refunded : aucun argent en jeu
+                $order->update(['payment_status' => $paymentStatus]); // aucun argent en jeu
                 return;
             }
 

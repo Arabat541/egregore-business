@@ -122,11 +122,17 @@
             <div class="card border-0 shadow-sm mb-4">
                 <div class="card-header bg-white fw-bold"><i class="bi bi-arrow-repeat me-1"></i>Changer le statut</div>
                 <div class="card-body">
+                    @if($onlineOrder->status === 'delivered')
+                        <p class="mb-0 small text-muted"><i class="bi bi-lock me-1"></i>Livrée : statut définitif. En cas de problème, enregistrez un retour.</p>
+                    @elseif($onlineOrder->status === 'cancelled')
+                        <p class="mb-0 small text-muted"><i class="bi bi-lock me-1"></i>Commande annulée : statut verrouillé. Le client doit repasser commande.</p>
+                    @else
                     <form action="{{ route('admin.online-orders.update-status', $onlineOrder) }}" method="POST">
                         @csrf
                         @method('PATCH')
                         <select name="status" class="form-select mb-2">
                             @foreach(\App\Models\OnlineOrder::getStatusLabels() as $key => $label)
+                                @continue($key === 'cancelled' && $onlineOrder->sale_id && $onlineOrder->sale?->payment_status !== 'cancelled')
                                 <option value="{{ $key }}" {{ $onlineOrder->status === $key ? 'selected' : '' }}>{{ $label }}</option>
                             @endforeach
                         </select>
@@ -134,6 +140,10 @@
                             <i class="bi bi-check-circle me-1"></i>Mettre à jour
                         </button>
                     </form>
+                    @if($onlineOrder->sale_id && $onlineOrder->sale?->payment_status !== 'cancelled')
+                        <p class="small text-muted mt-2 mb-0">Payée : pour l'annuler, annulez d'abord sa vente {{ $onlineOrder->sale?->invoice_number }} depuis la caisse.</p>
+                    @endif
+                    @endif
                     @if($onlineOrder->status === 'cancelled')
                         <div class="alert alert-danger mt-2 mb-0 small">
                             <i class="bi bi-exclamation-triangle me-1"></i>Les stocks ont été restaurés lors de l'annulation.
@@ -165,7 +175,7 @@
                         <select name="payment_status" class="form-select mb-2">
                             <option value="pending" {{ $onlineOrder->payment_status === 'pending' ? 'selected' : '' }}>En attente</option>
                             <option value="paid">Payé</option>
-                            <option value="refunded" {{ $onlineOrder->payment_status === 'refunded' ? 'selected' : '' }}>Remboursé</option>
+
                         </select>
                         <label class="form-label small mb-1">Caisse qui reçoit l'argent (si « Payé ») :</label>
                         <select aria-label="Caisse qui reçoit l&#039;argent (si « Payé »)" name="cash_register_id" class="form-select mb-2">
