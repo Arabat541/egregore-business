@@ -196,4 +196,23 @@ final class ResellerScreensTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.resellers.loyalty', ['shop_id' => $this->shop->id]))
             ->assertOk()->assertSee('toutes boutiques confondues');
     }
+
+    // 5-6. Relevé de créance (Rapports) : paiements annulés hors total, factures soldées signalées
+    public function test_report_statement_excludes_cancelled_payments_and_says_paid_invoices_are_not_listed(): void
+    {
+        $reseller = $this->reseller();
+        $this->sale($reseller, 20_000, 0, now()->toDateTimeString());
+        $base = ['reseller_id' => $reseller->id, 'user_id' => $this->admin->id, 'shop_id' => $this->shop->id,
+                 'debt_before' => 20_000, 'debt_after' => 15_000, 'payment_method' => 'cash'];
+        \App\Models\ResellerPayment::create($base + ['amount' => 5_000, 'cash_amount' => 5_000]);
+        \App\Models\ResellerPayment::create($base + ['amount' => 7_000, 'cash_amount' => 7_000,
+            'cancelled_at' => now(), 'cancelled_by' => $this->admin->id, 'cancellation_reason' => 'Erreur de saisie']);
+
+        $html = $this->actingAs($this->admin)->get(route('admin.resellers.report-statement', $reseller))->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#text-end text-success">5 000 F</td>#', $html, 'Total versements sans le paiement annulé');
+        $this->assertStringNotContainsString('12 000 F', $html);
+        $this->assertStringContainsString('Annulé', $html);
+        $this->assertStringContainsString('factures soldées', $html);
+    }
 }

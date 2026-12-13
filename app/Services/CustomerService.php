@@ -14,6 +14,33 @@ use Illuminate\Support\Collection;
 
 final class CustomerService
 {
+    /** Au moins 8 chiffres, quels que soient les espaces, points ou tirets. */
+    public const PHONE_RULE    = '/^(?:\D*\d){8,}\D*$/';
+    public const PHONE_MESSAGE = 'Le téléphone doit contenir au moins 8 chiffres.';
+
+    /** Chiffres seuls, sans l'indicatif +225 : « 07 08 09 10 11 » = « +225 0708091011 ». */
+    public static function normalizePhone(string $phone): string
+    {
+        $digits = preg_replace('/\D/', '', $phone);
+
+        return strlen($digits) > 10 && str_starts_with($digits, '225') ? substr($digits, 3) : $digits;
+    }
+
+    /** Client dont le numéro est le même, une fois espaces, points, tirets et indicatif retirés. */
+    public function findByPhone(string $phone): ?Customer
+    {
+        $digits = self::normalizePhone($phone);
+        if (strlen($digits) < 8) {
+            return null;
+        }
+
+        // Présélection en base sur les 8 derniers chiffres, comparaison exacte ensuite
+        return Customer::whereRaw(
+            "REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '.', ''), '-', ''), '+', '') LIKE ?",
+            ['%' . substr($digits, -8)]
+        )->get()->first(fn(Customer $c) => self::normalizePhone((string) $c->phone) === $digits);
+    }
+
     /**
      * Les clients sont partagés entre boutiques : si le numéro de téléphone
      * existe déjà, on retourne le client existant plutôt que d'en créer un doublon.
@@ -22,7 +49,7 @@ final class CustomerService
      */
     public function findOrCreate(array $validated, ?int $registeredAtShopId = null): array
     {
-        $existing = Customer::where('phone', $validated['phone'])->first();
+        $existing = $this->findByPhone((string) $validated['phone']);
         if ($existing) {
             return ['customer' => $existing, 'created' => false];
         }
@@ -64,7 +91,7 @@ final class CustomerService
             'active_repairs'     => $repairs->whereNotIn('status', ['delivered', 'cancelled'])->count(),
             'total_sav'          => $savTickets->count(),
             'open_sav'           => $savTickets->whereNotIn('status', ['resolved', 'closed'])->count(),
-            'last_visit'         => $sales->max('created_at') ?? $repairs->max('created_at'),
+            'last_visit'         => collect([$sales->max('created_at'), $repairs->max('created_at')])->filter()->max(),
             'credit_outstanding' => $sales->where('payment_status', 'credit')->sum(fn($s) => $s->total_amount - $s->amount_paid),
             'total_received'     => $totalReceived,
         ];

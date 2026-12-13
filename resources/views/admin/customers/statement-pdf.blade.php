@@ -165,6 +165,7 @@
     <!-- Paiements reçus -->
     @if($payments->count() > 0)
     <div class="section-title">Paiements reçus ({{ $payments->count() }})</div>
+    <p style="font-size:8px;color:#6b7280;margin:0 0 2mm;">Les factures soldées ne sont pas listées dans « Commandes à crédit ». Les paiements annulés sont barrés et exclus du total.</p>
     <table>
         <thead>
             <tr>
@@ -183,8 +184,8 @@
                 <td>{{ $payment->created_at->format('d/m/Y') }}</td>
                 <td>{{ $payment->sale->invoice_number ?? '—' }}</td>
                 <td>{{ $payment->user->name ?? '—' }}</td>
-                <td>{{ $payment->payment_method ?? 'Espèces' }}</td>
-                <td class="text-right text-green"><strong>{{ number_format($payment->amount, 0, ',', ' ') }} F</strong></td>
+                <td>{{ $payment->payment_method ?? 'Espèces' }}@if($payment->cancelled_at) — ANNULÉ @endif</td>
+                <td class="text-right text-green">@if($payment->cancelled_at)<del>{{ number_format($payment->amount, 0, ',', ' ') }} F</del>@else<strong>{{ number_format($payment->amount, 0, ',', ' ') }} F</strong>@endif</td>
                 <td class="text-right">{{ number_format($payment->debt_before, 0, ',', ' ') }} F</td>
                 <td class="text-right text-green">{{ number_format($payment->debt_after, 0, ',', ' ') }} F</td>
             </tr>

@@ -984,7 +984,7 @@ class ReportController extends Controller
         $totalDiscount       = $sales->sum('discount_amount');
         $totalPaid           = $sales->sum('amount_paid');
         $totalOutstanding    = $sales->sum('amount_due');
-        $totalPaymentsAmount = $payments->sum('amount');
+        $totalPaymentsAmount = $payments->whereNull('cancelled_at')->sum('amount'); // paiements annulés hors total
 
         return view('admin.customers.statement', compact(
             'reseller', 'sales', 'payments',
@@ -1018,7 +1018,7 @@ class ReportController extends Controller
         $totalDiscount       = $sales->sum('discount_amount');
         $totalPaid           = $sales->sum('amount_paid');
         $totalOutstanding    = $sales->sum('amount_due');
-        $totalPaymentsAmount = $payments->sum('amount');
+        $totalPaymentsAmount = $payments->whereNull('cancelled_at')->sum('amount'); // paiements annulés hors total
 
         $companyName    = \App\Models\Setting::get('company_name', 'EGREGORE BUSINESS');
         $companyAddress = \App\Models\Setting::get('company_address', '');

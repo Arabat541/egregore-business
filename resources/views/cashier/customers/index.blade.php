@@ -64,7 +64,10 @@
                         <td>{{ $customer->email ?: '-' }}</td>
                         <td><span class="badge bg-primary">{{ $customer->sales_count ?? 0 }}</span></td>
                         <td><span class="badge bg-warning">{{ $customer->repairs_count ?? 0 }}</span></td>
-                        <td>{{ $customer->updated_at->format('d/m/Y') }}</td>
+                        @php
+                            $lastVisit = collect([$customer->sales_max_created_at, $customer->repairs_max_created_at])->filter()->max();
+                        @endphp
+                        <td>{{ $lastVisit ? \Carbon\Carbon::parse($lastVisit)->format('d/m/Y') : '-' }}</td>
                         <td>
                             <button type="button" class="btn btn-sm btn-outline-primary" 
                                     onclick="editCustomer({{ json_encode($customer) }})" title="Modifier" aria-label="Modifier">
@@ -112,14 +115,15 @@
                         </div>
                         <div class="col-md-6">
                             <div class="mb-3">
-                                <label for="lastName" class="form-label">Nom <span class="text-danger">*</span></label>
-                                <input type="text" class="form-control" name="last_name" id="lastName" required>
+                                <label for="lastName" class="form-label">Nom <small class="text-muted">(facultatif)</small></label>
+                                <input type="text" class="form-control" name="last_name" id="lastName">
                             </div>
                         </div>
                     </div>
                     <div class="mb-3">
                         <label for="phone" class="form-label">Téléphone <span class="text-danger">*</span></label>
-                        <input type="tel" class="form-control" name="phone" id="phone" required>
+                        <input type="tel" class="form-control" name="phone" id="phone" required
+                               pattern="(?:\D*\d){8,}\D*" title="Au moins 8 chiffres">
                     </div>
                     <div class="mb-3">
                         <label for="email" class="form-label">Email</label>

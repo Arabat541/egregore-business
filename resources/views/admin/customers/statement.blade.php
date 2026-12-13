@@ -206,7 +206,10 @@
     @if($payments->count() > 0)
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
-            <h5 class="mb-0"><i class="bi bi-cash-coin me-2 text-success"></i>Paiements reçus sur la période</h5>
+            <div>
+                <h5 class="mb-0"><i class="bi bi-cash-coin me-2 text-success"></i>Paiements reçus sur la période</h5>
+                <small class="text-muted">Les factures soldées ne sont pas listées dans « Commandes à crédit » : un paiement peut porter sur une facture qui n'y figure plus. Les paiements annulés sont barrés et exclus du total.</small>
+            </div>
             <span class="badge bg-success">{{ $payments->count() }} paiement(s)</span>
         </div>
         <div class="card-body p-0">
@@ -225,12 +228,19 @@
                     </thead>
                     <tbody>
                         @foreach($payments as $payment)
-                        <tr>
+                        <tr class="{{ $payment->cancelled_at ? 'text-muted' : '' }}">
                             <td class="ps-3">{{ $payment->created_at->format('d/m/Y') }}</td>
                             <td>{{ $payment->sale->invoice_number ?? '—' }}</td>
                             <td class="text-muted small">{{ $payment->user->name ?? '—' }}</td>
-                            <td><span class="badge bg-info text-dark">{{ $payment->payment_method ?? 'Espèces' }}</span></td>
-                            <td class="text-end fw-bold text-success">{{ number_format($payment->amount, 0, ',', ' ') }} F</td>
+                            <td>
+                                <span class="badge bg-info text-dark">{{ $payment->payment_method ?? 'Espèces' }}</span>
+                                @if($payment->cancelled_at)
+                                    <span class="badge bg-danger" title="{{ $payment->cancellation_reason }}">Annulé le {{ $payment->cancelled_at->format('d/m/Y') }}</span>
+                                @endif
+                            </td>
+                            <td class="text-end fw-bold {{ $payment->cancelled_at ? '' : 'text-success' }}">
+                                @if($payment->cancelled_at)<del>{{ number_format($payment->amount, 0, ',', ' ') }} F</del>@else{{ number_format($payment->amount, 0, ',', ' ') }} F @endif
+                            </td>
                             <td class="text-end text-muted">{{ number_format($payment->debt_before, 0, ',', ' ') }} F</td>
                             <td class="text-end text-success fw-bold">{{ number_format(max(0, $payment->debt_after), 0, ',', ' ') }} F</td>
                         </tr>
@@ -238,7 +248,7 @@
                     </tbody>
                     <tfoot class="table-light fw-bold">
                         <tr>
-                            <td colspan="4" class="ps-3 text-end">Total paiements reçus</td>
+                            <td colspan="4" class="ps-3 text-end">Total paiements reçus (hors annulés)</td>
                             <td class="text-end text-success">{{ number_format($totalPaymentsAmount, 0, ',', ' ') }} F</td>
                             <td colspan="2"></td>
                         </tr>

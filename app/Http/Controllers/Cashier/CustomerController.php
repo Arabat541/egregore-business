@@ -27,7 +27,12 @@ class CustomerController extends Controller
             $query->search($request->search);
         }
 
-        $customers = $query->active()->latest()->paginate(20);
+        $customers = $query->active()
+            ->withCount(['sales', 'repairs'])
+            ->withMax('sales', 'created_at')
+            ->withMax('repairs', 'created_at')
+            ->latest()
+            ->paginate(20);
 
         return view('cashier.customers.index', compact('customers'));
     }
@@ -37,11 +42,11 @@ class CustomerController extends Controller
         $validated = $request->validate([
             'first_name' => 'required|string|max:100',
             'last_name' => 'nullable|string|max:100',
-            'phone' => 'required|string|max:20',
+            'phone' => ['required', 'string', 'max:20', 'regex:' . CustomerService::PHONE_RULE],
             'email' => 'nullable|email',
             'address' => 'nullable|string',
             'notes' => 'nullable|string',
-        ]);
+        ], ['phone.regex' => CustomerService::PHONE_MESSAGE]);
 
         // La plupart des clients ne donnent que leur prénom : nom vide (colonne non nulle).
         $validated['last_name'] ??= '';
@@ -89,11 +94,20 @@ class CustomerController extends Controller
         $validated = $request->validate([
             'first_name' => 'required|string|max:100',
             'last_name' => 'nullable|string|max:100',
-            'phone' => 'required|string|unique:customers,phone,' . $customer->id,
+            'phone' => [
+                'required', 'string', 'max:20', 'regex:' . CustomerService::PHONE_RULE,
+                // Unique même écrit autrement (espaces, points, tirets, +225)
+                function (string $attribute, mixed $value, \Closure $fail) use ($customer): void {
+                    $other = $this->customerService->findByPhone((string) $value);
+                    if ($other && $other->id !== $customer->id) {
+                        $fail("Ce numéro est déjà celui du client {$other->full_name}.");
+                    }
+                },
+            ],
             'email' => 'nullable|email',
             'address' => 'nullable|string',
             'notes' => 'nullable|string',
-        ]);
+        ], ['phone.regex' => CustomerService::PHONE_MESSAGE]);
 
         $validated['last_name'] ??= '';
         $this->customerService->update($customer, $validated);

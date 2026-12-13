@@ -225,4 +225,84 @@ final class CustomerControllerTest extends TestCase
         $customer = Customer::where('phone', '0755667788')->firstOrFail();
         $this->assertSame('Moussa', $customer->full_name);
     }
+
+    private function customerRepair(Customer $customer, string $at): void
+    {
+        $repair = \App\Models\Repair::create([
+            'shop_id' => $this->shop->id, 'customer_id' => $customer->id, 'created_by' => $this->cashier->id,
+            'device_type' => 'phone', 'device_brand' => 'Samsung', 'device_model' => 'A10',
+            'reported_issue' => 'Écran cassé', 'status' => \App\Models\Repair::STATUS_IN_REPAIR,
+        ]);
+        $repair->forceFill(['created_at' => $at])->save();
+    }
+
+    private function customerSale(Customer $customer, string $at): void
+    {
+        static $n = 0;
+        $sale = Sale::create([
+            'invoice_number' => 'FAC-CLI-' . (++$n),
+            'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id, 'customer_id' => $customer->id,
+            'client_type' => 'customer', 'subtotal' => 5_000, 'discount_amount' => 0, 'tax_amount' => 0,
+            'total_amount' => 5_000, 'amount_paid' => 5_000, 'amount_given' => 5_000, 'amount_due' => 0,
+            'payment_status' => 'paid', 'payment_method' => 'cash',
+        ]);
+        $sale->forceFill(['created_at' => $at])->save();
+    }
+
+    public function test_index_shows_real_sales_and_repairs_counts_and_last_visit(): void
+    {
+        $customer = Customer::factory()->create(['shop_id' => $this->shop->id, 'first_name' => 'Awa']);
+        $customer->forceFill(['updated_at' => '2026-01-05 10:00:00'])->save();
+        $this->customerSale($customer, '2026-03-10 10:00:00');
+        $this->customerRepair($customer, '2026-04-02 10:00:00');
+        $this->customerRepair($customer, '2026-06-20 10:00:00');
+
+        $html = $this->actingAs($this->cashier)->get(route('cashier.customers.index'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('<span class="badge bg-primary">1</span>', $html, '1 vente');
+        $this->assertStringContainsString('<span class="badge bg-warning">2</span>', $html, '2 réparations');
+        $this->assertStringContainsString('20/06/2026', $html, 'Dernière visite = dernière réparation');
+        $this->assertStringNotContainsString('05/01/2026', $html, 'Pas la date de modification de la fiche');
+    }
+
+    public function test_show_last_visit_takes_the_latest_of_sales_and_repairs(): void
+    {
+        $customer = Customer::factory()->create(['shop_id' => $this->shop->id]);
+        $this->customerSale($customer, '2026-03-10 10:00:00');
+        $this->customerRepair($customer, '2026-06-20 10:00:00');
+
+        $this->actingAs($this->cashier)->get(route('cashier.customers.show', $customer))
+            ->assertViewHas('stats', fn($s) => \Carbon\Carbon::parse($s['last_visit'])->format('Y-m-d') === '2026-06-20');
+    }
+
+    public function test_customer_modal_does_not_require_a_last_name(): void
+    {
+        $html = $this->actingAs($this->cashier)->get(route('cashier.customers.index'))->getContent();
+
+        $this->assertDoesNotMatchRegularExpression('#name="last_name"[^>]*required#', $html);
+    }
+
+    public function test_phone_needs_at_least_eight_digits(): void
+    {
+        $this->actingAs($this->cashier)->post(route('cashier.customers.store'), ['first_name' => 'Ali', 'phone' => '07 12'])
+            ->assertSessionHasErrors('phone');
+        $this->assertSame(0, Customer::count());
+
+        $customer = Customer::factory()->create(['shop_id' => $this->shop->id, 'phone' => '0700000040']);
+        $this->actingAs($this->cashier)->put(route('cashier.customers.update', $customer), ['first_name' => 'Ali', 'phone' => '123'])
+            ->assertSessionHasErrors('phone');
+    }
+
+    public function test_same_phone_written_with_spaces_finds_the_existing_customer(): void
+    {
+        $existing = Customer::factory()->create(['shop_id' => $this->shop->id, 'phone' => '0708091011']);
+
+        $this->actingAs($this->cashier)->post(route('cashier.customers.store'), ['first_name' => 'Awa', 'phone' => '07 08 09 10 11'])
+            ->assertRedirect(route('cashier.customers.show', $existing));
+        $this->assertSame(1, Customer::count());
+
+        $other = Customer::factory()->create(['shop_id' => $this->shop->id, 'phone' => '0101010101']);
+        $this->actingAs($this->cashier)->put(route('cashier.customers.update', $other), ['first_name' => 'Ali', 'phone' => '07.08.09.10.11'])
+            ->assertSessionHasErrors('phone');
+    }
 }
