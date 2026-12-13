@@ -15,7 +15,16 @@
     @php
         // Même « solde attendu » que la page de clôture : fond + entrées − sorties, tous moyens confondus
         $calculatedAmount = $cashRegister->calculated_balance;
+        $openDays = (int) $cashRegister->opened_at->copy()->startOfDay()->diffInDays(today());
     @endphp
+
+    @if($openDays > 0)
+        <div class="alert alert-danger">
+            <i class="bi bi-exclamation-octagon me-1"></i>
+            <strong>Caisse ouverte depuis le {{ $cashRegister->opened_at->format('d/m/Y') }} ({{ $openDays }} {{ $openDays > 1 ? 'jours' : 'jour' }})</strong> :
+            comptez et clôturez-la, puis ouvrez une nouvelle caisse.
+        </div>
+    @endif
 
     <div class="row g-4">
         <div class="col-md-4">
@@ -41,6 +50,7 @@
                     <h6 class="text-muted">Solde attendu</h6>
                     <h3 class="text-primary">{{ number_format($calculatedAmount, 0, ',', ' ') }} FCFA</h3>
                     <small class="text-muted">espèces + Mobile Money</small>
+                    <div class="small fw-semibold mt-1">dont espèces : {{ number_format($cashRegister->cashOnHand(), 0, ',', ' ') }} FCFA</div>
                 </div>
             </div>
         </div>
@@ -99,7 +109,7 @@
     <div class="modal fade" id="cashInModal" tabindex="-1">
         <div class="modal-dialog">
             <div class="modal-content">
-                <form action="{{ route('cashier.cash-register.cash-in') }}" method="POST">
+                <form action="{{ route('cashier.cash-register.cash-in') }}" method="POST" class="js-once">
                     @csrf
                     <div class="modal-header"><h5>Entrée de caisse (espèces)</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
                     <div class="modal-body">
@@ -115,7 +125,7 @@
     <div class="modal fade" id="cashOutModal" tabindex="-1">
         <div class="modal-dialog">
             <div class="modal-content">
-                <form action="{{ route('cashier.cash-register.cash-out') }}" method="POST">
+                <form action="{{ route('cashier.cash-register.cash-out') }}" method="POST" class="js-once">
                     @csrf
                     <div class="modal-header"><h5>Sortie de caisse (espèces)</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button></div>
                     <div class="modal-body">
@@ -137,6 +147,7 @@
             <i class="bi bi-unlock"></i> Ouvrir la caisse
         </a>
     </div>
+@endif
 
     @if($history->count() > 0)
     <div class="card mt-4">
@@ -165,5 +176,6 @@
         </div>
     </div>
     @endif
-@endif
+
+@include('cashier.cash-register.partials.once')
 @endsection

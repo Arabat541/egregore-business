@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\CashRegister\InsufficientCashException;
 use App\Models\ActivityLog;
 use App\Models\CashRegister;
 use App\Models\CashTransaction;
@@ -58,6 +59,12 @@ final class CashRegisterService
      */
     public function cashOut(CashRegister $cashRegister, float $amount, string $description, int $performedBy): CashTransaction
     {
+        // On ne sort pas plus d'espèces que le tiroir n'en contient (même règle que les dépenses).
+        $available = $cashRegister->cashOnHand();
+        if (abs($amount) > $available + 0.01) {
+            throw InsufficientCashException::create(abs($amount), $available);
+        }
+
         $transaction = $cashRegister->addTransaction(
             CashTransaction::TYPE_EXPENSE,
             CashTransaction::CATEGORY_ADJUSTMENT,

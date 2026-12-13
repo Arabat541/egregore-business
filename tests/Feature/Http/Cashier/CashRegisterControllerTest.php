@@ -230,4 +230,76 @@ final class CashRegisterControllerTest extends TestCase
             ->assertSee('25 000')
             ->assertSee('-25 000');
     }
+
+    public function test_cash_in_out_and_open_forms_block_double_submit(): void
+    {
+        $this->actingAs($this->cashier)->get(route('cashier.cash-register.open-form'))
+            ->assertOk()->assertSee('js-once', false)->assertSee('dataset.sent', false);
+
+        $this->openRegisterForCashier();
+        $page = $this->actingAs($this->cashier)->get(route('cashier.cash-register.index'))->assertOk();
+        $this->assertSame(2, substr_count($page->getContent(), 'class="js-once"'));
+        $page->assertSee('dataset.sent', false);
+    }
+
+    public function test_cash_out_above_cash_in_drawer_is_refused(): void
+    {
+        $register = $this->openRegisterForCashier();
+        $register->update(['opening_balance' => 2_000]);
+        $register->addTransaction(CashTransaction::TYPE_INCOME, CashTransaction::CATEGORY_SALE, 40_000, 'mobile_money');
+
+        $this->actingAs($this->cashier)->post(route('cashier.cash-register.cash-out'), [
+            'amount' => 5_000, 'description' => 'Trop',
+        ])->assertSessionHas('error', fn ($m) => str_contains($m, '2 000'));
+
+        $this->assertSame(0, CashTransaction::where('type', CashTransaction::TYPE_EXPENSE)->count());
+
+        $this->actingAs($this->cashier)->post(route('cashier.cash-register.cash-out'), [
+            'amount' => 2_000, 'description' => 'Tout le tiroir',
+        ])->assertSessionHas('success');
+    }
+
+    public function test_register_left_open_since_an_earlier_day_is_flagged(): void
+    {
+        $register = $this->openRegisterForCashier();
+        $register->forceFill(['date' => today()->subDays(5), 'opened_at' => now()->subDays(5)])->save();
+
+        $this->actingAs($this->cashier)->get(route('cashier.cash-register.index'))
+            ->assertOk()
+            ->assertSee('Caisse ouverte depuis le ' . now()->subDays(5)->format('d/m/Y') . ' (5 jours)');
+    }
+
+    public function test_history_is_shown_while_register_is_open(): void
+    {
+        CashRegister::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id, 'date' => today()->subDays(2),
+            'opening_balance' => 0, 'status' => 'closed', 'opened_at' => now()->subDays(2), 'closed_at' => now()->subDays(2),
+            'expected_balance' => 7_000, 'closing_balance' => 6_500, 'difference' => -500,
+        ]);
+        $this->openRegisterForCashier();
+
+        $this->actingAs($this->cashier)->get(route('cashier.cash-register.index'))
+            ->assertOk()
+            ->assertSee('Historique')
+            ->assertSee('-500');
+    }
+
+    public function test_open_page_date_is_in_french(): void
+    {
+        $this->actingAs($this->cashier)->get(route('cashier.cash-register.open-form'))
+            ->assertOk()
+            ->assertSee(now()->locale('fr')->translatedFormat('l d F Y'))
+            ->assertDontSee(now()->format('l d F Y'));
+    }
+
+    public function test_index_shows_cash_part_of_expected_balance(): void
+    {
+        $register = $this->openRegisterForCashier();
+        $register->update(['opening_balance' => 1_500]);
+        $register->addTransaction(CashTransaction::TYPE_INCOME, CashTransaction::CATEGORY_SALE, 40_000, 'mobile_money');
+
+        $this->actingAs($this->cashier)->get(route('cashier.cash-register.index'))
+            ->assertOk()
+            ->assertSee('dont espèces : 1 500 FCFA');
+    }
 }

@@ -14,13 +14,13 @@
                 <i class="bi bi-unlock"></i> Ouvrir la caisse
             </div>
             <div class="card-body">
-                <form action="{{ route('cashier.cash-register.open') }}" method="POST">
+                <form action="{{ route('cashier.cash-register.open') }}" method="POST" class="js-once">
                     @csrf
 
                     <div class="text-center mb-4">
                         <i class="bi bi-cash-stack display-1 text-success"></i>
                         <h4 class="mt-3">Ouverture de caisse</h4>
-                        <p class="text-muted">{{ now()->format('l d F Y') }}</p>
+                        <p class="text-muted">{{ now()->locale('fr')->translatedFormat('l d F Y') }}</p>
                     </div>
 
                     <div class="mb-4">
@@ -52,3 +52,5 @@
     </div>
 </div>
 @endsection
+
+@include('cashier.cash-register.partials.once')
