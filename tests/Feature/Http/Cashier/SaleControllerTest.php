@@ -721,4 +721,88 @@ final class SaleControllerTest extends TestCase
             ->postJson(route('cashier.customers.store'), ['first_name' => 'Awa', 'phone' => '0701020304'])
             ->assertOk()->assertJsonPath('customer.first_name', 'Awa');
     }
+
+    // ── Écran « Ventes » (historique et fiche) ───────────────────────────────
+
+    private function historySale(array $attrs = []): \App\Models\Sale
+    {
+        return \App\Models\Sale::create(array_merge([
+            'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id,
+            'client_type' => 'customer', 'customer_id' => null, 'subtotal' => 7_500, 'discount_amount' => 500,
+            'tax_amount' => 0, 'total_amount' => 7_000, 'amount_paid' => 7_000, 'amount_given' => 7_000, 'amount_due' => 0,
+            'payment_status' => 'paid', 'payment_method' => 'mobile_money',
+        ], $attrs));
+    }
+
+    private function pageText(string $url): string
+    {
+        $html = $this->actingAs($this->cashier)->get($url)->assertOk()->getContent();
+
+        $html = preg_replace('#<(style|script)\b.*?</\1>#s', '', $html);
+
+        return preg_replace('/\s+/u', ' ', html_entity_decode(strip_tags($html)));
+    }
+
+    /** Fiche : vrai sous-total, mode de paiement en clair, « Client comptoir » pour une vente sans fiche client. */
+    public function test_sale_page_shows_subtotal_payment_mode_and_counter_client(): void
+    {
+        $sale = $this->historySale();
+        $text = $this->pageText(route('cashier.sales.show', $sale));
+
+        $this->assertStringContainsString('Sous-total: 7 500 FCFA', $text);
+        $this->assertStringContainsString('Mode: Mobile Money', $text);
+        $this->assertStringContainsString('Type: Client comptoir', $text);
+    }
+
+    /** Une vente annulée n'affiche pas de reste dû, ni de bouton d'annulation. */
+    public function test_cancelled_sale_shows_no_remaining_amount(): void
+    {
+        $sale = $this->historySale(['payment_status' => 'cancelled', 'amount_paid' => 0, 'amount_due' => 0]);
+        $text = $this->pageText(route('cashier.sales.show', $sale));
+
+        $this->assertStringNotContainsString('Reste:', $text);
+        $this->assertStringContainsString('Annulée', $text);
+    }
+
+    /** Le bouton « Annuler » n'apparaît que pour une vente du jour (la règle refuse les autres). */
+    public function test_cancel_button_only_for_todays_sales(): void
+    {
+        $old = $this->historySale(['invoice_number' => 'VTE-ANCIENNE-1']);
+        $old->forceFill(['created_at' => now()->subDays(2)])->save();
+        $today = $this->historySale();
+
+        $this->actingAs($this->cashier)->get(route('cashier.sales.show', $old))
+            ->assertOk()->assertDontSee('data-bs-target="#cancelModal"', false);
+        $this->actingAs($this->cashier)->get(route('cashier.sales.show', $today))
+            ->assertOk()->assertSee('data-bs-target="#cancelModal"', false);
+    }
+
+    /** Sans caisse ouverte : historique, fiche et ticket consultables ; l'annulation reste bloquée. */
+    public function test_history_and_ticket_without_open_register(): void
+    {
+        $sale = $this->historySale();
+        \App\Models\CashRegister::query()->update(['status' => 'closed']);
+
+        $this->actingAs($this->cashier)->get(route('cashier.sales.index'))->assertOk();
+        $this->actingAs($this->cashier)->get(route('cashier.sales.show', $sale))->assertOk();
+        $this->actingAs($this->cashier)->get(route('cashier.sales.receipt', $sale))->assertOk();
+
+        $this->actingAs($this->cashier)->post(route('cashier.sales.cancel', $sale), ['cancel_reason' => 'test'])
+            ->assertRedirect(route('cashier.cash-register.index'));
+        $this->assertSame('paid', $sale->fresh()->payment_status);
+    }
+
+    /** Liste : colonne « Caissière », montant rendu annoncé dans la fenêtre d'annulation, badge « Annulée ». */
+    public function test_history_list_shows_cashier_refund_and_cancelled_badge(): void
+    {
+        $this->historySale();
+        $this->historySale(['payment_status' => 'cancelled', 'amount_paid' => 0]);
+        $text = $this->pageText(route('cashier.sales.index'));
+
+        $this->assertStringContainsString('Caissière', $text);
+        $this->assertStringContainsString($this->cashier->name, $text);
+        $this->assertStringContainsString('Montant rendu : 7 000 FCFA, retiré de la caisse.', $text);
+        $this->assertStringContainsString('Annulée', $text);
+        $this->assertStringNotContainsString('Annulé ', $text);
+    }
 }

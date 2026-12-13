@@ -17,9 +17,11 @@
         <a href="{{ route('cashier.sales.edit', $sale) }}" class="btn btn-warning">
             <i class="bi bi-pencil-square"></i> Modifier
         </a>
+        @if($sale->created_at->isToday())
         <button type="button" class="btn btn-outline-danger" data-bs-toggle="modal" data-bs-target="#cancelModal">
             <i class="bi bi-x-circle"></i> Annuler la vente
         </button>
+        @endif
         @endif
         <a href="{{ route('cashier.sales.index') }}" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left"></i> Retour
@@ -61,7 +63,7 @@
                     <tfoot>
                         <tr>
                             <td colspan="3" class="text-end">Sous-total:</td>
-                            <td class="text-end">{{ number_format($sale->subtotal_amount, 0, ',', ' ') }} FCFA</td>
+                            <td class="text-end">{{ number_format($sale->subtotal, 0, ',', ' ') }} FCFA</td>
                         </tr>
                         @if($sale->discount_amount > 0)
                         <tr>
@@ -112,7 +114,7 @@
                             @elseif($sale->payment_status === 'credit')
                                 <span class="badge bg-warning">Crédit</span>
                             @else
-                                <span class="badge bg-danger">Annulé</span>
+                                <span class="badge bg-danger">Annulée</span>
                             @endif
                         </td>
                     </tr>
@@ -129,7 +131,7 @@
                     <tr>
                         <td class="text-muted">Type:</td>
                         <td>
-                            @if($sale->client_type === 'walk-in')
+                            @if($sale->client_type === 'customer' && !$sale->customer_id)
                                 Client comptoir
                             @elseif($sale->client_type === 'customer')
                                 Client enregistré
@@ -166,7 +168,7 @@
                 <div class="table-responsive"><table class="table table-sm table-borderless">
                     <tr>
                         <td class="text-muted">Mode:</td>
-                        <td>{{ $sale->paymentMethod->name ?? '-' }}</td>
+                        <td>{{ $sale->payment_method_label }}</td>
                     </tr>
                     <tr>
                         <td class="text-muted">Total:</td>
@@ -176,10 +178,10 @@
                         <td class="text-muted">Payé:</td>
                         <td class="text-success">{{ number_format($sale->amount_paid, 0, ',', ' ') }} FCFA</td>
                     </tr>
-                    @if($sale->remaining_amount > 0)
+                    @if($sale->payment_status !== 'cancelled' && $sale->amount_due > 0)
                     <tr>
                         <td class="text-muted">Reste:</td>
-                        <td class="text-danger fw-bold">{{ number_format($sale->remaining_amount, 0, ',', ' ') }} FCFA</td>
+                        <td class="text-danger fw-bold">{{ number_format($sale->amount_due, 0, ',', ' ') }} FCFA</td>
                     </tr>
                     @endif
                 </table></div>
@@ -199,7 +201,7 @@
     </div>
 </div>
 
-@if($sale->payment_status !== 'cancelled')
+@if($sale->payment_status !== 'cancelled' && $sale->created_at->isToday())
 <div class="modal fade" id="cancelModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">

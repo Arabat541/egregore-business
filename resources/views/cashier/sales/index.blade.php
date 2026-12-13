@@ -69,6 +69,7 @@
                     <tr>
                         <th>N° Facture</th>
                         <th>Date</th>
+                        <th>Caissière</th>
                         <th>Client</th>
                         <th>Articles</th>
                         <th>Total</th>
@@ -82,6 +83,7 @@
                     <tr>
                         <td><code>{{ $sale->invoice_number }}</code></td>
                         <td>{{ $sale->created_at->format('d/m/Y H:i') }}</td>
+                        <td>{{ $sale->user->name ?? '-' }}</td>
                         <td>
                             {{ $sale->client_name }}
                             @if($sale->client_type === 'reseller')
@@ -100,7 +102,7 @@
                                     <br><small class="text-danger">Reste: {{ number_format($sale->remaining_amount, 0, ',', ' ') }}</small>
                                 @endif
                             @else
-                                <span class="badge bg-danger">Annulé</span>
+                                <span class="badge bg-danger">Annulée</span>
                             @endif
                         </td>
                         <td class="text-nowrap">
@@ -133,7 +135,12 @@
                                                         Facture <strong>{{ $sale->invoice_number }}</strong> —
                                                         <strong>{{ number_format($sale->total_amount, 0, ',', ' ') }} FCFA</strong>
                                                     </p>
-                                                    <p class="text-muted small mb-3">Le stock sera restitué et la vente annulée définitivement.</p>
+                                                    <p class="text-muted small mb-3">
+                                                        Le stock sera restitué et la vente annulée définitivement.
+                                                        @if($sale->amount_paid > 0)
+                                                            Montant rendu : {{ number_format($sale->amount_paid, 0, ',', ' ') }} FCFA, retiré de la caisse.
+                                                        @endif
+                                                    </p>
                                                     <label class="form-label fw-semibold">Motif de l'annulation <span class="text-danger">*</span></label>
                                                     <textarea aria-label="Motif de l&#039;annulation" name="cancel_reason" class="form-control" rows="3"
                                                               placeholder="Expliquez la raison de l'annulation…" required maxlength="500"></textarea>
@@ -153,7 +160,7 @@
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="8" class="p-0">
+                        <td colspan="9" class="p-0">
                             <x-empty-state
                                 icon="bi-cart-x"
                                 title="Aucune vente trouvée"

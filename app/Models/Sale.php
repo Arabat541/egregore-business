@@ -147,6 +147,18 @@ class Sale extends Model
         return $this->payment_status === 'credit';
     }
 
+    public function getPaymentMethodLabelAttribute(): string
+    {
+        return match ($this->payment_method) {
+            'cash'         => 'Espèces',
+            'mobile_money' => 'Mobile Money',
+            'card'         => 'Carte',
+            'mixed'        => 'Mixte',
+            null, ''       => '-',
+            default        => ucfirst((string) $this->payment_method),
+        };
+    }
+
     public function getRemainingAmountAttribute(): float
     {
         return max(0, $this->total_amount - $this->amount_paid);

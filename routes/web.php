@@ -400,6 +400,10 @@ Route::prefix('caisse')
 
         // Export PDF ventes (sans caisse ouverte requise)
         Route::get('/sales/export-pdf', [SaleController::class, 'exportPdf'])->name('sales.export-pdf');
+        // Consultation de l'historique et réimpression du ticket (sans caisse ouverte requise)
+        Route::get('/sales', [SaleController::class, 'index'])->name('sales.index');
+        Route::get('/sales/{sale}', [SaleController::class, 'show'])->whereNumber('sale')->name('sales.show');
+        Route::get('/sales/{sale}/receipt', [SaleController::class, 'printReceipt'])->name('sales.receipt');
         // Modification d'une vente (sans caisse ouverte requise — correction d'erreur)
         Route::get('/sales/{sale}/edit', [SaleController::class, 'edit'])->name('sales.edit');
         Route::put('/sales/{sale}', [SaleController::class, 'update'])->name('sales.update');
@@ -419,10 +423,9 @@ Route::prefix('caisse')
             Route::post('/caisse/sortie', [CashRegisterController::class, 'cashOut'])->name('cash-register.cash-out');
 
             // Ventes
-            Route::resource('sales', SaleController::class)->only(['index', 'create', 'store', 'show']);
+            Route::resource('sales', SaleController::class)->only(['create', 'store']);
             Route::post('/sales/find-product', [SaleController::class, 'findProduct'])->name('sales.find-product');
             Route::post('/sales/check-minimum-price', [SaleController::class, 'checkMinimumPrice'])->name('sales.check-minimum-price');
-            Route::get('/sales/{sale}/receipt', [SaleController::class, 'printReceipt'])->name('sales.receipt');
             Route::post('/sales/{sale}/cancel', [SaleController::class, 'cancel'])->name('sales.cancel');
 
             // Ventes en attente (revendeurs)
