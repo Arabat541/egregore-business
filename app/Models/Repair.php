@@ -312,14 +312,6 @@ class Repair extends Model
         return !in_array($this->status, [self::STATUS_DELIVERED, self::STATUS_CANCELLED]);
     }
 
-    public function canBeDiagnosed(): bool
-    {
-        return in_array($this->status, [
-            self::STATUS_PAID_PENDING_DIAGNOSIS,
-            self::STATUS_IN_DIAGNOSIS,
-        ]);
-    }
-
     /**
      * Vérifie si on peut ajouter des pièces (diagnostic + réparation)
      */

@@ -106,38 +106,6 @@ class RepairController extends Controller
     }
 
     /**
-     * Enregistrer le diagnostic
-     */
-    public function storeDiagnosis(Request $request, Repair $repair)
-    {
-        $this->authorizeRepair($repair);
-
-        if (!$repair->canBeDiagnosed()) {
-            return back()->with('error', 'Cette réparation ne peut pas être diagnostiquée.');
-        }
-
-        $validated = $request->validate([
-            'diagnosis' => 'required|string',
-            'estimated_cost' => 'nullable|numeric|min:0',
-            'status' => 'required|in:in_diagnosis,waiting_parts,in_repair',
-        ]);
-
-        $oldValues = $repair->only(['diagnosis', 'estimated_cost', 'status']);
-
-        $repair->update([
-            'diagnosis' => $validated['diagnosis'],
-            'estimated_cost' => $validated['estimated_cost'] ?? $repair->estimated_cost,
-            'status' => $validated['status'],
-            'diagnosis_at' => now(),
-        ]);
-
-        ActivityLog::log('update', $repair, $oldValues, $repair->only(['diagnosis', 'estimated_cost', 'status']), "Diagnostic réparation #{$repair->repair_number}");
-
-        return redirect()->route('technician.repairs.show', $repair)
-            ->with('success', 'Diagnostic enregistré.');
-    }
-
-    /**
      * Mettre à jour le statut
      */
     public function updateStatus(Request $request, Repair $repair)
@@ -261,28 +229,6 @@ class RepairController extends Controller
         } catch (\Exception $e) {
             return back()->with('error', $this->handleException($e, 'Erreur'));
         }
-    }
-
-    /**
-     * Marquer comme réparé
-     */
-    public function markAsRepaired(Request $request, Repair $repair)
-    {
-        $this->authorizeRepair($repair);
-
-        if ($repair->isLockedForWorkshop()) {
-            return back()->with('error', 'Cette réparation est non payée, livrée ou annulée : elle ne peut plus être modifiée depuis l\'atelier.');
-        }
-
-        $validated = $request->validate([
-            'final_cost' => 'required|numeric|min:0',
-            'repair_notes' => 'nullable|string',
-        ]);
-
-        $this->repairService->markAsRepaired($repair, (float) $validated['final_cost'], $validated['repair_notes'] ?? null);
-
-        return redirect()->route('technician.repairs.show', $repair)
-            ->with('success', 'Réparation marquée comme terminée.');
     }
 
     /**

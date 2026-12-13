@@ -517,9 +517,7 @@ Route::prefix('technicien')
         Route::get('/repairs/{repair}', [TechnicianRepairController::class, 'show'])->name('repairs.show');
         Route::put('/repairs/{repair}', [TechnicianRepairController::class, 'update'])->name('repairs.update');
         Route::post('/repairs/{repair}/take-over', [TechnicianRepairController::class, 'takeOver'])->name('repairs.take-over');
-        Route::post('/repairs/{repair}/diagnosis', [TechnicianRepairController::class, 'storeDiagnosis'])->name('repairs.store-diagnosis');
         Route::put('/repairs/{repair}/status', [TechnicianRepairController::class, 'updateStatus'])->name('repairs.update-status');
         Route::post('/repairs/{repair}/parts', [TechnicianRepairController::class, 'addPart'])->name('repairs.add-part');
         Route::delete('/repairs/{repair}/parts/{part}', [TechnicianRepairController::class, 'removePart'])->name('repairs.remove-part');
-        Route::post('/repairs/{repair}/mark-repaired', [TechnicianRepairController::class, 'markAsRepaired'])->name('repairs.mark-repaired');
     });

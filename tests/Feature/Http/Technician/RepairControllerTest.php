@@ -43,36 +43,25 @@ final class RepairControllerTest extends TestCase
         ]);
     }
 
-    public function test_mark_as_repaired_derives_labor_cost_from_final_cost_minus_parts(): void
+    public function test_unused_price_and_diagnosis_routes_are_gone(): void
     {
-        $response = $this->actingAs($this->technician)->post(route('technician.repairs.mark-repaired', $this->repair), [
-            'final_cost' => 10_000,
-        ]);
+        // Le prix final (donc la main d'œuvre) n'est fixé que par la caisse.
+        $this->actingAs($this->technician)
+            ->post('/technicien/repairs/' . $this->repair->id . '/mark-repaired', ['final_cost' => 50_000])
+            ->assertNotFound();
+        $this->actingAs($this->technician)
+            ->post('/technicien/repairs/' . $this->repair->id . '/diagnosis', ['diagnosis' => 'x', 'status' => 'in_repair'])
+            ->assertNotFound();
 
-        $response->assertRedirect(route('technician.repairs.show', $this->repair));
-        $fresh = $this->repair->fresh();
-        $this->assertSame(Repair::STATUS_REPAIRED, $fresh->status);
-        $this->assertSame(10_000.0, (float) $fresh->final_cost);
-        $this->assertSame(7_000.0, (float) $fresh->labor_cost);
-        $this->assertNotNull($fresh->repaired_at);
+        $this->assertNull($this->repair->fresh()->final_cost);
     }
-
-    public function test_mark_as_repaired_labor_cost_never_negative_when_final_below_parts(): void
-    {
-        $this->actingAs($this->technician)->post(route('technician.repairs.mark-repaired', $this->repair), [
-            'final_cost' => 1_000, // inférieur au coût des pièces (3000)
-        ]);
-
-        $this->assertSame(0.0, (float) $this->repair->fresh()->labor_cost);
-    }
-
     public function test_technician_cannot_mark_repair_assigned_to_another_technician(): void
     {
         $otherTechnician = User::factory()->create(['shop_id' => $this->shop->id, 'is_active' => true]);
         $otherTechnician->assignRole('technicien');
 
-        $response = $this->actingAs($otherTechnician)->post(route('technician.repairs.mark-repaired', $this->repair), [
-            'final_cost' => 10_000,
+        $response = $this->actingAs($otherTechnician)->put(route('technician.repairs.update-status', $this->repair), [
+            'status' => Repair::STATUS_REPAIRED,
         ]);
 
         $response->assertForbidden();
@@ -110,9 +99,6 @@ final class RepairControllerTest extends TestCase
             'labor_cost' => 50_000,
         ])->assertSessionHas('error');
 
-        $this->actingAs($this->technician)->post(route('technician.repairs.mark-repaired', $this->repair), [
-            'final_cost' => 1_000,
-        ])->assertSessionHas('error');
 
         $fresh = $this->repair->fresh();
         $this->assertSame($status, $fresh->status);

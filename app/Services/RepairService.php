@@ -497,22 +497,4 @@ final class RepairService
             ActivityLog::log('update', $repair, null, ['part_removed' => $productName], "Retrait pièce réparation #{$repair->repair_number}");
         });
     }
-
-    /**
-     * Marque la réparation comme réparée. La main d'œuvre absorbe l'écart entre
-     * le coût final saisi par le technicien et le coût des pièces déjà enregistré,
-     * pour que le CA rapporté (labor_cost + parts_cost) reste égal au montant facturé.
-     */
-    public function markAsRepaired(Repair $repair, float $finalCost, ?string $notes): void
-    {
-        $repair->update([
-            'status'       => Repair::STATUS_REPAIRED,
-            'final_cost'   => $finalCost,
-            'labor_cost'   => max(0.0, $finalCost - (float) ($repair->parts_cost ?? 0)),
-            'repair_notes' => $notes ?? $repair->repair_notes,
-            'repaired_at'  => now(),
-        ]);
-
-        ActivityLog::log('update', $repair, null, ['status' => 'repaired', 'final_cost' => $finalCost], "Réparation terminée #{$repair->repair_number}");
-    }
 }
