@@ -44,7 +44,7 @@
         <div class="card bg-info text-white">
             <div class="card-body text-center">
                 <h3 class="mb-0">{{ $totals['sales_today'] }}</h3>
-                <small>Ventes totales</small>
+                <small>Ventes du jour</small>
             </div>
         </div>
     </div>
@@ -71,7 +71,7 @@
                         <th>Boutique</th>
                         <th class="text-end">CA du jour</th>
                         <th class="text-end">Bénéfice</th>
-                        <th class="text-center">Ventes</th>
+                        <th class="text-center">Ventes du jour</th>
                         <th class="text-center">Réparations</th>
                         <th class="text-center">En attente</th>
                         <th class="text-center">% CA Total</th>
@@ -98,7 +98,7 @@
                                 <span class="fw-bold {{ ($shop->today_profit ?? 0) >= 0 ? 'text-primary' : 'text-danger' }}">{{ number_format($shop->today_profit ?? 0, 0, ',', ' ') }} F</span>
                             </td>
                             <td class="text-center">
-                                <span class="badge bg-info">{{ $shop->sales_count }}</span>
+                                <span class="badge bg-info">{{ $shop->sales_today }}</span>
                             </td>
                             <td class="text-center">
                                 <span class="badge bg-secondary">{{ $shop->repairs_count }}</span>

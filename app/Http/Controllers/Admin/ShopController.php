@@ -78,15 +78,18 @@ class ShopController extends Controller
      */
     public function show(Shop $shop)
     {
-        $shop->load(['users', 'products' => fn($q) => $q->limit(10)]);
+        $shop->load(['users.roles']);
         $stats = $shop->getStats();
 
-        // Utilisateurs sans boutique (pour assignation)
-        $availableUsers = User::whereNull('shop_id')
-            ->where('id', '!=', auth()->id()) // Exclure l'admin actuel
+        // Caissières et techniciens des autres boutiques (pour les déplacer ici)
+        $availableUsers = User::whereHas('roles', fn($q) => $q->whereIn('name', ['caissiere', 'technicien']))
+            ->with(['roles', 'shop'])
+            ->where(fn($q) => $q->whereNull('shop_id')->orWhere('shop_id', '!=', $shop->id))
+            ->orderBy('name')
             ->get();
+        $canDelete = $shop->users->isEmpty() && !$this->shopService->hasHistory($shop);
 
-        return view('admin.shops.show', compact('shop', 'stats', 'availableUsers'));
+        return view('admin.shops.show', compact('shop', 'stats', 'availableUsers', 'canDelete'));
     }
 
     /**
@@ -113,6 +116,12 @@ class ShopController extends Controller
             'is_active' => 'boolean',
         ]);
 
+        // Case décochée = absente de la requête : la boutique est désactivée
+        $validated['is_active'] = $request->boolean('is_active');
+        if ($shop->is_active && !$validated['is_active'] && ($blocker = $this->shopService->deactivationBlocker($shop))) {
+            return back()->withInput()->with('error', $blocker);
+        }
+
         $shop->update($validated);
 
         return redirect()
@@ -128,6 +137,11 @@ class ShopController extends Controller
         // Vérifier qu'il n'y a plus d'utilisateurs
         if ($shop->users()->count() > 0) {
             return back()->with('error', 'Impossible de supprimer une boutique avec des utilisateurs assignés.');
+        }
+
+        // Ses produits, ventes, caisses… resteraient rattachés à une boutique introuvable
+        if ($this->shopService->hasHistory($shop)) {
+            return back()->with('error', "{$shop->name} a déjà un historique (produits, ventes, caisses…) : elle ne peut pas être supprimée. Désactivez-la plutôt.");
         }
 
         $shop->delete();
@@ -153,23 +167,14 @@ class ShopController extends Controller
             return back()->with('error', 'Les administrateurs ne peuvent pas être assignés à une boutique.');
         }
 
+        // Sa caisse ouverte appartient à l'ancienne boutique
+        if (\App\Models\CashRegister::where('user_id', $user->id)->where('status', 'open')->exists()) {
+            return back()->with('error', "{$user->name} a une caisse ouverte : elle doit être fermée avant de changer de boutique.");
+        }
+
         $user->update(['shop_id' => $shop->id]);
 
         return back()->with('success', "'{$user->name}' assigné à '{$shop->name}' avec succès.");
-    }
-
-    /**
-     * Retirer un utilisateur d'une boutique
-     */
-    public function removeUser(Shop $shop, User $user)
-    {
-        if ($user->shop_id !== $shop->id) {
-            return back()->with('error', 'Cet utilisateur n\'appartient pas à cette boutique.');
-        }
-
-        $user->update(['shop_id' => null]);
-
-        return back()->with('success', "'{$user->name}' retiré de la boutique.");
     }
 
     /**
@@ -177,6 +182,10 @@ class ShopController extends Controller
      */
     public function toggleStatus(Shop $shop)
     {
+        if ($shop->is_active && ($blocker = $this->shopService->deactivationBlocker($shop))) {
+            return back()->with('error', $blocker);
+        }
+
         $shop->update(['is_active' => !$shop->is_active]);
 
         $status = $shop->is_active ? 'activée' : 'désactivée';
@@ -196,13 +205,14 @@ class ShopController extends Controller
                 $shop->today_revenue   = $breakdown['revenue'];
                 $shop->today_profit    = $breakdown['profit'];
                 $shop->pending_repairs = $breakdown['pending_repairs'];
+                $shop->sales_today     = $breakdown['sales_today'];
                 return $shop;
             });
 
         $totals = [
             'revenue_today' => $shops->sum('today_revenue'),
             'profit_today' => $shops->sum('today_profit'),
-            'sales_today' => $shops->sum('sales_count'),
+            'sales_today' => $shops->sum('sales_today'),
             'pending_repairs' => $shops->sum('pending_repairs'),
             'shops_count' => $shops->count(),
         ];

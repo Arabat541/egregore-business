@@ -95,8 +95,9 @@
                     <div class="mb-3">
                         <div class="form-check form-switch">
                             <input class="form-check-input" type="checkbox" id="is_active" name="is_active" 
-                                   value="1" {{ old('is_active', $shop->is_active) ? 'checked' : '' }}>
+                                   value="1" {{ (session()->hasOldInput() ? old('is_active') : $shop->is_active) ? 'checked' : '' }}>
                             <label class="form-check-label" for="is_active">Boutique active</label>
+                            <div class="form-text">Une boutique désactivée disparaît des rapports et du tableau de bord. Impossible tant qu'elle a une caisse ouverte ou des employés actifs.</div>
                         </div>
                     </div>
 

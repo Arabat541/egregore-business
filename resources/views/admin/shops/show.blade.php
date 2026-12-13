@@ -114,10 +114,10 @@
                     @csrf
                     <div class="input-group">
                         <select name="user_id" class="form-select" required>
-                            <option value="">-- Sélectionner un utilisateur --</option>
+                            <option value="">-- Déplacer ici un employé d'une autre boutique --</option>
                             @foreach($availableUsers as $user)
                                 <option value="{{ $user->id }}">
-                                    {{ $user->name }} ({{ $user->roles->first()?->name ?? 'Aucun rôle' }})
+                                    {{ $user->name }} ({{ $user->hasRole('technicien') ? 'Technicien' : 'Caissière' }}{{ $user->shop ? ', ' . $user->shop->name : '' }}{{ $user->is_active ? '' : ', inactif' }})
                                 </option>
                             @endforeach
                         </select>
@@ -126,6 +126,7 @@
                         </button>
                     </div>
                 </form>
+                    <p class="small text-muted mb-3">Pour arrêter un employé, désactivez son compte dans Utilisateurs.</p>
                 @endif
 
                 <!-- Liste des utilisateurs -->
@@ -136,16 +137,11 @@
                                 <div>
                                     <i class="bi bi-person me-2"></i>
                                     <strong>{{ $user->name }}</strong>
-                                    <span class="badge bg-secondary ms-2">{{ $user->roles->first()?->name ?? '-' }}</span>
+                                    <span class="badge bg-secondary ms-2">{{ ['caissiere' => 'Caissière', 'technicien' => 'Technicien', 'admin' => 'Admin'][$user->roles->first()?->name] ?? '-' }}</span>
+                                    @unless($user->is_active)
+                                        <span class="badge bg-danger ms-1">Inactif</span>
+                                    @endunless
                                 </div>
-                                <form action="{{ route('admin.shops.remove-user', [$shop, $user]) }}" method="POST"
-                                      data-confirm="Retirer {{ $user->name }} de cette boutique ?" data-confirm-ok="Retirer de la boutique" data-confirm-cancel="Revenir">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger" title="Retirer">
-                                        <i class="bi bi-x"></i>
-                                    </button>
-                                </form>
                             </li>
                         @endforeach
                     </ul>
@@ -166,16 +162,22 @@
         <div class="d-flex justify-content-between align-items-center">
             <div>
                 <strong>Supprimer cette boutique</strong>
-                <p class="text-muted mb-0 small">Cette action est irréversible. Tous les utilisateurs doivent être retirés avant.</p>
+                @if($canDelete)
+                    <p class="text-muted mb-0 small">Possible car la boutique n'a ni employé ni historique. Elle n'apparaîtra plus dans les listes.</p>
+                @else
+                    <p class="text-muted mb-0 small">Impossible : la boutique a des employés ou déjà un historique (produits, ventes, caisses…). Désactivez-la plutôt.</p>
+                @endif
             </div>
+            @if($canDelete)
             <form action="{{ route('admin.shops.destroy', $shop) }}" method="POST"
                   data-confirm="Supprimer cette boutique ? Elle n'apparaîtra plus dans les listes." data-confirm-ok="Supprimer la boutique" data-confirm-cancel="Garder" data-confirm-danger>
                 @csrf
                 @method('DELETE')
-                <button type="submit" class="btn btn-danger" {{ $shop->users->count() > 0 ? 'disabled' : '' }}>
+                <button type="submit" class="btn btn-danger">
                     <i class="bi bi-trash"></i> Supprimer
                 </button>
             </form>
+            @endif
         </div>
     </div>
 </div>

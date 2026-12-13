@@ -211,7 +211,6 @@ Route::prefix('admin')
         Route::get('/shops/dashboard', [ShopController::class, 'dashboard'])->name('shops.dashboard');
         Route::resource('shops', ShopController::class);
         Route::post('/shops/{shop}/assign-user', [ShopController::class, 'assignUser'])->name('shops.assign-user');
-        Route::delete('/shops/{shop}/remove-user/{user}', [ShopController::class, 'removeUser'])->name('shops.remove-user');
         Route::post('/shops/{shop}/toggle-status', [ShopController::class, 'toggleStatus'])->name('shops.toggle-status');
 
         // Commandes en ligne

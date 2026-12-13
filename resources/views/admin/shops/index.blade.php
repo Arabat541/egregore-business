@@ -84,36 +84,39 @@
 
                 <!-- État caisse -->
                 <div class="col-lg-4">
-                    @if($cash['register'])
-                        <div class="border border-success rounded p-3 bg-white">
+                    @forelse($cash['registers'] as $register)
+                        @if($loop->first && $loop->count > 1)
+                            <div class="small fw-semibold text-success mb-1">{{ $loop->count }} caisses ouvertes</div>
+                        @endif
+                        <div class="border border-success rounded p-3 bg-white {{ $loop->last ? '' : 'mb-2' }}">
                             <div class="d-flex align-items-center mb-2">
                                 <span class="badge bg-success fs-6 me-2"><i class="bi bi-unlock-fill me-1"></i>Caisse ouverte</span>
                             </div>
                             <div class="row g-2">
                                 <div class="col-6">
                                     <small class="text-muted d-block">Caissier(ère)</small>
-                                    <strong>{{ $cash['register']->user->name ?? '-' }}</strong>
+                                    <strong>{{ $register->user->name ?? '-' }}</strong>
                                 </div>
                                 <div class="col-6">
                                     <small class="text-muted d-block">Ouverture</small>
-                                    <strong>{{ $cash['register']->opened_at->format('H:i') }}</strong>
+                                    <strong>{{ $register->opened_at->format($register->opened_at->isToday() ? 'H:i' : 'd/m H:i') }}</strong>
                                 </div>
                                 <div class="col-6">
                                     <small class="text-muted d-block">Fond de caisse</small>
-                                    <span>{{ number_format($cash['register']->opening_balance, 0, ',', ' ') }} F</span>
+                                    <span>{{ number_format($register->opening_balance, 0, ',', ' ') }} F</span>
                                 </div>
                                 <div class="col-6">
                                     <small class="text-muted d-block">Solde calculé</small>
-                                    <strong class="text-success fs-5">{{ number_format($cash['register']->calculated_balance, 0, ',', ' ') }} F</strong>
+                                    <strong class="text-success fs-5">{{ number_format($register->calculated_balance, 0, ',', ' ') }} F</strong>
                                 </div>
                             </div>
                         </div>
-                    @else
+                    @empty
                         <div class="border rounded p-3 bg-light text-center">
                             <span class="badge bg-secondary fs-6 mb-2"><i class="bi bi-lock-fill me-1"></i>Caisse fermée</span>
                             <p class="text-muted mb-0 small">Aucune caisse ouverte actuellement</p>
                         </div>
-                    @endif
+                    @endforelse
                 </div>
 
                 <!-- Actions -->
@@ -127,7 +130,9 @@
                         </a>
                         <form action="{{ route('admin.shops.toggle-status', $shop) }}" method="POST">
                             @csrf
-                            <button type="submit" class="btn btn-outline-{{ $shop->is_active ? 'danger' : 'success' }} w-100">
+                            <button type="submit" class="btn btn-outline-{{ $shop->is_active ? 'danger' : 'success' }} w-100"
+                                    data-confirm="{{ $shop->is_active ? 'Désactiver cette boutique ? Elle disparaîtra des rapports et du tableau de bord.' : 'Réactiver cette boutique ? Elle réapparaîtra dans les rapports et le tableau de bord.' }}"
+                                    data-confirm-ok="{{ $shop->is_active ? 'Désactiver la boutique' : 'Réactiver la boutique' }}" data-confirm-cancel="Revenir" @if($shop->is_active) data-confirm-danger @endif>
                                 <i class="bi bi-{{ $shop->is_active ? 'x-circle' : 'check-circle' }} me-1"></i>{{ $shop->is_active ? 'Désactiver' : 'Activer' }}
                             </button>
                         </form>
