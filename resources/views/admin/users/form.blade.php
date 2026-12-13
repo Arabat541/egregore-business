@@ -105,10 +105,11 @@
                         <label for="shop_id" class="form-label">Boutique <small class="text-muted">(optionnel pour Admin)</small></label>
                         <select class="form-select @error('shop_id') is-invalid @enderror" name="shop_id" id="shop_id">
                             <option value="">-- Toutes boutiques (Admin) --</option>
-                            @foreach(\App\Models\Shop::active()->orderBy('name')->get() as $shop)
+                            {{-- Boutiques actives, plus celle de l'employé même si elle a été désactivée --}}
+                            @foreach(\App\Models\Shop::where(fn($q) => $q->where('is_active', true)->orWhere('id', $user->shop_id ?? 0))->orderBy('name')->get() as $shop)
                                 <option value="{{ $shop->id }}" 
                                         {{ old('shop_id', $user->shop_id ?? '') == $shop->id ? 'selected' : '' }}>
-                                    {{ $shop->name }} ({{ $shop->code }})
+                                    {{ $shop->name }} ({{ $shop->code }}){{ $shop->is_active ? '' : ' — désactivée' }}
                                 </option>
                             @endforeach
                         </select>
@@ -126,7 +127,7 @@
                         <label class="form-label">Statut</label>
                         <div class="form-check form-switch mt-2">
                             <input class="form-check-input" type="checkbox" name="is_active" value="1" 
-                                   {{ old('is_active', $user->is_active ?? true) ? 'checked' : '' }}>
+                                   {{ (session()->hasOldInput() ? old('is_active') : ($user->is_active ?? true)) ? 'checked' : '' }}>
                             <label class="form-check-label">Utilisateur actif</label>
                         </div>
                     </div>

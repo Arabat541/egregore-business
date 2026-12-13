@@ -9,6 +9,7 @@ use App\Models\ActivityLog;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Rules\Password;
 use Spatie\Permission\Models\Role;
 
@@ -17,6 +18,20 @@ use Spatie\Permission\Models\Role;
  */
 class UserController extends Controller
 {
+    private const ASSIGNABLE_ROLES = ['caissiere', 'technicien'];
+
+    /** E-mail encore pris par un compte supprimé : le dire, plutôt qu'un « déjà utilisé » obscur. */
+    private function emailNotFromDeletedAccount(?User $except = null): \Closure
+    {
+        return function (string $attribute, mixed $value, \Closure $fail) use ($except): void {
+            $taken = User::onlyTrashed()->where('email', $value)
+                ->when($except, fn($q) => $q->where('id', '!=', $except->id))->exists();
+            if ($taken) {
+                $fail('Cet e-mail appartient à un compte supprimé. Utilisez une autre adresse.');
+            }
+        };
+    }
+
     public function index(Request $request)
     {
         $query = User::with(['roles', 'shop']);
@@ -36,10 +51,11 @@ class UserController extends Controller
             $query->where('is_active', $request->status === 'active');
         }
 
-        $users = $query->latest()->paginate(15);
+        $users = $query->latest()->paginate(15)->withQueryString();
         $roles = Role::all();
+        $withHistory = User::idsWithHistory($users->pluck('id'));
 
-        return view('admin.users.index', compact('users', 'roles'));
+        return view('admin.users.index', compact('users', 'roles', 'withHistory'));
     }
 
     public function create()
@@ -52,10 +68,10 @@ class UserController extends Controller
     {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email',
+            'email' => ['required', 'email', $this->emailNotFromDeletedAccount(), 'unique:users,email'],
             'phone' => 'nullable|string|max:20',
             'password' => ['required', 'confirmed', Password::min(8)],
-            'role' => 'required|exists:roles,name',
+            'role' => ['required', Rule::in(self::ASSIGNABLE_ROLES)], // jamais « admin » par l'interface
             'shop_id' => 'nullable|exists:shops,id',
             'is_active' => 'boolean',
         ]);
@@ -103,10 +119,10 @@ class UserController extends Controller
 
         $validated = $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|email|unique:users,email,' . $user->id,
+            'email' => ['required', 'email', $this->emailNotFromDeletedAccount($user), 'unique:users,email,' . $user->id],
             'phone' => 'nullable|string|max:20',
             'password' => ['nullable', 'confirmed', Password::min(8)],
-            'role' => 'required|exists:roles,name',
+            'role' => ['required', Rule::in(self::ASSIGNABLE_ROLES)], // jamais « admin » par l'interface
             'shop_id' => 'nullable|exists:shops,id',
             'is_active' => 'boolean',
         ]);
@@ -157,6 +173,11 @@ class UserController extends Controller
         // Empêcher la suppression de soi-même
         if ($user->id === auth()->id()) {
             return back()->with('error', 'Vous ne pouvez pas supprimer votre propre compte.');
+        }
+
+        // Son nom figure dans l'historique (ventes, caisses, réparations…) : on ne supprime pas
+        if ($user->hasHistory()) {
+            return back()->with('error', "{$user->name} a déjà un historique (ventes, caisses, réparations…) : son compte ne peut pas être supprimé. Désactivez-le plutôt avec le bouton pause.");
         }
 
         ActivityLog::log('delete', $user, $user->toArray(), null, "Suppression utilisateur: {$user->name}");

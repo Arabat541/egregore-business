@@ -127,4 +127,40 @@ class User extends Authenticatable
         return $query->where('shop_id', $shopId);
     }
 
+
+    /**
+     * Tables où un employé laisse une trace. Un compte qui en a ne se supprime pas :
+     * les écrans d'historique affichent son nom (on le désactive à la place).
+     */
+    public const HISTORY_COLUMNS = [
+        ['sales', 'user_id'], ['repairs', 'created_by'], ['repairs', 'technician_id'],
+        ['cash_registers', 'user_id'], ['cash_transactions', 'user_id'], ['reseller_payments', 'user_id'],
+        ['sav_tickets', 'created_by'], ['sav_tickets', 'assigned_to'], ['sav_ticket_comments', 'user_id'],
+        ['sav_replaced_parts', 'technician_id'], ['stock_movements', 'user_id'], ['expenses', 'user_id'],
+        ['inventories', 'user_id'], ['stock_transfers', 'user_id'], ['pending_sales', 'user_id'],
+        ['supplier_orders', 'user_id'], ['product_returns', 'user_id'],
+    ];
+
+    /** Parmi ces comptes, ceux qui ont un historique (une requête par table). */
+    public static function idsWithHistory(iterable $ids): array
+    {
+        $remaining = collect($ids)->map(fn($id) => (int) $id)->unique();
+        $found = [];
+        foreach (self::HISTORY_COLUMNS as [$table, $column]) {
+            if ($remaining->isEmpty()) {
+                break;
+            }
+            $hit = \Illuminate\Support\Facades\DB::table($table)->whereIn($column, $remaining)
+                ->distinct()->pluck($column)->map(fn($id) => (int) $id);
+            $found = array_merge($found, $hit->all());
+            $remaining = $remaining->diff($hit);
+        }
+
+        return $found;
+    }
+
+    public function hasHistory(): bool
+    {
+        return self::idsWithHistory([$this->id]) !== [];
+    }
 }
