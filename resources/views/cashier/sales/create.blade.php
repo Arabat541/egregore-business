@@ -24,12 +24,7 @@
     <span class="badge bg-secondary fs-6" id="cartCount">0 article</span>
 </div>
 
-@if(session('error'))
-    <div class="alert alert-danger alert-dismissible fade show">
-        {{ session('error') }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Fermer"></button>
-    </div>
-@endif
+
 
 <form action="{{ route('cashier.sales.store') }}" method="POST" id="saleForm">
     @csrf
@@ -162,7 +157,7 @@
                     </div>
                     <div class="form-check mb-3 d-none" id="creditSection">
                         <input class="form-check-input" type="checkbox" name="is_credit" id="isCredit" value="1">
-                        <label class="form-check-label">Vente à crédit</label>
+                        <label class="form-check-label" for="isCredit">Vente à crédit (laisser un reste dû)</label>
                     </div>
                     <div>
                         <label class="form-label fw-semibold">Notes</label>
@@ -175,6 +170,11 @@
                     <label for="paidAmount" class="form-label fw-semibold fs-5">Montant reçu (FCFA)</label>
                     <input type="number" class="form-control form-control-lg" name="paid_amount"
                            id="paidAmount" value="0" min="0" style="font-size:1.3rem;">
+                    <div id="dueSection" class="mt-3 p-3 rounded text-center bg-warning-subtle" style="display:none;">
+                        <div class="text-muted mb-1" id="dueLabel">Reste à crédit</div>
+                        <div class="fw-bold text-danger" style="font-size:1.6rem;" id="dueAmount">0 FCFA</div>
+                        <div class="small text-danger mt-1" id="dueHint"></div>
+                    </div>
                     <div id="changeSection" class="mt-3 p-3 rounded text-center" style="display:none;">
                         <div class="text-muted mb-1">A rendre</div>
                         <div class="fw-bold text-success" style="font-size:2rem;" id="changeAmount">0 FCFA</div>
@@ -219,9 +219,8 @@
 <div class="modal fade" id="newCustomerModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form action="{{ route('cashier.customers.store') }}" method="POST">
+            <form action="{{ route('cashier.customers.store') }}" method="POST" id="newCustomerForm">
                 @csrf
-                <input type="hidden" name="redirect_back" value="1">
                 <div class="modal-header">
                     <h5 class="modal-title"><i class="bi bi-person-plus"></i> Nouveau client</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
@@ -233,14 +232,15 @@
                             <input aria-label="Prénom" type="text" class="form-control" name="first_name" required>
                         </div>
                         <div class="col-md-6 mb-3">
-                            <label class="form-label">Nom</label>
-                            <input aria-label="Nom" type="text" class="form-control" name="last_name" required>
+                            <label class="form-label">Nom <span class="text-muted small">(facultatif)</span></label>
+                            <input aria-label="Nom" type="text" class="form-control" name="last_name">
                         </div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label">Téléphone</label>
                         <input aria-label="Téléphone" type="tel" class="form-control" name="phone" required>
                     </div>
+                    <div class="alert alert-danger small d-none mb-0" id="newCustomerError"></div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Annuler</button>
@@ -490,7 +490,7 @@ function renderCart() {
 
     if (cart.length === 0) {
         tbody.innerHTML = `<tr id="emptyCartRow">
-            <td colspan="6" class="text-center text-muted py-5">
+            <td colspan="7" class="text-center text-muted py-5">
                 <i class="bi bi-cart3 fs-2 d-block mb-2"></i>
                 Aucun article — recherchez un produit ci-dessus
             </td>
@@ -599,7 +599,31 @@ function calculateTotals() {
     } else {
         changeSection.style.display = 'none';
     }
+
+    // Reste dû : crédit voulu (case cochée) pour un réparateur, interdit sinon.
+    const isReseller = document.getElementById('clientType').value === 'reseller';
+    const isCredit   = document.getElementById('isCredit').checked;
+    const due        = cart.length > 0 ? total - paid : 0;
+    const dueSection = document.getElementById('dueSection');
+    let blocked = false;
+    if (due > 0) {
+        dueSection.style.removeProperty('display');
+        document.getElementById('dueAmount').textContent = fmt(due) + ' FCFA';
+        if (isReseller) {
+            document.getElementById('dueLabel').textContent = 'Reste à crédit';
+            document.getElementById('dueHint').textContent  = isCredit ? '' : 'Cochez « Vente à crédit » pour laisser ce reste dû.';
+            blocked = !isCredit;
+        } else {
+            document.getElementById('dueLabel').textContent = 'Montant reçu insuffisant';
+            document.getElementById('dueHint').textContent  = 'Un client particulier paie comptant.';
+            blocked = true;
+        }
+    } else {
+        dueSection.style.display = 'none';
+    }
+    document.getElementById('submitSale').disabled = cart.length === 0 || blocked;
 }
+document.getElementById('isCredit').addEventListener('change', calculateTotals);
 
 /* ── Type de client ─────────────────────────────────────── */
 document.getElementById('clientType').addEventListener('change', function() {
@@ -704,9 +728,67 @@ document.getElementById('resellerSearch').addEventListener('keydown', e => { if 
 
 document.getElementById('paidAmount').addEventListener('input', calculateTotals);
 
+/* ── Nouveau client : créé sans quitter la vente ─────────── */
+document.getElementById('newCustomerForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const errEl = document.getElementById('newCustomerError');
+    errEl.classList.add('d-none');
+    const res  = await fetch(this.action, {
+        method: 'POST', body: new FormData(this),
+        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.customer) {
+        errEl.textContent = data.errors ? Object.values(data.errors).flat().join(' ') : (data.message || 'Création impossible.');
+        errEl.classList.remove('d-none');
+        return;
+    }
+    const c = data.customer;
+    const select = document.getElementById('customerSelect');
+    let opt = select.querySelector(`option[value="${c.id}"]`);
+    if (!opt) {
+        opt = new Option(`${c.first_name} ${c.last_name || ''}`.trim() + ' — ' + c.phone, c.id);
+        select.add(opt);
+    }
+    select.value = c.id;
+    this.reset();
+    bootstrap.Modal.getOrCreateInstance(document.getElementById('newCustomerModal')).hide();
+    showCartAlert(data.message || 'Client créé.', 'success');
+});
+
+/* ── Après un refus : on retrouve la saisie ─────────────── */
+const oldInput = @json(session()->hasOldInput() ? old() : null);
+function restoreOldInput() {
+    if (!oldInput) return;
+    const typeEl = document.getElementById('clientType');
+    typeEl.value = oldInput.client_type || 'walk-in';
+    typeEl.dispatchEvent(new Event('change'));
+    if (oldInput.customer_id) document.getElementById('customerSelect').value = oldInput.customer_id;
+    if (oldInput.reseller_id) {
+        const r = resellersData.find(r => r.id === parseInt(oldInput.reseller_id));
+        if (r) pickReseller(r.id, r.company_name, r.credit);
+    }
+    const missing = [];
+    (oldInput.items || []).forEach(it => {
+        const p = products.find(p => p.id === parseInt(it.product_id));
+        if (!p) { missing.push(it.product_id); return; }
+        addToCart(p, Math.min(parseInt(it.quantity) || 1, p.quantity_in_stock));
+        const line = cart.find(i => i.product_id === p.id);
+        if (line) line.discount = parseFloat(it.discount) || 0;
+    });
+    if (oldInput.payment_method_id) document.getElementById('paymentMethod').value = oldInput.payment_method_id;
+    document.getElementById('paidAmount').value     = oldInput.paid_amount ?? 0;
+    document.getElementById('discountAmount').value = oldInput.discount_amount ?? 0;
+    document.querySelector('textarea[name="notes"]').value = oldInput.notes ?? '';
+    document.getElementById('isCredit').checked = !!oldInput.is_credit;
+    renderCart();
+    if (missing.length) showCartAlert('Certains articles ne sont plus en stock et ont été retirés du panier.');
+}
+
 /* ── Init ───────────────────────────────────────────────── */
 document.addEventListener('DOMContentLoaded', function() {
     renderCart();
+    restoreOldInput();
 });
 </script>
 @endpush

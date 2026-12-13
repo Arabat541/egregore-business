@@ -114,6 +114,12 @@ final class SaleService
             }
         }
 
+        // Un reste dû réparateur doit être voulu : la case « Vente à crédit » le confirme
+        // (sinon un montant reçu oublié, 0 par défaut, mettait toute la vente en dette).
+        if ($validated['client_type'] === 'reseller' && $amountDue > 0 && empty($validated['is_credit'])) {
+            throw new ReceivedAmountBelowTotalException('Montant reçu inférieur au total : cochez « Vente à crédit » pour laisser un reste dû.');
+        }
+
         if (in_array($validated['client_type'], ['customer', 'walk-in'], true) && (float) $validated['paid_amount'] < $total) {
             throw new ReceivedAmountBelowTotalException('Les clients particuliers doivent payer comptant.');
         }

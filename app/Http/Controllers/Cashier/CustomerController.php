@@ -53,7 +53,7 @@ class CustomerController extends Controller
 
         ['customer' => $customer, 'created' => $created] = $this->customerService->findOrCreate($validated, auth()->user()->shop_id);
 
-        if ($request->ajax()) {
+        if ($request->ajax() || $request->expectsJson()) {
             return response()->json([
                 'success' => true,
                 'customer' => $customer,

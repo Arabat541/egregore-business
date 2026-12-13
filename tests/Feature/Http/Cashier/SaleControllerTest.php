@@ -56,6 +56,7 @@ final class SaleControllerTest extends TestCase
             ], $itemOverrides)],
             'payment_method_id'  => $this->paymentMethod->id,
             'paid_amount'        => null,
+            'is_credit'          => '1', // les anciens tests de crédit cochent la case
         ], $overrides);
     }
 
@@ -649,5 +650,75 @@ final class SaleControllerTest extends TestCase
         });
         $this->actingAs($this->cashier)->get(route('cashier.sales.index'))->assertOk()->assertSee('0 articles');
         $this->assertSame(0, $itemQueries, 'Le nombre d\'articles doit venir d\'un comptage, pas d\'une requête par vente');
+    }
+
+    // ── écran Nouvelle vente ─────────────────────────────────────────────────
+
+    private function creditReseller(): Reseller
+    {
+        return Reseller::create([
+            'company_name' => 'ACME', 'contact_name' => 'Jean', 'phone' => '0700000000',
+            'credit_limit' => 100_000, 'current_debt' => 0, 'credit_allowed' => true,
+        ]);
+    }
+
+    /** Un reste dû n'est accepté que si « Vente à crédit » est cochée. */
+    public function test_reseller_remaining_balance_requires_the_credit_box(): void
+    {
+        $reseller = $this->creditReseller();
+        $product  = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'reseller_price' => 5_000]);
+        $payload  = $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 1],
+            ['client_type' => 'reseller', 'reseller_id' => $reseller->id, 'paid_amount' => 0]
+        );
+        unset($payload['is_credit']);
+
+        $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $payload)
+            ->assertSessionHas('error', fn ($m) => str_contains($m, 'Vente à crédit'));
+        $this->assertSame(0, Sale::count());
+
+        $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $payload + ['is_credit' => '1']);
+        $this->assertSame('credit', Sale::firstOrFail()->payment_status);
+
+        // Payé en entier : la case n'est pas nécessaire.
+        $this->actingAs($this->cashier)->post(route('cashier.sales.store'), array_merge($payload, ['paid_amount' => 5_000]));
+        $this->assertSame(2, Sale::count());
+    }
+
+    /** Après un refus, l'écran retrouve le panier et les champs saisis ; le message ne s'affiche qu'une fois. */
+    public function test_refused_sale_keeps_the_cart_and_shows_the_error_once(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'normal_price' => 5_000]);
+
+        $this->actingAs($this->cashier)->from(route('cashier.sales.create'))->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 3],
+            ['paid_amount' => 1_234, 'notes' => 'note-perdue-avant']
+        ))->assertRedirect(route('cashier.sales.create'));
+
+        $html = $this->actingAs($this->cashier)->get(route('cashier.sales.create'))->assertOk()->getContent();
+        $this->assertStringContainsString('"paid_amount":1234', $html);
+        $this->assertStringContainsString('"quantity":3', $html);
+        $this->assertStringContainsString('note-perdue-avant', $html);
+        $this->assertSame(1, substr_count($html, 'Les clients particuliers doivent payer comptant'));
+    }
+
+    /** Écran : case crédit cliquable par son texte, nouveau client sans quitter la vente et sans nom obligatoire. */
+    public function test_create_screen_markup(): void
+    {
+        $html = $this->actingAs($this->cashier)->get(route('cashier.sales.create'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('for="isCredit"', $html);
+        $this->assertStringContainsString('id="newCustomerForm"', $html);
+        $this->assertDoesNotMatchRegularExpression('/name="last_name"[^>]*required/', $html);
+        $this->assertStringContainsString('id="dueSection"', $html);
+        $this->assertStringNotContainsString('colspan="6"', $html);
+    }
+
+    /** Le formulaire « Nouveau client » (envoi en arrière-plan) reçoit le client créé, nom facultatif. */
+    public function test_new_customer_from_sale_screen_returns_the_customer(): void
+    {
+        $this->actingAs($this->cashier)
+            ->postJson(route('cashier.customers.store'), ['first_name' => 'Awa', 'phone' => '0701020304'])
+            ->assertOk()->assertJsonPath('customer.first_name', 'Awa');
     }
 }
