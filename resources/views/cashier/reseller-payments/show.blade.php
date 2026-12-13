@@ -121,7 +121,7 @@
                             </tr>
                         </thead>
                         <tbody>
-                            @forelse($reseller->payments as $payment)
+                            @forelse($payments as $payment)
                             @php $ownShop = $payment->shop_id === null || (int) $payment->shop_id === (int) $shopId; @endphp
                             <tr class="{{ $payment->is_cancelled ? 'table-secondary text-muted' : '' }}">
                                 <td>{{ $payment->created_at->format('d/m/Y') }}</td>
@@ -195,6 +195,9 @@
                         </tbody>
                     </table>
                 </div>
+                @if($payments->hasPages())
+                    <div class="card-footer">{{ $payments->links() }}</div>
+                @endif
             </div>
         </div>
         

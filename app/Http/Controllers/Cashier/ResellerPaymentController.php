@@ -85,17 +85,19 @@ class ResellerPaymentController extends Controller
                 ->where('shop_id', $shopId)
                 ->onCredit()
                 ->latest(),
-            // Relevé complet : paiements de toutes les boutiques (colonne Boutique) ;
-            // Reçu/Annuler ne s'affichent que pour la boutique de la caissière.
-            'payments' => fn($q) => $q->with(['shop', 'cancelledBy', 'productReturns.product'])
-                ->latest()
-                ->limit(10),
         ]);
+
+        // Relevé complet, paginé : paiements de toutes les boutiques (colonne Boutique) ;
+        // Reçu/Annuler ne s'affichent que pour la boutique de la caissière.
+        $payments = $reseller->payments()
+            ->with(['shop', 'cancelledBy', 'productReturns.product'])
+            ->latest()
+            ->paginate(20);
 
         $shopDebt = $reseller->getShopDebt($shopId);
         $paymentMethods = PaymentMethod::where('is_active', true)->orderBy('sort_order')->get();
 
-        return view('cashier.reseller-payments.show', compact('reseller', 'shopDebt', 'paymentMethods', 'shopId'));
+        return view('cashier.reseller-payments.show', compact('reseller', 'shopDebt', 'paymentMethods', 'shopId', 'payments'));
     }
 
     /**

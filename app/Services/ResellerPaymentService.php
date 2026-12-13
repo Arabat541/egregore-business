@@ -270,8 +270,11 @@ final class ResellerPaymentService
             }
 
             $reseller->reduceDebt($totalPayment);
-            ResellerPayment::distributePaymentToSales($reseller, $totalPayment, $shopId);
-            $payment->update(['debt_after' => $reseller->getShopDebt($shopId)]);
+            $allocations = ResellerPayment::distributePaymentToSales($reseller, $totalPayment, $shopId);
+            $payment->update([
+                'allocations' => $allocations,
+                'debt_after'  => $reseller->getShopDebt($shopId),
+            ]);
 
             if ($cashAmount > 0) {
                 $description = "Paiement créance {$reseller->company_name}";
@@ -297,8 +300,10 @@ final class ResellerPaymentService
     /**
      * Annuler un paiement et inverser toutes ses répercussions.
      *
-     * Stratégie : reset complet des ventes concernées + rejouer les paiements actifs (FIFO).
-     * Cela garantit la cohérence quelle que soit la méthode d'origine (global ou par facture).
+     * Paiement sur une facture : on la rouvre. Paiement global : on rouvre exactement
+     * les factures qu'il a payées (allocations). Ancien paiement sans allocations :
+     * on remonte les factures de sa boutique antérieures à lui, sans jamais retirer
+     * ce qui a été encaissé au comptoir.
      */
     public function cancelPayment(ResellerPayment $payment, string $reason, int $cancelledBy): void
     {
@@ -362,14 +367,29 @@ final class ResellerPaymentService
                         'payment_status' => $newDue > 0 ? 'credit' : 'paid',
                     ]);
                 }
+            } elseif (is_array($payment->allocations)) {
+                foreach ($payment->allocations as $saleId => $paid) {
+                    $sale = Sale::withoutGlobalScope('shop')->find($saleId);
+                    if (!$sale || $sale->payment_status === 'cancelled') {
+                        continue;
+                    }
+                    $undo    = min((float) $paid, (float) $sale->amount_paid);
+                    $newPaid = (float) $sale->amount_paid - $undo;
+                    $newDue  = min((float) $sale->total_amount, (float) $sale->amount_due + $undo);
+                    $sale->update([
+                        'amount_paid'    => max(0.0, $newPaid),
+                        'amount_due'     => $newDue,
+                        'payment_status' => $newDue > 0 ? 'credit' : 'paid',
+                    ]);
+                }
             } else {
-                // FIFO inverse : dé-distribuer depuis les factures les plus récentes,
-                // mais uniquement parmi celles antérieures au paiement — la distribution
-                // n'a pas pu toucher des ventes créées après lui. Sans ce filtre, on
-                // retirerait des acomptes versés sur des ventes postérieures.
+                // Ancien paiement (avant l'enregistrement des allocations) : FIFO inverse
+                // sur les factures de SA boutique antérieures à lui. On ne retire jamais
+                // ce qui a été encaissé au comptoir pour la facture (vente payée cash).
                 $remaining = $amountToReverse;
                 $sales = Sale::withoutGlobalScope('shop')
                     ->where('reseller_id', $reseller->id)
+                    ->where('shop_id', $payment->shop_id)
                     ->where('payment_status', '!=', 'cancelled')
                     ->where('amount_paid', '>', 0)
                     ->where('created_at', '<=', $payment->created_at)
@@ -380,7 +400,14 @@ final class ResellerPaymentService
                     if ($remaining <= 0) {
                         break;
                     }
-                    $canUndo = min($remaining, (float) $sale->amount_paid);
+                    $paidAtCounter = (float) CashTransaction::where('transactionable_type', Sale::class)
+                        ->where('transactionable_id', $sale->id)
+                        ->where('type', CashTransaction::TYPE_INCOME)
+                        ->sum('amount');
+                    $canUndo = min($remaining, max(0.0, (float) $sale->amount_paid - $paidAtCounter));
+                    if ($canUndo <= 0) {
+                        continue;
+                    }
                     $newPaid = (float) $sale->amount_paid - $canUndo;
                     $newDue  = (float) $sale->amount_due + $canUndo;
                     $sale->update([

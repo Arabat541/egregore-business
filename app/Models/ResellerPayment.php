@@ -30,9 +30,11 @@ class ResellerPayment extends Model
         'cancelled_at',
         'cancelled_by',
         'cancellation_reason',
+        'allocations',
     ];
 
     protected $casts = [
+        'allocations'        => 'array',
         'amount'             => 'decimal:2',
         'cash_amount'        => 'decimal:2',
         'return_amount'      => 'decimal:2',
@@ -116,9 +118,12 @@ class ResellerPayment extends Model
     /**
      * Distribue le paiement sur les ventes à crédit d'une boutique (FIFO).
      * Si $shopId est null, toutes les boutiques sont ciblées (usage admin).
+     *
+     * @return array<int, float> montant payé par facture [sale_id => montant]
      */
-    public static function distributePaymentToSales(Reseller $reseller, float $amount, ?int $shopId = null): void
+    public static function distributePaymentToSales(Reseller $reseller, float $amount, ?int $shopId = null): array
     {
+        $allocations = [];
         $remainingAmount = $amount;
 
         $salesWithDebt = Sale::withoutGlobalScope('shop')
@@ -153,7 +158,10 @@ class ResellerPayment extends Model
 
             $sale->update($updateData);
 
+            $allocations[$sale->id] = $paymentForSale;
             $remainingAmount -= $paymentForSale;
         }
+
+        return $allocations;
     }
 }
