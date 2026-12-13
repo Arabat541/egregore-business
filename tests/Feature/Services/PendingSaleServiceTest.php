@@ -297,6 +297,7 @@ final class PendingSaleServiceTest extends TestCase
             null,
             $this->cashRegister,
             $this->user,
+            isCredit: true,
         );
 
         $this->assertSame('credit', $sale->payment_status);
@@ -378,6 +379,7 @@ final class PendingSaleServiceTest extends TestCase
             null,
             $this->cashRegister,
             $this->user,
+            isCredit: true,
         );
     }
 

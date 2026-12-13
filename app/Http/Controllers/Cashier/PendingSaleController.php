@@ -39,8 +39,6 @@ class PendingSaleController extends Controller
 
         if ($request->filled('date')) {
             $query->whereDate('sale_date', $request->date);
-        } else {
-            $query->forToday();
         }
 
         $pendingSales = $query->latest()->get();
@@ -173,6 +171,7 @@ class PendingSaleController extends Controller
                 $cashRegister,
                 auth()->user(),
                 (float) ($validated['discount_amount'] ?? 0),
+                (bool) ($validated['is_credit'] ?? false),
             );
 
             return redirect()->route('cashier.sales.receipt', ['sale' => $sale, 'auto' => 1])

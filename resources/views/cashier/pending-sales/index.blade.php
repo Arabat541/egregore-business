@@ -31,7 +31,7 @@
             </div>
             <div class="col-md-3">
                 <label class="form-label">Date</label>
-                <input aria-label="Date" type="date" name="date" class="form-control" value="{{ request('date', date('Y-m-d')) }}">
+                <input aria-label="Date" type="date" name="date" class="form-control" value="{{ request('date') }}">
             </div>
             <div class="col-md-2 d-flex align-items-end">
                 <button type="submit" class="btn btn-secondary w-100">
@@ -44,7 +44,8 @@
 
 @if($pendingSales->isEmpty())
     <div class="alert alert-info">
-        <i class="bi bi-info-circle"></i> Aucune vente en attente pour cette date.
+        <i class="bi bi-info-circle"></i>
+        {{ request()->filled('date') || request()->filled('reseller_id') ? 'Aucune vente en attente pour ces filtres.' : 'Aucune vente en attente.' }}
     </div>
 @else
     <div class="row">
@@ -60,6 +61,10 @@
                     <div class="card-body">
                         <p class="mb-2">
                             <i class="bi bi-calendar"></i> {{ $pendingSale->sale_date->format('d/m/Y') }}
+                            @php $pendingDays = (int) abs($pendingSale->sale_date->copy()->startOfDay()->diffInDays(today())); @endphp
+                            @if($pendingDays > 0)
+                                <span class="badge bg-danger ms-1">En attente depuis {{ $pendingDays }} {{ $pendingDays > 1 ? 'jours' : 'jour' }}</span>
+                            @endif
                         </p>
                         <p class="mb-2">
                             <i class="bi bi-person"></i> {{ $pendingSale->user->name }}
@@ -91,10 +96,12 @@
                     </div>
                     <div class="card-footer">
                         <div class="btn-group w-100">
+                            @if($pendingSale->sale_date->isToday())
                             <a href="{{ route('cashier.pending-sales.create', ['reseller_id' => $pendingSale->reseller_id]) }}" 
                                class="btn btn-outline-primary btn-sm">
                                 <i class="bi bi-plus"></i> Ajouter
                             </a>
+                            @endif
                             <a href="{{ route('cashier.pending-sales.show', $pendingSale) }}" 
                                class="btn btn-outline-success btn-sm">
                                 <i class="bi bi-check-lg"></i> Valider

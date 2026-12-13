@@ -148,7 +148,7 @@
                     <div class="mb-3">
                         <label for="amountGiven" class="form-label">Montant reçu</label>
                         <input type="number" name="amount_given" class="form-control form-control-lg"
-                               value="0" min="0" step="any" required id="amountGiven"
+                               value="{{ old('amount_given', 0) }}" min="0" step="any" required id="amountGiven"
                                placeholder="Saisir le montant reçu...">
                     </div>
 
@@ -159,7 +159,7 @@
 
                     <div class="mb-3">
                         <div class="form-check">
-                            <input class="form-check-input" type="checkbox" name="is_credit" id="isCredit" value="1">
+                            <input class="form-check-input" type="checkbox" name="is_credit" id="isCredit" value="1" {{ old('is_credit') ? 'checked' : '' }}>
                             <label class="form-check-label" for="isCredit">
                                 <i class="bi bi-credit-card"></i> Vente à crédit (reste à payer plus tard)
                             </label>
@@ -172,16 +172,19 @@
                     <div class="mb-3" id="amountDueSection" style="display: none;">
                         <label class="form-label">Reste à payer (crédit)</label>
                         <div class="form-control bg-danger text-white fw-bold fs-5 text-end" id="amountDue">0 FCFA</div>
+                        <small class="text-danger" id="creditHint" style="display: none;">
+                            Montant reçu insuffisant : cochez « Vente à crédit » pour laisser ce reste dû.
+                        </small>
                     </div>
 
                     <div class="mb-3">
                         <label class="form-label">Notes (optionnel)</label>
-                        <textarea aria-label="Notes (optionnel)" name="notes" class="form-control" rows="2" placeholder="Notes sur cette vente...">{{ $pendingSale->notes }}</textarea>
+                        <textarea aria-label="Notes (optionnel)" name="notes" class="form-control" rows="2" placeholder="Notes sur cette vente...">{{ old('notes', $pendingSale->notes) }}</textarea>
                     </div>
 
                     <hr>
 
-                    <button type="submit" class="btn btn-success btn-lg w-100">
+                    <button type="submit" class="btn btn-success btn-lg w-100" id="validateSubmit">
                         <i class="bi bi-check-circle"></i> Valider la vente
                     </button>
                 </form>
@@ -217,6 +220,8 @@ document.addEventListener('DOMContentLoaded', function() {
     const amountDueDisplay    = document.getElementById('amountDue');
     const changeSection       = document.getElementById('changeSection');
     const changeAmountDisplay = document.getElementById('changeAmount');
+    const creditHint          = document.getElementById('creditHint');
+    const validateSubmit      = document.getElementById('validateSubmit');
 
     window.updateCalculations = function() {
         const discount   = Math.min(parseFloat(discountAmountInput.value) || 0, baseTotal);
@@ -242,12 +247,10 @@ document.addEventListener('DOMContentLoaded', function() {
             changeSection.style.display = 'none';
         }
 
-        // Auto-cocher crédit
-        if (amountDue > 0 && amountGiven > 0) {
-            isCreditCheckbox.checked = true;
-        } else if (amountGiven >= netTotal) {
-            isCreditCheckbox.checked = false;
-        }
+        // Un reste dû exige la case « Vente à crédit » cochée par la caissière.
+        const blocked = amountDue > 0 && !isCreditCheckbox.checked;
+        creditHint.style.display = blocked ? 'block' : 'none';
+        validateSubmit.disabled = blocked;
 
         // Reste à payer
         if (amountDue > 0) {

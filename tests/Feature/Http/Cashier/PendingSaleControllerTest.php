@@ -195,4 +195,74 @@ final class PendingSaleControllerTest extends TestCase
 
         $this->assertSame(2, (int) $item->fresh()->quantity); // historique = ce qui a été vendu
     }
+
+    // ── Écran « Ventes en attente » ─────────────────────────────────────────
+
+    private function pendingWithItem(int $total = 10_000, ?\Carbon\Carbon $date = null): PendingSale
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'purchase_price' => 1_000]);
+        $pending = PendingSale::create([
+            'shop_id' => $this->shop->id, 'reseller_id' => $this->reseller->id,
+            'user_id' => $this->cashier->id, 'total_amount' => $total,
+            'sale_date' => $date ?? today(), 'status' => 'pending',
+        ]);
+        PendingSaleItem::create([
+            'pending_sale_id' => $pending->id, 'product_id' => $product->id,
+            'quantity' => 1, 'unit_price' => $total, 'discount' => 0, 'total_price' => $total,
+        ]);
+
+        return $pending;
+    }
+
+    /** Un reste dû n'est accepté que si « Vente à crédit » est cochée. */
+    public function test_remaining_balance_requires_the_credit_box(): void
+    {
+        $pending = $this->pendingWithItem();
+        $method  = PaymentMethod::create(['name' => 'Espèces', 'code' => 'cash', 'type' => 'cash', 'is_active' => true]);
+
+        $this->actingAs($this->cashier)->post(route('cashier.pending-sales.validate', $pending), [
+            'payment_method_id' => $method->id, 'amount_given' => 4_000,
+        ])->assertSessionHas('error', fn($m) => str_contains($m, 'Vente à crédit'));
+        $this->assertSame('pending', $pending->fresh()->status);
+        $this->assertSame(0, \App\Models\Sale::count());
+
+        $this->actingAs($this->cashier)->post(route('cashier.pending-sales.validate', $pending), [
+            'payment_method_id' => $method->id, 'amount_given' => 4_000, 'is_credit' => '1',
+        ])->assertSessionHas('success');
+        $this->assertSame('validated', $pending->fresh()->status);
+        $this->assertSame(6_000.0, (float) $this->reseller->fresh()->current_debt);
+    }
+
+    /** Sans filtre de date, la liste montre aussi les ventes en attente des jours passés. */
+    public function test_index_lists_old_pending_sales_by_default(): void
+    {
+        $old = $this->pendingWithItem(10_000, today()->subDays(12));
+
+        $response = $this->actingAs($this->cashier)->get(route('cashier.pending-sales.index'))->assertOk();
+        $this->assertTrue($response->viewData('pendingSales')->contains('id', $old->id));
+        $response->assertSee('En attente depuis 12 jours');
+        $response->assertDontSee('value="' . date('Y-m-d') . '"', false);
+
+        $filtered = $this->actingAs($this->cashier)->get(route('cashier.pending-sales.index', ['date' => today()->toDateString()]));
+        $this->assertFalse($filtered->viewData('pendingSales')->contains('id', $old->id));
+    }
+
+    /** Après un refus, le montant reçu, la case crédit et les notes saisis sont conservés. */
+    public function test_refused_validation_keeps_the_input(): void
+    {
+        $pending = $this->pendingWithItem();
+        $method  = PaymentMethod::create(['name' => 'Espèces', 'code' => 'cash', 'type' => 'cash', 'is_active' => true]);
+        $this->reseller->update(['credit_limit' => 1_000]);
+
+        $this->actingAs($this->cashier)->from(route('cashier.pending-sales.show', $pending))
+            ->post(route('cashier.pending-sales.validate', $pending), [
+                'payment_method_id' => $method->id, 'amount_given' => 4_321, 'is_credit' => '1', 'notes' => 'note-gardee',
+            ])->assertRedirect(route('cashier.pending-sales.show', $pending));
+
+        $html = $this->actingAs($this->cashier)->get(route('cashier.pending-sales.show', $pending))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/name="amount_given"[^>]*value="4321"/', $html);
+        $this->assertMatchesRegularExpression('/id="isCredit"[^>]*checked/', $html);
+        $this->assertStringContainsString('note-gardee', $html);
+        $this->assertStringContainsString('id="validateSubmit"', $html);
+    }
 }

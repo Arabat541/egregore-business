@@ -200,10 +200,11 @@ final class PendingSaleService
         CashRegister $cashRegister,
         User $user,
         float $globalDiscount = 0.0,
+        bool $isCredit = false,
     ): Sale {
         $this->assertCanValidate($pendingSale);
 
-        return DB::transaction(function () use ($pendingSale, $paymentMethod, $amountGiven, $notes, $cashRegister, $user, $globalDiscount): Sale {
+        return DB::transaction(function () use ($pendingSale, $paymentMethod, $amountGiven, $notes, $cashRegister, $user, $globalDiscount, $isCredit): Sale {
             // Verrou + relecture : un double envoi ne crée pas deux ventes.
             PendingSale::withoutGlobalScopes()->whereKey($pendingSale->id)->lockForUpdate()->first();
             $pendingSale->refresh();
@@ -235,12 +236,19 @@ final class PendingSaleService
 
             $amountPaid    = min($amountGiven, $totalAmount);
             $amountDue     = max(0.0, $totalAmount - $amountGiven);
-            $isCredit      = $amountDue > 0 && $reseller !== null;
-            $paymentStatus = $isCredit ? 'credit' : 'paid';
 
             if ($reseller === null && $amountDue > 0) {
                 throw new ReceivedAmountBelowTotalException();
             }
+
+            // Même règle que « Nouvelle vente » : un reste dû n'est laissé que si
+            // la caissière a coché « Vente à crédit ».
+            if ($amountDue > 0 && !$isCredit) {
+                throw new ReceivedAmountBelowTotalException('Montant reçu inférieur au total : cochez « Vente à crédit » pour laisser un reste dû.');
+            }
+
+            $isCredit      = $amountDue > 0;
+            $paymentStatus = $isCredit ? 'credit' : 'paid';
 
             if ($isCredit && !$reseller->canPurchaseOnCredit($amountDue)) {
                 throw InsufficientCreditException::forReseller($amountDue, (float) $reseller->available_credit);
