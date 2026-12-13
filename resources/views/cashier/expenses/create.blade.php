@@ -40,7 +40,7 @@
                         <h5 class="mb-0"><i class="bi bi-receipt me-2"></i>Informations de la dépense</h5>
                     </div>
                     <div class="card-body">
-                        <form action="{{ route('cashier.expenses.store') }}" method="POST" enctype="multipart/form-data">
+                        <form id="expenseForm" action="{{ route('cashier.expenses.store') }}" method="POST" enctype="multipart/form-data">
                             @csrf
 
                             <div class="row g-3">
@@ -190,7 +190,7 @@
                             </div>
 
                             <div class="mt-4">
-                                <button type="submit" class="btn btn-primary btn-lg">
+                                <button type="submit" id="expenseSubmitBtn" class="btn btn-primary btn-lg">
                                     <i class="bi bi-check-lg me-2"></i>Enregistrer la dépense
                                 </button>
                             </div>
@@ -305,6 +305,13 @@ document.addEventListener('DOMContentLoaded', function() {
     amountInput.addEventListener('input', function() {
         const option = categorySelect.options[categorySelect.selectedIndex];
         if (option.value) checkBudget(option);
+    });
+
+    // Un seul envoi : un double clic ne doit pas enregistrer (et décaisser) deux fois.
+    const expenseSubmitBtn = document.getElementById('expenseSubmitBtn');
+    document.getElementById('expenseForm').addEventListener('submit', function (e) {
+        if (expenseSubmitBtn.disabled) { e.preventDefault(); return; }
+        expenseSubmitBtn.disabled = true;
     });
 
     // Vérification initiale

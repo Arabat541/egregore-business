@@ -13,10 +13,13 @@ use App\Services\ExpenseCategoryService;
 use App\Services\ExpenseService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
 class ExpenseController extends Controller
 {
+    private const NOT_OWNER = 'Seule la caissière qui a saisi cette dépense peut la modifier ou la supprimer.';
+
     public function __construct(
         private readonly ExpenseService $expenseService,
         private readonly ExpenseCategoryService $categoryService,
@@ -147,10 +150,16 @@ class ExpenseController extends Controller
 
             return redirect()->route('cashier.expenses.index')->with('success', $message);
 
-        } catch (HasHttpStatus $e) {
-            throw $e;
-        } catch (\Exception $e) {
-            return back()->with('error', $this->handleException($e, 'expense.store'));
+        } catch (\Throwable $e) {
+            // Dépense refusée : la photo envoyée ne doit pas rester sur le serveur.
+            if ($receiptPath) {
+                Storage::disk('public')->delete($receiptPath);
+            }
+            if ($e instanceof HasHttpStatus) {
+                throw $e;
+            }
+
+            return back()->withInput()->with('error', $this->handleException($e, 'expense.store'));
         }
     }
 
@@ -174,9 +183,12 @@ class ExpenseController extends Controller
      */
     public function edit(Expense $expense)
     {
-        // Seules les dépenses en attente peuvent être modifiées
+        // Seules les dépenses en attente, et seulement par la caissière qui les a saisies
         if ($expense->status !== 'pending' || $expense->shop_id !== Auth::user()->shop_id) {
             return back()->with('error', 'Cette dépense ne peut pas être modifiée.');
+        }
+        if ($expense->user_id !== Auth::id()) {
+            return back()->with('error', self::NOT_OWNER);
         }
 
         $shopId = Auth::user()->shop_id;
@@ -196,6 +208,9 @@ class ExpenseController extends Controller
     {
         if ($expense->shop_id !== Auth::user()->shop_id) {
             abort(403);
+        }
+        if ($expense->user_id !== Auth::id()) {
+            return back()->with('error', self::NOT_OWNER);
         }
 
         $validated = $request->validate([
@@ -221,10 +236,15 @@ class ExpenseController extends Controller
             return redirect()->route('cashier.expenses.show', $expense)
                 ->with('success', 'Dépense mise à jour avec succès.');
 
-        } catch (HasHttpStatus $e) {
-            throw $e;
-        } catch (\Exception $e) {
-            return back()->withErrors(['error' => $this->handleException($e, 'Erreur lors de la mise à jour')]);
+        } catch (\Throwable $e) {
+            if ($newReceiptPath) {
+                Storage::disk('public')->delete($newReceiptPath);
+            }
+            if ($e instanceof HasHttpStatus) {
+                throw $e;
+            }
+
+            return back()->withInput()->withErrors(['error' => $this->handleException($e, 'Erreur lors de la mise à jour')]);
         }
     }
 
@@ -235,6 +255,9 @@ class ExpenseController extends Controller
     {
         if ($expense->shop_id !== Auth::user()->shop_id) {
             abort(403);
+        }
+        if ($expense->user_id !== Auth::id()) {
+            return back()->with('error', self::NOT_OWNER);
         }
 
         try {

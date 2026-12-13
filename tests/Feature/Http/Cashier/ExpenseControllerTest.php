@@ -81,7 +81,7 @@ final class ExpenseControllerTest extends TestCase
     {
         CashRegister::create([
             'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id, 'date' => today(),
-            'opening_balance' => 0, 'status' => 'open', 'opened_at' => now(),
+            'opening_balance' => 10_000, 'status' => 'open', 'opened_at' => now(),
         ]);
 
         $response = $this->actingAs($this->cashier)->post(route('cashier.expenses.store'), $this->payload([
@@ -291,5 +291,106 @@ final class ExpenseControllerTest extends TestCase
         $this->assertStringNotContainsString('value="fa-', $html);
         $this->assertStringNotContainsString('name="requires_approval"', $html);
         $this->assertStringNotContainsString('name="monthly_budget"', $html);
+    }
+
+    private function openRegister(float $opening): CashRegister
+    {
+        return CashRegister::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id, 'date' => today(),
+            'opening_balance' => $opening, 'status' => 'open', 'opened_at' => now(),
+        ]);
+    }
+
+    public function test_create_form_blocks_double_submit(): void
+    {
+        $this->actingAs($this->cashier)->get(route('cashier.expenses.create'))
+            ->assertOk()
+            ->assertSee('id="expenseSubmitBtn"', false)
+            ->assertSee('expenseSubmitBtn.disabled = true', false);
+    }
+
+    public function test_edit_button_only_for_own_pending_expenses(): void
+    {
+        $rejected = Expense::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id,
+            'expense_category_id' => $this->requiresApprovalCategory->id, 'amount' => 1_000,
+            'description' => 'Rejetee', 'expense_date' => today(), 'payment_method' => 'bank_transfer',
+            'status' => 'rejected', 'approved_by' => $this->cashier->id, 'approved_at' => now(),
+        ]);
+
+        $this->actingAs($this->cashier)->get(route('cashier.expenses.index'))
+            ->assertOk()->assertDontSee(route('cashier.expenses.edit', $rejected), false);
+        $this->actingAs($this->cashier)->get(route('cashier.expenses.show', $rejected))
+            ->assertOk()->assertDontSee(route('cashier.expenses.edit', $rejected), false);
+    }
+
+    public function test_colleague_cannot_edit_or_delete_someone_elses_pending_expense(): void
+    {
+        $colleague = User::factory()->create(['shop_id' => $this->shop->id, 'is_active' => true]);
+        $colleague->assignRole('caissiere');
+        $expense = Expense::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id,
+            'expense_category_id' => $this->requiresApprovalCategory->id, 'amount' => 1_000,
+            'description' => 'A moi', 'expense_date' => today(), 'payment_method' => 'bank_transfer',
+            'status' => 'pending',
+        ]);
+
+        $this->actingAs($colleague)->get(route('cashier.expenses.show', $expense))
+            ->assertOk()->assertDontSee(route('cashier.expenses.edit', $expense), false);
+        $this->actingAs($colleague)->get(route('cashier.expenses.edit', $expense))->assertSessionHas('error');
+        $this->actingAs($colleague)->put(route('cashier.expenses.update', $expense), $this->payload([
+            'expense_category_id' => $this->requiresApprovalCategory->id, 'amount' => 9_000,
+        ]))->assertSessionHas('error');
+        $this->actingAs($colleague)->delete(route('cashier.expenses.destroy', $expense))->assertSessionHas('error');
+
+        $this->assertSame(1_000.0, (float) $expense->fresh()->amount);
+        $this->assertNotSoftDeleted('expenses', ['id' => $expense->id]);
+    }
+
+    public function test_cash_expense_above_cash_in_drawer_is_refused(): void
+    {
+        $register = $this->openRegister(3_000);
+        // Une entrée Mobile Money n'est pas de l'argent dans le tiroir.
+        $register->addTransaction(CashTransaction::TYPE_INCOME, CashTransaction::CATEGORY_SALE, 50_000, 'mobile_money');
+
+        $this->actingAs($this->cashier)->post(route('cashier.expenses.store'), $this->payload([
+            'payment_method' => 'cash', 'amount' => 5_000,
+        ]))->assertSessionHas('error', fn ($m) => str_contains($m, '3 000'))
+          ->assertSessionHasInput('description', 'Achat fournitures');
+
+        $this->assertSame(0, Expense::count());
+
+        $this->actingAs($this->cashier)->post(route('cashier.expenses.store'), $this->payload([
+            'payment_method' => 'cash', 'amount' => 3_000,
+        ]));
+        $this->assertSame(1, Expense::count());
+    }
+
+    public function test_refused_expense_keeps_no_orphan_receipt(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+
+        $this->actingAs($this->cashier)->post(route('cashier.expenses.store'), $this->payload([
+            'payment_method' => 'cash',
+            'receipt_image'  => \Illuminate\Http\UploadedFile::fake()->image('recu.jpg'),
+        ]))->assertSessionHas('error');
+
+        $this->assertSame([], \Illuminate\Support\Facades\Storage::disk('public')->allFiles());
+    }
+
+    public function test_index_shows_cashier_column_and_payment_method_filter(): void
+    {
+        Expense::create([
+            'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id,
+            'expense_category_id' => $this->autoApprovedCategory->id, 'amount' => 1_000,
+            'description' => 'Virement', 'expense_date' => today(), 'payment_method' => 'bank_transfer',
+            'status' => 'approved', 'approved_by' => $this->cashier->id, 'approved_at' => now(),
+        ]);
+
+        $this->actingAs($this->cashier)->get(route('cashier.expenses.index'))
+            ->assertOk()
+            ->assertSee('Caissière')
+            ->assertSee($this->cashier->name)
+            ->assertSee('name="payment_method"', false);
     }
 }

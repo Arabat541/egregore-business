@@ -18,7 +18,7 @@
             <a href="{{ route('cashier.expenses.index') }}" class="btn btn-outline-secondary">
                 <i class="bi bi-arrow-left me-1"></i> Retour
             </a>
-            @if($expense->status !== 'approved')
+            @if($expense->status === 'pending' && $expense->user_id === auth()->id())
                 <a href="{{ route('cashier.expenses.edit', $expense) }}" class="btn btn-warning">
                     <i class="bi bi-pencil me-1"></i> Modifier
                 </a>
@@ -174,7 +174,7 @@
                     <h6 class="mb-0"><i class="bi bi-gear me-2"></i>Actions</h6>
                 </div>
                 <div class="card-body">
-                    @if($expense->status !== 'approved')
+                    @if($expense->status === 'pending' && $expense->user_id === auth()->id())
                         <a href="{{ route('cashier.expenses.edit', $expense) }}" 
                            class="btn btn-warning w-100 mb-2">
                             <i class="bi bi-pencil me-1"></i> Modifier
@@ -185,7 +185,7 @@
                         <i class="bi bi-printer me-1"></i> Imprimer
                     </button>
 
-                    @if($expense->status === 'pending')
+                    @if($expense->status === 'pending' && $expense->user_id === auth()->id())
                         <form action="{{ route('cashier.expenses.destroy', $expense) }}" method="POST" 
                               data-confirm="Supprimer cette dépense en attente ?" data-confirm-ok="Supprimer la dépense" data-confirm-cancel="Garder" data-confirm-danger>
                             @csrf

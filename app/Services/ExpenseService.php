@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Exceptions\CashRegister\InsufficientCashException;
 use App\Exceptions\CashRegisterClosedException;
 use App\Exceptions\Expense\ExpenseNotEditableException;
 use App\Exceptions\Expense\ExpenseNotPendingException;
@@ -57,6 +58,11 @@ final class ExpenseService
             ]);
 
             if ($validated['payment_method'] === 'cash' && $status === 'approved' && $cashRegister) {
+                // On ne sort pas plus d'espèces que le tiroir n'en contient.
+                $available = $cashRegister->cashOnHand();
+                if ((float) $validated['amount'] > $available + 0.01) {
+                    throw InsufficientCashException::create((float) $validated['amount'], $available);
+                }
                 $cashRegister->addTransaction(
                     CashTransaction::TYPE_EXPENSE,
                     CashTransaction::CATEGORY_EXPENSE,

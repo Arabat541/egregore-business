@@ -77,10 +77,15 @@
     <div class="card shadow-sm mb-4">
         <div class="card-body">
             <form action="{{ route('cashier.expenses.index') }}" method="GET" class="row g-3">
-                <div class="col-md-3">
+                <div class="col-md-2">
                     <label class="form-label">Recherche</label>
-                    <input aria-label="Recherche" type="text" name="search" class="form-control" 
-                           placeholder="Référence, description..." value="{{ request('search') }}">
+                    <div class="input-group">
+                        <input aria-label="Recherche" type="text" name="search" class="form-control"
+                               placeholder="Référence, description..." value="{{ request('search') }}">
+                        <button type="submit" class="btn btn-primary" title="Rechercher" aria-label="Rechercher">
+                            <i class="bi bi-search"></i>
+                        </button>
+                    </div>
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Catégorie</label>
@@ -103,6 +108,15 @@
                     </select>
                 </div>
                 <div class="col-md-2">
+                    <label class="form-label">Mode</label>
+                    <select aria-label="Mode de paiement" name="payment_method" class="form-select">
+                        <option value="">Tous</option>
+                        @foreach(['cash' => 'Espèces', 'bank_transfer' => 'Virement', 'mobile_money' => 'Mobile Money', 'check' => 'Chèque'] as $value => $label)
+                            <option value="{{ $value }}" {{ request('payment_method') == $value ? 'selected' : '' }}>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-2">
                     <label class="form-label">Du</label>
                     <input aria-label="Du" type="date" name="date_from" class="form-control" value="{{ request('date_from') }}">
                 </div>
@@ -110,11 +124,7 @@
                     <label class="form-label">Au</label>
                     <input aria-label="Au" type="date" name="date_to" class="form-control" value="{{ request('date_to') }}">
                 </div>
-                <div class="col-md-1 d-flex align-items-end">
-                    <button type="submit" class="btn btn-primary w-100" title="Rechercher" aria-label="Rechercher">
-                        <i class="bi bi-search"></i>
-                    </button>
-                </div>
+
             </form>
         </div>
     </div>
@@ -140,6 +150,7 @@
                                 <th>Catégorie</th>
                                 <th>Description</th>
                                 <th>Bénéficiaire</th>
+                                <th>Caissière</th>
                                 <th class="text-end">Montant</th>
                                 <th>Mode</th>
                                 <th>Statut</th>
@@ -163,6 +174,7 @@
                                     </td>
                                     <td>{{ Str::limit($expense->description, 30) }}</td>
                                     <td>{{ $expense->beneficiary ?? '-' }}</td>
+                                    <td>{{ $expense->user->name ?? '-' }}</td>
                                     <td class="text-end fw-bold text-danger">
                                         {{ number_format($expense->amount, 0, ',', ' ') }} F
                                     </td>
@@ -192,7 +204,7 @@
                                            class="btn btn-sm btn-info text-white" title="Voir">
                                             <i class="bi bi-eye"></i>
                                         </a>
-                                        @if($expense->status !== 'approved')
+                                        @if($expense->status === 'pending' && $expense->user_id === auth()->id())
                                             <a href="{{ route('cashier.expenses.edit', $expense) }}"
                                                class="btn btn-sm btn-warning" title="Modifier">
                                                 <i class="bi bi-pencil"></i>

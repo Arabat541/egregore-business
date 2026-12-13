@@ -124,6 +124,18 @@ class CashRegister extends Model
     }
 
     /**
+     * Espèces présentes dans le tiroir : fond de caisse + entrées − sorties en espèces.
+     */
+    public function cashOnHand(): float
+    {
+        $cash = $this->transactions()->where('payment_method', 'cash');
+
+        return (float) $this->opening_balance
+            + (float) (clone $cash)->where('type', CashTransaction::TYPE_INCOME)->sum('amount')
+            - (float) (clone $cash)->where('type', CashTransaction::TYPE_EXPENSE)->sum('amount');
+    }
+
+    /**
      * Solde net (entrées − sorties) par moyen de paiement, pour le détail de clôture.
      *
      * @return array<string, float>  ex. ['Espèces' => 5000.0, 'Mobile Money' => 20000.0]
