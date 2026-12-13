@@ -34,6 +34,9 @@ final class StockTransferControllerTest extends TestCase
 
         $this->adminNoShop = User::factory()->create(['shop_id' => null, 'is_active' => true]);
         $this->adminNoShop->assignRole('admin');
+
+        // Une boutique ne reçoit des transferts que si une caissière active peut les réceptionner.
+        $this->cashierFor($this->shopB);
     }
 
     public function test_store_creates_outgoing_transfer_and_notifies_admins(): void
@@ -293,5 +296,84 @@ final class StockTransferControllerTest extends TestCase
             ->post(route('cashier.stock-transfers.receive', $transfer), [
                 'items' => [['item_id' => $transfer->items()->first()->id, 'quantity_received' => 4]],
             ])->assertSessionHas('error', fn ($msg) => !str_contains($msg, 'SQLSTATE'));
+    }
+
+    private function cashierFor(Shop $shop): User
+    {
+        $u = User::factory()->create(['shop_id' => $shop->id, 'is_active' => true]);
+        $u->assignRole('caissiere');
+
+        return $u;
+    }
+
+    public function test_create_form_blocks_double_submit(): void
+    {
+        $this->cashierFor($this->shopB);
+        $this->actingAs($this->cashierA)->get(route('cashier.stock-transfers.create'))->assertOk()
+            ->assertSee('id="transferForm"', false)
+            ->assertSee('transferForm.dataset.sent', false);
+    }
+
+    public function test_create_form_restores_selected_products_after_a_refusal(): void
+    {
+        $this->cashierFor($this->shopB);
+        $product = Product::factory()->create(['shop_id' => $this->shopA->id, 'quantity_in_stock' => 1]);
+
+        $this->actingAs($this->cashierA)->from(route('cashier.stock-transfers.create'))
+            ->post(route('cashier.stock-transfers.store'), [
+                'to_shop_id' => $this->shopB->id,
+                'items'      => [['product_id' => $product->id, 'quantity' => 5]],
+            ])->assertRedirect(route('cashier.stock-transfers.create'));
+
+        $this->actingAs($this->cashierA)->get(route('cashier.stock-transfers.create'))->assertOk()
+            ->assertSee('const oldItems = [{"product_id":' . $product->id . ',"quantity":5}]', false);
+    }
+
+    public function test_cashier_never_sees_purchase_prices(): void
+    {
+        $this->cashierFor($this->shopB);
+        Product::factory()->create(['shop_id' => $this->shopA->id, 'quantity_in_stock' => 3, 'purchase_price' => 4_321]);
+        $this->actingAs($this->cashierA)->getJson(route('cashier.stock-transfers.my-products'))->assertOk()
+            ->assertJsonMissingPath('0.purchase_price');
+
+        $transfer = $this->incomingInTransit();
+        $transfer->items()->update(['purchase_price' => 4_321]);
+        $this->actingAs($this->cashierA)->get(route('cashier.stock-transfers.show', $transfer))->assertOk()
+            ->assertDontSee('Prix unitaire')->assertDontSee('17 284');
+        $this->actingAs($this->cashierA)->get(route('cashier.stock-transfers.index'))->assertOk()
+            ->assertDontSee('Valeur')->assertDontSee('17 284');
+    }
+
+    public function test_only_shops_with_an_active_cashier_are_offered_as_destination(): void
+    {
+        $shopC = Shop::create(['name' => 'Boutique Vide', 'code' => 'SHC', 'is_active' => true]);
+        $this->cashierFor($this->shopB);
+        $product = Product::factory()->create(['shop_id' => $this->shopA->id, 'quantity_in_stock' => 10]);
+
+        $this->actingAs($this->cashierA)->get(route('cashier.stock-transfers.create'))->assertOk()
+            ->assertSee('Boutique B')->assertDontSee('Boutique Vide');
+
+        $this->actingAs($this->cashierA)->post(route('cashier.stock-transfers.store'), [
+            'to_shop_id' => $shopC->id,
+            'items'      => [['product_id' => $product->id, 'quantity' => 1]],
+        ])->assertSessionHasErrors('to_shop_id');
+        $this->assertSame(0, StockTransfer::count());
+    }
+
+    public function test_receive_window_reopens_with_typed_quantities_after_a_refusal(): void
+    {
+        $transfer = $this->incomingInTransit();
+        $itemId   = $transfer->items()->first()->id;
+
+        $this->actingAs($this->cashierA)->from(route('cashier.stock-transfers.show', $transfer))
+            ->post(route('cashier.stock-transfers.receive', $transfer), [
+                'items' => [['item_id' => $itemId, 'quantity_received' => 9]],
+                'reception_notes' => 'Carton ouvert',
+            ])->assertSessionHas('error');
+
+        $this->actingAs($this->cashierA)->get(route('cashier.stock-transfers.show', $transfer))->assertOk()
+            ->assertSee('value="9"', false)
+            ->assertSee('Carton ouvert')
+            ->assertSee("new bootstrap.Modal(document.getElementById('receiveModal')).show()", false);
     }
 }

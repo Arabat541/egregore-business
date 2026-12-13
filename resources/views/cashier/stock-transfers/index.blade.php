@@ -69,7 +69,6 @@
                             <th>Date</th>
                             <th>En provenance de</th>
                             <th class="text-center">Articles</th>
-                            <th class="text-end">Valeur</th>
                             <th>Statut</th>
                             <th class="text-center">Action</th>
                         </tr>
@@ -84,7 +83,6 @@
                                     {{ $transfer->fromShop->name }}
                                 </td>
                                 <td class="text-center">{{ $transfer->total_items }}</td>
-                                <td class="text-end">{{ number_format($transfer->total_value, 0, ',', ' ') }} FCFA</td>
                                 <td>
                                     <span class="badge bg-{{ $transfer->status_color }}">
                                         {{ $transfer->status_label }}

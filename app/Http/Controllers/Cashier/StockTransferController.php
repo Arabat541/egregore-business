@@ -74,10 +74,24 @@ class StockTransferController extends Controller
      */
     public function create()
     {
-        $user  = Auth::user();
-        $shops = Shop::where('id', '!=', $user->shop_id)->orderBy('name')->get();
+        $shops = Shop::whereIn('id', $this->destinationShopIds())->orderBy('name')->get();
 
         return view('cashier.stock-transfers.create', compact('shops'));
+    }
+
+    /**
+     * Boutiques destination possibles : actives, autres que la sienne, et avec au moins
+     * une caissière active — sinon personne ne peut confirmer la réception.
+     *
+     * @return array<int, int>
+     */
+    private function destinationShopIds(): array
+    {
+        return Shop::where('is_active', true)
+            ->where('id', '!=', Auth::user()->shop_id)
+            ->whereHas('users', fn ($q) => $q->where('is_active', true)->role('caissiere'))
+            ->pluck('id')
+            ->all();
     }
 
     /**
@@ -96,7 +110,6 @@ class StockTransferController extends Controller
                 'sku'            => $p->sku,
                 'category'       => $p->category->name ?? '-',
                 'quantity'       => $p->quantity_in_stock,
-                'purchase_price' => $p->purchase_price,
             ]);
 
         return response()->json($products);
@@ -112,13 +125,14 @@ class StockTransferController extends Controller
 
         $request->validate([
             // La boutique source est celle de la caissière (le formulaire ne l'envoie pas).
-            'to_shop_id'             => ['required', 'exists:shops,id', Rule::notIn([$shopId])],
+            'to_shop_id'             => ['required', 'exists:shops,id', Rule::notIn([$shopId]), Rule::in($this->destinationShopIds())],
             'items'                  => 'required|array|min:1',
             'items.*.product_id'     => 'required|exists:products,id',
             'items.*.quantity'       => 'required|integer|min:1',
             'notes'                  => 'nullable|string|max:1000',
         ], [
             'to_shop_id.not_in' => 'La boutique destination doit être différente de votre boutique.',
+            'to_shop_id.in'     => 'Cette boutique n\'a aucune caissière active pour réceptionner le transfert.',
         ]);
 
         // Un même produit sur deux lignes : on contrôle le stock sur la quantité cumulée.
@@ -225,7 +239,7 @@ class StockTransferController extends Controller
             throw $e;
         } catch (\Exception $e) {
             // Le détail technique va dans le journal, pas à l'écran de la caissière.
-            return back()->with('error', $this->handleException($e, 'Erreur lors de la confirmation de réception'));
+            return back()->withInput()->with('error', $this->handleException($e, 'Erreur lors de la confirmation de réception'));
         }
     }
 }

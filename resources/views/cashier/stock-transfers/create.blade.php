@@ -165,6 +165,8 @@
 <script>
 let products    = [];
 let selected    = {};   // { productId: { id, name, category, quantity, max } }
+// Envoi refusé : on remet les produits choisis.
+const oldItems = @json(collect(old('items', []))->map(fn ($i) => ['product_id' => (int) ($i['product_id'] ?? 0), 'quantity' => (int) ($i['quantity'] ?? 0)])->values());
 
 // Les noms de produits sont saisis par les utilisateurs : on les échappe avant de les insérer dans la page.
 function escapeHtml(value) {
@@ -184,9 +186,16 @@ fetch('{{ route('cashier.stock-transfers.my-products') }}')
     .then(r => r.json())
     .then(data => {
         products = data;
+        oldItems.forEach(old => {
+            const p = products.find(x => x.id === old.product_id);
+            if (p && p.quantity > 0) {
+                selected[p.id] = { id: p.id, name: p.name, category: p.category, quantity: Math.min(Math.max(old.quantity, 1), p.quantity), max: p.quantity };
+            }
+        });
         productsLoading.classList.add('d-none');
         productsContainer.classList.remove('d-none');
         renderProducts('');
+        renderSummary();
     })
     .catch(() => {
         productsLoading.innerHTML = '<div class="text-danger py-3 text-center"><i class="bi bi-exclamation-triangle"></i> Erreur de chargement</div>';
@@ -324,6 +333,14 @@ function renderSummary() {
 /* ── Boutique destination ───────────────────────────────── */
 toShopSelect.addEventListener('change', function () {
     submitBtn.disabled = !this.value || Object.keys(selected).length === 0;
+});
+
+/* ── Un seul envoi : un double clic ne crée pas deux demandes ── */
+const transferForm = document.getElementById('transferForm');
+transferForm.addEventListener('submit', function (e) {
+    if (transferForm.dataset.sent) { e.preventDefault(); return; }
+    transferForm.dataset.sent = '1';
+    submitBtn.disabled = true;
 });
 
 /* ── Init ───────────────────────────────────────────────── */

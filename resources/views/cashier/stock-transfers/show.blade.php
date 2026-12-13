@@ -75,8 +75,6 @@
                                 @if(in_array($stockTransfer->status, ['received', 'completed']))
                                 <th class="text-center">Qté reçue</th>
                                 @endif
-                                <th class="text-end">Prix unitaire</th>
-                                <th class="text-end">Valeur</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -119,8 +117,6 @@
                                         @endif
                                     </td>
                                     @endif
-                                    <td class="text-end">{{ number_format($item->purchase_price, 0, ',', ' ') }} FCFA</td>
-                                    <td class="text-end">{{ number_format($item->total_value, 0, ',', ' ') }} FCFA</td>
                                 </tr>
                             @endforeach
                         </tbody>
@@ -135,8 +131,6 @@
                                     @endif
                                 </th>
                                 @endif
-                                <th></th>
-                                <th class="text-end">{{ number_format($stockTransfer->total_value, 0, ',', ' ') }} FCFA</th>
                             </tr>
                         </tfoot>
                     </table>
@@ -313,7 +307,7 @@
                                         <input type="number"
                                                name="items[{{ $loop->index }}][quantity_received]"
                                                class="form-control form-control-sm text-center qty-received"
-                                               value="{{ $item->quantity }}"
+                                               value="{{ old('items.' . $loop->index . '.quantity_received', $item->quantity) }}"
                                                min="0"
                                                max="{{ $item->quantity }}"
                                                data-expected="{{ $item->quantity }}"
@@ -332,7 +326,7 @@
                             <small class="text-muted fw-normal">(optionnel — écarts, problèmes, remarques)</small>
                         </label>
                         <textarea aria-label="Notes de réception (optionnel — écarts, problèmes, remarques)" name="reception_notes" class="form-control" rows="2"
-                                  placeholder="Ex: 2 articles manquants, emballage abîmé, article supplémentaire non prévu..."></textarea>
+                                  placeholder="Ex: 2 articles manquants, emballage abîmé, article supplémentaire non prévu...">{{ old('reception_notes') }}</textarea>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -366,6 +360,12 @@ document.querySelectorAll('.qty-received').forEach(function(input, idx) {
     });
     input.dispatchEvent(new Event('input'));
 });
+@if($stockTransfer->status === 'in_transit' && !$isOutgoing && old('items'))
+// Réception refusée : la fenêtre se rouvre avec les quantités saisies.
+document.addEventListener('DOMContentLoaded', function () {
+    new bootstrap.Modal(document.getElementById('receiveModal')).show();
+});
+@endif
 </script>
 @endpush
 @endsection
