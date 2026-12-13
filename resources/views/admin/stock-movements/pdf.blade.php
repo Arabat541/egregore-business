@@ -29,7 +29,6 @@ table { width: 100%; border-collapse: collapse; font-size: 7.5px; }
 thead tr { background: #0d6efd; color: #fff; }
 thead th { padding: 3px 4px; font-weight: bold; white-space: nowrap; }
 thead th.num { text-align: right; }
-tbody tr:nth-child(even) { background: #f0f4ff; }
 tbody td { padding: 2.5px 4px; border-bottom: 1px solid #e0e0e0; }
 tbody td.num { text-align: right; font-variant-numeric: tabular-nums; }
 tfoot tr { background: #212529; color: #fff; font-weight: bold; }
@@ -62,15 +61,21 @@ tfoot td.num { text-align: right; }
         @endif
         @if($shop)<div class="badge">Boutique : {{ $shop->name }}</div><br>@else<div class="badge">Toutes boutiques</div><br>@endif
         @if($typeLabel)<div class="badge">Type : {{ $typeLabel }}</div><br>@endif
-        <div class="badge">{{ $movements->count() }} mouvement(s)</div><br>
+        <div class="badge">{{ $total }} mouvement(s)</div><br>
         <div class="badge">Généré le {{ now()->format('d/m/Y à H:i') }}</div>
     </div>
 </div>
 
+@if($total > $movements->count())
+<p style="background:#fff3cd;border:1px solid #ffe69c;padding:4px 6px;margin-bottom:8px;font-size:8px">
+    Ce PDF contient les {{ $movements->count() }} mouvements les plus récents sur {{ $total }}. Les totaux portent sur les {{ $total }}. Affinez les filtres (dates, boutique, type) pour tout voir, ou utilisez l'export CSV.
+</p>
+@endif
+
 {{-- KPIs --}}
 <div class="kpi-bar">
     <div class="kpi">
-        <div class="kpi-value kpi-blue">{{ $movements->count() }}</div>
+        <div class="kpi-value kpi-blue">{{ $total }}</div>
         <div class="kpi-label">Total mouvements</div>
     </div>
     <div class="kpi kpi-green">
@@ -85,82 +90,55 @@ tfoot td.num { text-align: right; }
         <div class="kpi-value {{ ($totalIn + $totalOut) >= 0 ? '' : 'kpi-red' }}">{{ number_format($totalIn + $totalOut, 0, ',', ' ') }}</div>
         <div class="kpi-label">Net (entrées − sorties)</div>
     </div>
-    <div class="kpi">
-        <div class="kpi-value">{{ $movements->where('quantity', '>', 0)->count() }}</div>
-        <div class="kpi-label">Mouvements entrants</div>
-    </div>
-    <div class="kpi">
-        <div class="kpi-value">{{ $movements->where('quantity', '<', 0)->count() }}</div>
-        <div class="kpi-label">Mouvements sortants</div>
-    </div>
 </div>
 
-{{-- Table --}}
-<table>
+{{-- Tableaux de 25 lignes, cellules réduites au minimum : DomPDF ralentit fortement sur un seul grand tableau --}}
+@php $chunks = $movements->isEmpty() ? collect([collect()]) : $movements->chunk(25); @endphp
+@foreach($chunks as $chunk)
+<table style="{{ $loop->last ? '' : 'margin-bottom:0' }}">
+    @if($loop->first)
     <thead>
         <tr>
-            <th style="width:7%">Date</th>
-            <th style="width:6%">Heure</th>
-            @if(!$shop)<th style="width:9%">Boutique</th>@endif
-            <th style="width:18%">Produit</th>
-            <th style="width:8%">SKU</th>
-            <th style="width:10%">Type</th>
+            <th style="width:9%">Date</th>
+            @if(!$shop)<th style="width:10%">Boutique</th>@endif
+            <th style="width:24%">Produit</th>
+            <th style="width:12%">Type</th>
             <th class="num" style="width:6%">Qté</th>
-            <th class="num" style="width:6%">Avant</th>
-            <th class="num" style="width:6%">Après</th>
-            <th style="width:10%">Référence</th>
-            <th style="width:9%">Opérateur</th>
-            <th style="width:{{ $shop ? '15%' : '5%' }}">Notes</th>
+            <th class="num" style="width:9%">Avant → après</th>
+            <th style="width:10%">Opérateur</th>
+            <th style="width:{{ $shop ? '30%' : '20%' }}">Référence / notes</th>
         </tr>
     </thead>
+    @endif
     <tbody>
-    @forelse($movements as $mv)
+    @forelse($chunk as $mv)
     <tr>
-        <td>{{ $mv->created_at->format('d/m/Y') }}</td>
-        <td style="color:#888">{{ $mv->created_at->format('H:i') }}</td>
+        <td>{{ $mv->created_at->format('d/m/Y H:i') }}</td>
         @if(!$shop)<td>{{ $mv->shop?->name ?? '—' }}</td>@endif
-        <td>
-            <strong>{{ $mv->product?->name ?? '—' }}</strong>
-        </td>
-        <td style="color:#888;font-size:7px">{{ $mv->product?->sku ?? '—' }}</td>
-        <td>
-            @if($mv->quantity > 0)
-                <span class="badge-in">{{ $movementTypes[$mv->type] ?? $mv->type }}</span>
-            @else
-                <span class="badge-out">{{ $movementTypes[$mv->type] ?? $mv->type }}</span>
-            @endif
-        </td>
-        <td class="num">
-            @if($mv->quantity > 0)
-                <span class="qty-in">+{{ $mv->quantity }}</span>
-            @else
-                <span class="qty-out">{{ $mv->quantity }}</span>
-            @endif
-        </td>
-        <td class="num" style="color:#888">{{ $mv->quantity_before ?? '—' }}</td>
-        <td class="num"><strong>{{ $mv->quantity_after ?? '—' }}</strong></td>
-        <td style="font-size:7px;color:#555">{{ $mv->reference ?? '—' }}</td>
-        <td style="font-size:7px">{{ $mv->user?->name ?? '—' }}</td>
-        <td style="font-size:7px;color:#666">{{ \Illuminate\Support\Str::limit($mv->reason ?? '', 40) }}</td>
+        <td>{{ $mv->product?->name ?? '—' }}{{ $mv->product?->trashed() ? ' (supprimé)' : '' }}{{ $mv->product?->sku ? ' · ' . $mv->product->sku : '' }}</td>
+        <td>{{ $mv->type_label }}</td>
+        <td class="num">{{ $mv->quantity > 0 ? '+' : '' }}{{ $mv->quantity }}</td>
+        <td class="num">{{ $mv->quantity_before ?? '—' }} → {{ $mv->quantity_after ?? '—' }}</td>
+        <td>{{ $mv->user?->name ?? '—' }}</td>
+        <td>{{ trim(($mv->reference ?? '') . ' ' . \Illuminate\Support\Str::limit($mv->reason ?? '', 40)) ?: '—' }}</td>
     </tr>
     @empty
     <tr>
-        <td colspan="{{ $shop ? 11 : 12 }}" style="text-align:center;color:#888;padding:15px">
-            Aucun mouvement trouvé.
-        </td>
+        <td colspan="{{ $shop ? 7 : 8 }}" style="text-align:center;color:#888;padding:15px">Aucun mouvement trouvé.</td>
     </tr>
     @endforelse
     </tbody>
+    @if($loop->last)
     <tfoot>
         <tr>
-            <td colspan="{{ $shop ? 4 : 5 }}">TOTAL ({{ $movements->count() }})</td>
-            <td></td>
-            <td class="num">+{{ number_format($totalIn, 0, ',', ' ') }} / {{ number_format($totalOut, 0, ',', ' ') }}</td>
-            <td colspan="{{ $shop ? 5 : 5 }}"></td>
+            <td colspan="{{ $shop ? 3 : 4 }}">TOTAL ({{ $total }})</td>
+            <td class="num" colspan="2">+{{ number_format($totalIn, 0, ',', ' ') }} / {{ number_format($totalOut, 0, ',', ' ') }}</td>
+            <td colspan="2"></td>
         </tr>
     </tfoot>
+    @endif
 </table>
-
+@endforeach
 <div class="footer">
     <div class="footer-left">EGREGORE BUSINESS — Journal des mouvements de stock · Document confidentiel</div>
     <div class="footer-right">Généré le {{ now()->format('d/m/Y à H:i') }}</div>

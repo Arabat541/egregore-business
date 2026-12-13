@@ -21,94 +21,66 @@ class StockMovementController extends Controller
     ) {}
 
     /**
+     * Filtres du journal, communs à la liste, aux totaux, au CSV et au PDF.
+     */
+    private function filteredQuery(Request $request)
+    {
+        $query = StockMovement::query();
+
+        if ($request->filled('shop_id')) {
+            $query->where('shop_id', $request->shop_id);
+        }
+        if ($request->filled('product_id')) {
+            $query->where('product_id', $request->product_id);
+        }
+        if ($request->filled('type')) {
+            // Les ventes sont enregistrées en « sortie » rattachée à la vente.
+            match ($request->type) {
+                StockMovement::TYPE_SALE => $query->where(fn($q) => $q->where('type', StockMovement::TYPE_SALE)
+                    ->orWhere(fn($q) => $q->where('type', StockMovement::TYPE_EXIT)->where('moveable_type', \App\Models\Sale::class))),
+                StockMovement::TYPE_EXIT => $query->where('type', StockMovement::TYPE_EXIT)
+                    ->where(fn($q) => $q->whereNull('moveable_type')->orWhere('moveable_type', '!=', \App\Models\Sale::class)),
+                default => $query->where('type', $request->type),
+            };
+        }
+        if ($request->filled('date_from')) {
+            $query->whereDate('created_at', '>=', $request->date_from);
+        }
+        if ($request->filled('date_to')) {
+            $query->whereDate('created_at', '<=', $request->date_to);
+        }
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->whereHas('product', fn($q) => $q->withTrashed()
+                ->where(fn($q) => $q->where('name', 'like', "%{$search}%")->orWhere('sku', 'like', "%{$search}%")));
+        }
+
+        return $query;
+    }
+
+    /**
      * Afficher le journal des mouvements de stock
      */
     public function index(Request $request)
     {
-        $query = StockMovement::with(['product.category', 'shop', 'user'])
-            ->orderBy('created_at', 'desc');
-        
-        // Filtres
-        if ($request->filled('shop_id')) {
-            $query->where('shop_id', $request->shop_id);
-        }
-        
-        if ($request->filled('product_id')) {
-            $query->where('product_id', $request->product_id);
-        }
-        
-        if ($request->filled('type')) {
-            // Les ventes sont enregistrées en « sortie » rattachée à la vente.
-            $request->type === StockMovement::TYPE_SALE
-                ? $query->where(fn($q) => $q->where('type', StockMovement::TYPE_SALE)
-                    ->orWhere(fn($q) => $q->where('type', StockMovement::TYPE_EXIT)->where('moveable_type', \App\Models\Sale::class)))
-                : $query->where('type', $request->type);
-        }
-        
-        if ($request->filled('date_from')) {
-            $query->whereDate('created_at', '>=', $request->date_from);
-        }
-        
-        if ($request->filled('date_to')) {
-            $query->whereDate('created_at', '<=', $request->date_to);
-        }
-        
-        if ($request->filled('search')) {
-            $search = $request->search;
-            $query->whereHas('product', function($q) use ($search) {
-                $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('sku', 'like', "%{$search}%");
-            });
-        }
-        
-        $movements = $query->paginate(50)->withQueryString();
-        
-        // Données pour les filtres
-        $shops = Shop::orderBy('name')->get();
-        $products = Product::orderBy('name')->get();
-        $movementTypes = [
-            'purchase' => 'Achat fournisseur',
-            'sale' => 'Vente',
-            'sale_cancel' => 'Annulation vente',
-            'return' => 'Retour client',
-            'adjustment' => 'Ajustement manuel',
-            'inventory' => 'Ajustement inventaire',
-            'transfer_in' => 'Transfert entrant',
-            'transfer_out' => 'Transfert sortant',
-            'entry' => 'Entrée stock',
-            'exit' => 'Sortie stock',
-            'repair_usage' => 'Utilisation réparation',
-            'repair_cancel' => 'Annulation réparation',
-        ];
-        
-        // Statistiques de la période filtrée
-        $statsQuery = StockMovement::query();
-        
-        if ($request->filled('shop_id')) {
-            $statsQuery->where('shop_id', $request->shop_id);
-        }
-        if ($request->filled('date_from')) {
-            $statsQuery->whereDate('created_at', '>=', $request->date_from);
-        }
-        if ($request->filled('date_to')) {
-            $statsQuery->whereDate('created_at', '<=', $request->date_to);
-        }
-        
-        $stats = [
-            'total_in' => (clone $statsQuery)->where('quantity', '>', 0)->sum('quantity'),
-            'total_out' => (clone $statsQuery)->where('quantity', '<', 0)->sum('quantity'),
-            'total_movements' => (clone $statsQuery)->count(),
-        ];
-        
-        return view('admin.stock-movements.index', compact(
-            'movements', 
-            'shops', 
-            'products', 
-            'movementTypes',
-            'stats'
-        ));
-    }
+        $filtered = $this->filteredQuery($request);
 
+        $movements = (clone $filtered)->with(['product.category', 'shop', 'user'])
+            ->orderBy('created_at', 'desc')->orderBy('id', 'desc')
+            ->paginate(50)->withQueryString();
+
+        $shops = Shop::orderBy('name')->get();
+        $movementTypes = StockMovement::FILTER_LABELS;
+
+        // Totaux : mêmes filtres que la liste
+        $stats = [
+            'total_in'        => (clone $filtered)->where('quantity', '>', 0)->sum('quantity'),
+            'total_out'       => (clone $filtered)->where('quantity', '<', 0)->sum('quantity'),
+            'total_movements' => (clone $filtered)->count(),
+        ];
+
+        return view('admin.stock-movements.index', compact('movements', 'shops', 'movementTypes', 'stats'));
+    }
     /**
      * Afficher les détails d'un mouvement
      */
@@ -197,11 +169,17 @@ class StockMovementController extends Controller
             'shop_id' => 'required|exists:shops,id',
             'product_id' => 'required|exists:products,id',
             'adjustment_type' => 'required|in:add,remove,set',
-            'quantity' => 'required|integer|min:1',
+            // « Définir à » accepte 0 (produit épuisé) ; ajouter ou retirer demande au moins 1
+            'quantity' => ['required', 'integer', $request->adjustment_type === 'set' ? 'min:0' : 'min:1'],
             'reason' => 'required|string|max:500',
         ]);
-        
+
         $product = Product::findOrFail($request->product_id);
+
+        // Le stock appartient à la boutique du produit : le mouvement aussi
+        if ((int) $product->shop_id !== (int) $request->shop_id) {
+            return back()->withInput()->withErrors(['product_id' => 'Ce produit n\'appartient pas à la boutique choisie.']);
+        }
 
         $this->productService->adjustStock(
             $product,
@@ -217,90 +195,72 @@ class StockMovementController extends Controller
     }
 
     /**
-     * Export CSV des mouvements
+     * Export CSV des mouvements (mêmes filtres que la liste)
      */
     public function export(Request $request)
     {
-        $query = StockMovement::with(['product', 'shop', 'user'])
-            ->orderBy('created_at', 'desc');
-        
-        // Appliquer les mêmes filtres que l'index
-        if ($request->filled('shop_id')) {
-            $query->where('shop_id', $request->shop_id);
-        }
-        if ($request->filled('type')) {
-            $query->where('type', $request->type);
-        }
-        if ($request->filled('date_from')) {
-            $query->whereDate('created_at', '>=', $request->date_from);
-        }
-        if ($request->filled('date_to')) {
-            $query->whereDate('created_at', '<=', $request->date_to);
-        }
-        
-        $movements = $query->get();
-        
+        $query = $this->filteredQuery($request)->with(['product', 'shop', 'user'])
+            ->orderBy('created_at', 'desc')->orderBy('id', 'desc');
+
         $filename = 'mouvements-stock-' . date('Y-m-d-His') . '.csv';
-        
         $headers = [
             'Content-Type' => 'text/csv; charset=UTF-8',
             'Content-Disposition' => "attachment; filename=\"{$filename}\"",
         ];
-        
-        $callback = function() use ($movements) {
+
+        $callback = function () use ($query) {
             $file = fopen('php://output', 'w');
-            // BOM UTF-8 pour Excel
-            fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF));
-            
-            // En-têtes
-            Csv::put($file, [
-                'Date/Heure',
-                'Boutique',
-                'Produit',
-                'SKU',
-                'Type',
-                'Quantité',
-                'Stock avant',
-                'Stock après',
-                'Référence',
-                'Utilisateur',
-                'Notes'
-            ], ';');
-            
-            // Données
-            $typeLabels = [
-                'purchase' => 'Achat fournisseur',
-                'sale' => 'Vente',
-                'sale_cancel' => 'Annulation vente',
-                'return' => 'Retour client',
-                'adjustment' => 'Ajustement manuel',
-                'inventory' => 'Ajustement inventaire',
-                'transfer_in' => 'Transfert entrant',
-                'transfer_out' => 'Transfert sortant',
-                'initial' => 'Stock initial',
-                'loss' => 'Perte/Casse',
-            ];
-            
-            foreach ($movements as $movement) {
-                Csv::put($file, [
-                    $movement->created_at->format('d/m/Y H:i:s'),
-                    $movement->shop->name ?? '-',
-                    $movement->product->name ?? '-',
-                    $movement->product->sku ?? '-',
-                    $typeLabels[$movement->type] ?? $movement->type,
-                    $movement->quantity,
-                    $movement->quantity_before,
-                    $movement->quantity_after,
-                    $movement->reference ?? '-',
-                    $movement->user->name ?? '-',
-                    $movement->reason ?? '-'
-                ], ';');
-            }
-            
+            fprintf($file, chr(0xEF).chr(0xBB).chr(0xBF)); // BOM UTF-8 pour Excel
+
+            Csv::put($file, ['Date/Heure', 'Boutique', 'Produit', 'SKU', 'Type', 'Quantité', 'Stock avant', 'Stock après', 'Référence', 'Utilisateur', 'Notes'], ';');
+
+            $query->chunk(500, function ($movements) use ($file) {
+                foreach ($movements as $movement) {
+                    Csv::put($file, [
+                        $movement->created_at->format('d/m/Y H:i:s'),
+                        $movement->shop->name ?? '-',
+                        ($movement->product->name ?? '-') . ($movement->product?->trashed() ? ' (supprimé)' : ''),
+                        $movement->product->sku ?? '-',
+                        $movement->type_label,
+                        $movement->quantity,
+                        $movement->quantity_before,
+                        $movement->quantity_after,
+                        $movement->reference ?? '-',
+                        $movement->user->name ?? '-',
+                        $movement->reason ?? '-',
+                    ], ';');
+                }
+            });
+
             fclose($file);
         };
-        
+
         return response()->stream($callback, 200, $headers);
+    }
+
+    /**
+     * Données du PDF : mêmes filtres que la liste, limité aux plus récents.
+     *
+     * @return array<string, mixed>
+     */
+    public function pdfData(Request $request, int $limit = 500): array
+    {
+        $filtered  = $this->filteredQuery($request);
+        $total     = (clone $filtered)->count();
+        $movements = (clone $filtered)->with(['product', 'shop', 'user'])
+            ->orderBy('created_at', 'desc')->orderBy('id', 'desc')
+            ->limit($limit)->get();
+
+        return [
+            'movements' => $movements,
+            'total'     => $total,
+            'shop'      => $request->filled('shop_id') ? Shop::find($request->shop_id) : null,
+            'dateFrom'  => $request->date_from,
+            'dateTo'    => $request->date_to,
+            'typeLabel' => $request->filled('type') ? (StockMovement::FILTER_LABELS[$request->type] ?? $request->type) : null,
+            'totalIn'   => (clone $filtered)->where('quantity', '>', 0)->sum('quantity'),
+            'totalOut'  => (clone $filtered)->where('quantity', '<', 0)->sum('quantity'),
+        ];
     }
 
     /**
@@ -308,44 +268,8 @@ class StockMovementController extends Controller
      */
     public function exportPdf(Request $request)
     {
-        $movementTypes = [
-            'purchase'     => 'Achat fournisseur',
-            'sale'         => 'Vente',
-            'sale_cancel'  => 'Annulation vente',
-            'return'       => 'Retour client',
-            'adjustment'   => 'Ajustement manuel',
-            'inventory'    => 'Ajustement inventaire',
-            'transfer_in'  => 'Transfert entrant',
-            'transfer_out' => 'Transfert sortant',
-            'entry'        => 'Entrée stock',
-            'exit'         => 'Sortie stock',
-            'repair_usage' => 'Utilisation réparation',
-            'loss'         => 'Perte/Casse',
-        ];
-
-        $query = StockMovement::with(['product.category', 'shop', 'user'])
-            ->orderBy('created_at', 'desc');
-
-        if ($request->filled('shop_id'))   $query->where('shop_id', $request->shop_id);
-        if ($request->filled('type'))      $query->where('type', $request->type);
-        if ($request->filled('date_from')) $query->whereDate('created_at', '>=', $request->date_from);
-        if ($request->filled('date_to'))   $query->whereDate('created_at', '<=', $request->date_to);
-        if ($request->filled('search')) {
-            $s = $request->search;
-            $query->whereHas('product', fn($q) => $q->where('name', 'like', "%{$s}%")->orWhere('sku', 'like', "%{$s}%"));
-        }
-
-        $movements = $query->limit(500)->get();
-        $shop      = $request->filled('shop_id') ? Shop::find($request->shop_id) : null;
-        $dateFrom  = $request->date_from;
-        $dateTo    = $request->date_to;
-        $typeLabel = $request->filled('type') ? ($movementTypes[$request->type] ?? $request->type) : null;
-        $totalIn   = $movements->where('quantity', '>', 0)->sum('quantity');
-        $totalOut  = $movements->where('quantity', '<', 0)->sum('quantity');
-
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.stock-movements.pdf', compact(
-            'movements', 'shop', 'dateFrom', 'dateTo', 'typeLabel', 'totalIn', 'totalOut', 'movementTypes'
-        ))->setPaper('a4', 'landscape');
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.stock-movements.pdf', $this->pdfData($request))
+            ->setPaper('a4', 'landscape');
 
         return $pdf->download('mouvements_stock_' . date('Y-m-d') . '.pdf');
     }

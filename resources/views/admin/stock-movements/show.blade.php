@@ -84,7 +84,9 @@
                     <div class="table-responsive"><table class="table table-borderless">
                         <tr>
                             <th width="40%">Nom</th>
-                            <td><strong>{{ $stockMovement->product->name }}</strong></td>
+                            <td><strong>{{ $stockMovement->product->name ?? '-' }}</strong>
+                                @if($stockMovement->product?->trashed())<small class="text-muted">(supprimé)</small>@endif
+                            </td>
                         </tr>
                         <tr>
                             <th>Code-barres</th>
@@ -97,15 +99,17 @@
                         <tr>
                             <th>Stock actuel</th>
                             <td>
-                                <span class="badge bg-{{ $stockMovement->product->quantity_in_stock > 0 ? 'success' : 'danger' }} fs-6">
-                                    {{ $stockMovement->product->quantity_in_stock }}
+                                <span class="badge bg-{{ ($stockMovement->product->quantity_in_stock ?? 0) > 0 ? 'success' : 'danger' }} fs-6">
+                                    {{ $stockMovement->product->quantity_in_stock ?? '-' }}
                                 </span>
                             </td>
                         </tr>
                     </table></div>
+                    @if($stockMovement->product && !$stockMovement->product->trashed())
                     <a href="{{ route('admin.stock-movements.product-history', $stockMovement->product) }}" class="btn btn-outline-primary w-100">
                         <i class="bi bi-clock-history"></i> Voir historique du produit
                     </a>
+                    @endif
                 @else
                     <p class="text-muted">Produit non disponible</p>
                 @endif

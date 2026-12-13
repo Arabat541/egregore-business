@@ -54,7 +54,8 @@ class StockMovement extends Model
     // Relations
     public function product()
     {
-        return $this->belongsTo(Product::class);
+        // Un produit supprimé garde son historique : on le lit quand même
+        return $this->belongsTo(Product::class)->withTrashed();
     }
 
     public function user()
@@ -68,8 +69,22 @@ class StockMovement extends Model
     }
 
     // Accessors
+    /** Types proposés dans le filtre du journal (libellés communs à la liste, au CSV et au PDF). */
+    public const FILTER_LABELS = [
+        self::TYPE_PURCHASE => 'Achat fournisseur', self::TYPE_SALE => 'Vente', self::TYPE_SALE_CANCEL => 'Annulation vente',
+        self::TYPE_RETURN => 'Retour client', self::TYPE_ADJUSTMENT => 'Ajustement', self::TYPE_INVENTORY => 'Ajustement inventaire',
+        self::TYPE_TRANSFER_IN => 'Transfert entrant', self::TYPE_TRANSFER_OUT => 'Transfert sortant',
+        self::TYPE_ENTRY => 'Entrée', self::TYPE_EXIT => 'Sortie (hors vente)', self::TYPE_REPAIR_USAGE => 'Utilisation réparation',
+        self::TYPE_REPAIR_CANCEL => 'Annulation réparation', self::TYPE_LOSS => 'Perte/Casse',
+    ];
+
     public function getTypeLabelAttribute(): string
     {
+        // Les ventes sont enregistrées en « sortie » rattachée à la vente
+        if ($this->type === self::TYPE_EXIT && $this->moveable_type === Sale::class) {
+            return 'Vente';
+        }
+
         return match($this->type) {
             self::TYPE_ENTRY => 'Entrée',
             self::TYPE_EXIT => 'Sortie',

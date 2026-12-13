@@ -87,7 +87,7 @@
                     <div class="mb-3">
                         <label class="form-label">Quantité <span class="text-danger">*</span></label>
                         <input aria-label="Quantité" type="number" name="quantity" class="form-control @error('quantity') is-invalid @enderror" 
-                               value="{{ old('quantity', 1) }}" min="1" required>
+                               value="{{ old('quantity', 1) }}" min="0" required>
                         @error('quantity')
                             <div class="invalid-feedback">{{ $message }}</div>
                         @enderror

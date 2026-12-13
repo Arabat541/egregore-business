@@ -136,6 +136,7 @@
                                 <td>{{ $movement->shop->name ?? '-' }}</td>
                                 <td>
                                     <strong>{{ $movement->product->name ?? '-' }}</strong>
+                                    @if($movement->product?->trashed())<small class="text-muted">(supprimé)</small>@endif
                                     @if($movement->product?->sku)
                                         <br><small class="text-muted">{{ $movement->product->sku }}</small>
                                     @endif
