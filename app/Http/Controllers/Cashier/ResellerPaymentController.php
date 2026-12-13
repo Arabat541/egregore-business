@@ -352,7 +352,7 @@ class ResellerPaymentController extends Controller
         } catch (HasHttpStatus $e) {
             throw $e;
         } catch (\Exception $e) {
-            return back()->with('error', 'Erreur lors de l\'annulation : ' . $e->getMessage());
+            return back()->with('error', $this->handleException($e, 'Erreur lors de l\'annulation'));
         }
     }
 

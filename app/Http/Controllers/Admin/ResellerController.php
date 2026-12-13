@@ -41,7 +41,7 @@ class ResellerController extends Controller
             };
         }
 
-        $resellers   = $query->latest()->paginate(15)->withQueryString();
+        $resellers   = $query->withCount('sales')->latest()->paginate(15)->withQueryString();
         $routePrefix = $isAdmin ? 'admin' : 'cashier';
 
         return view('admin.resellers.index', compact('resellers', 'routePrefix'));
@@ -91,8 +91,9 @@ class ResellerController extends Controller
 
         $isAdmin     = auth()->user()->hasRole('admin');
         $routePrefix = $isAdmin ? 'admin' : 'cashier';
+        $loyalty     = $this->loyaltyService->currentLoyalty($reseller);
 
-        return view('admin.resellers.show', compact('reseller', 'routePrefix'));
+        return view('admin.resellers.show', compact('reseller', 'routePrefix', 'loyalty'));
     }
 
     public function edit(Reseller $reseller)
@@ -214,10 +215,11 @@ class ResellerController extends Controller
             'summary'        => $summary,
         ] = $this->loyaltyService->buildStatement($reseller, $startDate, $endDate, $shopId);
 
-        $shops = Shop::active()->orderBy('name')->get();
+        $shops   = Shop::active()->orderBy('name')->get();
+        $loyalty = $this->loyaltyService->currentLoyalty($reseller);
 
         return view('admin.resellers.statement', compact(
-            'reseller', 'sales', 'movements', 'payments', 'startDate', 'endDate', 'openingBalance', 'summary', 'shops', 'shopId'
+            'reseller', 'sales', 'movements', 'payments', 'startDate', 'endDate', 'openingBalance', 'summary', 'shops', 'shopId', 'loyalty'
         ));
     }
 
@@ -250,9 +252,11 @@ class ResellerController extends Controller
             $shopPhone   = '';
         }
 
+        $loyalty = $this->loyaltyService->currentLoyalty($reseller);
+
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.resellers.statement-pdf', compact(
             'reseller', 'movements', 'payments', 'sales', 'startDate', 'endDate',
-            'openingBalance', 'summary',
+            'openingBalance', 'summary', 'loyalty',
             'shopName', 'shopAddress', 'shopPhone', 'shopId'
         ))->setPaper('A4', 'portrait');
 
@@ -332,6 +336,57 @@ class ResellerController extends Controller
             "Versement bonus fidélité: {$reseller->company_name} - {$amount} F ({$bonus->year})");
 
         return back()->with('success', "Bonus de {$amount} F versé à {$reseller->company_name}.");
+    }
+
+    /**
+     * Verse en une fois tous les bonus dus de l'année (mêmes règles qu'un versement unitaire).
+     * Un bonus refusé (déjà versé, plus grand que la dette en « crédit sur compte »…) est
+     * signalé sans bloquer les autres.
+     */
+    public function payAllBonuses(Request $request)
+    {
+        $validated = $request->validate([
+            'year'           => 'required|integer',
+            'payment_method' => 'required|in:cash,mobile_money,bank_transfer,credit',
+            'notes'          => 'nullable|string',
+        ]);
+        $year = (int) $validated['year'];
+
+        $paid    = [];
+        $skipped = [];
+        foreach (Reseller::active()->orderBy('company_name')->get() as $reseller) {
+            $data = $this->loyaltyService->getLoyaltyData($reseller, $year);
+            if ($data['is_paid'] || $data['bonus'] <= 0) {
+                continue;
+            }
+
+            try {
+                $bonus = $this->loyaltyService->payBonus(
+                    $reseller, $year, $validated['payment_method'], $validated['notes'] ?? null, auth()->user()
+                );
+            } catch (\App\Exceptions\InvalidStateException $e) {
+                $skipped[] = "{$reseller->company_name} : {$e->getMessage()}";
+                continue;
+            }
+
+            $amount = number_format((float) $bonus->bonus_amount, 0, ',', ' ');
+            ActivityLog::log('create', $bonus, null, $bonus->toArray(),
+                "Versement bonus fidélité: {$reseller->company_name} - {$amount} F ({$bonus->year})");
+            $paid[] = (float) $bonus->bonus_amount;
+        }
+
+        $response = back();
+        if ($paid) {
+            $response->with('success', count($paid) . ' bonus versé(s) pour un total de '
+                . number_format(array_sum($paid), 0, ',', ' ') . " F ({$year}).");
+        } elseif (! $skipped) {
+            $response->with('info', "Aucun bonus à verser pour {$year}.");
+        }
+        if ($skipped) {
+            $response->with('warning', 'Non versé(s) : ' . implode(' — ', $skipped));
+        }
+
+        return $response;
     }
 
     // ──────────────────────────────────────────────────────────────

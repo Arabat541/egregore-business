@@ -70,6 +70,13 @@
         </div>
     </div>
 
+    @if(request()->filled('shop_id'))
+        <div class="alert alert-info py-2">
+            <i class="bi bi-info-circle me-1"></i>Filtre boutique : seuls les réparateurs ayant acheté dans cette boutique sont listés,
+            mais leurs achats, montants payés et bonus sont comptés toutes boutiques confondues (le bonus porte sur l'ensemble de leurs achats).
+        </div>
+    @endif
+
     <!-- Règles du programme de fidélité -->
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-header bg-white">
@@ -283,6 +290,57 @@
         </div>
     </div>
     @endif
+</div>
+
+@php
+    $dueBonuses = collect($resellerData)->filter(fn($d) => !$d['is_paid'] && $d['bonus'] > 0);
+@endphp
+<!-- Modal Paiement de tous les bonus dus -->
+<div class="modal fade" id="payAllBonusModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="POST" action="{{ route('admin.resellers.pay-all-bonuses') }}">
+                @csrf
+                <input type="hidden" name="year" value="{{ $year }}">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-cash-coin me-2"></i>Verser tous les bonus {{ $year }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Fermer"></button>
+                </div>
+                <div class="modal-body">
+                    @if($dueBonuses->isEmpty())
+                        <p class="mb-0">Aucun bonus à verser pour {{ $year }}.</p>
+                    @else
+                        <div class="alert alert-success">
+                            <strong>{{ $dueBonuses->count() }}</strong> réparateur(s) —
+                            total <strong>{{ number_format($dueBonuses->sum('bonus'), 0, ',', ' ') }} F</strong>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="payAllMethod">Mode de paiement</label>
+                            <select id="payAllMethod" name="payment_method" class="form-select" required>
+                                <option value="cash">Espèces</option>
+                                <option value="mobile_money">Mobile Money</option>
+                                <option value="bank_transfer">Virement bancaire</option>
+                                <option value="credit">Crédit sur compte</option>
+                            </select>
+                            <small class="text-muted">En « Crédit sur compte », un bonus plus grand que la dette du réparateur n'est pas versé (il est signalé).</small>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label" for="payAllNotes">Notes (optionnel)</label>
+                            <textarea id="payAllNotes" name="notes" class="form-control" rows="2"></textarea>
+                        </div>
+                    @endif
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
+                    @if($dueBonuses->isNotEmpty())
+                    <button type="submit" class="btn btn-success">
+                        <i class="bi bi-check me-1"></i>Verser {{ $dueBonuses->count() }} bonus
+                    </button>
+                    @endif
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
 
 <!-- Modal Paiement Bonus Individuel -->

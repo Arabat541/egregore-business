@@ -116,14 +116,30 @@ final class ResellerMergeService
      */
     public function suggestedDuplicates(): Collection
     {
-        return Reseller::active()
-            ->get()
+        $resellers = Reseller::active()->get();
+
+        $byName = $resellers
             ->groupBy(fn($r) => mb_strtolower(trim($r->company_name)))
             ->filter(fn($group) => $group->count() > 1)
-            ->map(fn($group, $name) => (object) [
+            ->map(fn($group) => (object) [
                 'name'      => $group->first()->company_name,
                 'resellers' => $group->values(),
-            ])
+            ]);
+
+        // Même numéro écrit autrement (espaces, points, tirets) : on ne compare que les chiffres
+        $byPhone = $resellers
+            ->filter(fn($r) => strlen(preg_replace('/\D/', '', (string) $r->phone)) >= 8)
+            ->groupBy(fn($r) => preg_replace('/\D/', '', (string) $r->phone))
+            ->filter(fn($group) => $group->count() > 1)
+            ->map(fn($group, $digits) => (object) [
+                'name'      => 'Même téléphone (' . $group->first()->phone . ')',
+                'resellers' => $group->values(),
+            ]);
+
+        // Un groupe déjà proposé par le nom n'est pas répété
+        return $byName->values()
+            ->concat($byPhone->values())
+            ->unique(fn($g) => $g->resellers->pluck('id')->sort()->join(','))
             ->values();
     }
 }

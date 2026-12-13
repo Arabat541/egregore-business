@@ -92,9 +92,6 @@
                     <tr>
                         <td>
                             <strong>{{ $reseller->company_name }}</strong>
-                            @if($reseller->reseller_code)
-                                <br><small class="text-muted">{{ $reseller->reseller_code }}</small>
-                            @endif
                         </td>
                         <td>{{ $reseller->contact_name }}</td>
                         <td>{{ $reseller->phone }}</td>

@@ -266,6 +266,13 @@
             margin: 0 auto;
             padding-top: 3px;
         }
+        .product-lines {
+            font-weight: normal;
+            color: #555;
+            font-size: 7px;
+            padding-left: 8px;
+            margin-top: 2px;
+        }
         .page-break {
             page-break-after: always;
         }
@@ -298,9 +305,9 @@
                 <p><strong>Téléphone:</strong> {{ $reseller->phone }}</p>
                 <p><strong>Email:</strong> {{ $reseller->email ?? 'Non renseigné' }}</p>
                 <p><strong>Adresse:</strong> {{ $reseller->address ?? 'Non renseignée' }}</p>
-                @if($reseller->loyalty_tier && $reseller->loyalty_tier !== 'Nouveau')
-                <p><strong>Fidélité:</strong> {{ $reseller->loyalty_tier }}
-                    @if($reseller->loyalty_bonus_rate > 0)(+{{ $reseller->loyalty_bonus_rate }}%)@endif
+                @if(isset($loyalty) && $loyalty['label'] !== 'Nouveau')
+                <p><strong>Fidélité:</strong> {{ $loyalty['label'] }}
+                    @if($loyalty['rate'] > 0)(+{{ $loyalty['rate'] }}%)@endif
                 </p>
                 @endif
             </div>
@@ -360,34 +367,57 @@
 
     <!-- Tableau des mouvements -->
     <div class="section-title">MOUVEMENTS DE LA PÉRIODE</div>
-    <table>
+    {{-- DomPDF ralentit fortement avec le nombre de cellules (37 s pour 240 factures quand
+         chaque produit avait sa ligne) : les produits sont listés dans la cellule de la facture,
+         et le tableau est découpé en blocs de 25 mouvements, en-tête répété. --}}
+    @php
+        // Acompte versé à la vente : sur la même ligne que sa facture (débit et crédit côte à côte,
+        // créance après les deux), au lieu d'une ligne à part. Mêmes montants, moitié moins de lignes.
+        $pdfMovements = [];
+        foreach ($movements as $m) {
+            $last = array_key_last($pdfMovements);
+            if ($last !== null && $m['type'] === 'payment' && isset($pdfMovements[$last]['sale_id'])
+                && ($m['reference'] ?? null) === 'ACP-' . $pdfMovements[$last]['sale_id']
+                && empty($pdfMovements[$last]['deposit_merged'])) {
+                $pdfMovements[$last]['credit']          = (float) $m['credit'];
+                $pdfMovements[$last]['running_balance'] = $m['running_balance'];
+                $pdfMovements[$last]['deposit_merged']  = true;
+                continue;
+            }
+            $pdfMovements[] = $m;
+        }
+        $pdfMovements   = collect($pdfMovements);
+        $movementChunks = $pdfMovements->isEmpty() ? collect([collect()]) : $pdfMovements->chunk(25);
+        $lastChunkIndex = $movementChunks->count() - 1;
+    @endphp
+    @foreach($movementChunks as $chunkIndex => $movementChunk)
+    <table class="movements-table" style="{{ $chunkIndex < $lastChunkIndex ? 'margin-bottom:0;' : '' }}">
         <thead>
             <tr>
                 <th style="width:10%;">Date</th>
                 <th style="width:9%;">Type</th>
-                <th style="width:28%;">Référence / Produit</th>
+                <th style="width:46%;">Référence / Produits</th>
                 @if(!isset($shopId) || !$shopId)<th style="width:10%;">Boutique</th>@endif
-                <th style="width:6%;" class="text-end">Qté</th>
-                <th style="width:12%;" class="text-end">Prix unit.</th>
                 <th style="width:11%;" class="text-end">Débit</th>
                 <th style="width:11%;" class="text-end">Crédit</th>
                 <th style="width:11%;" class="text-end">Créance</th>
             </tr>
         </thead>
         <tbody>
+            @if($chunkIndex === 0)
             <!-- Créance d'ouverture -->
             <tr class="opening">
                 <td>{{ \Carbon\Carbon::parse($startDate)->format('d/m/Y') }}</td>
                 <td><span class="badge badge-secondary">Ouverture</span></td>
                 <td>Créance d'ouverture</td>
                 @if(!isset($shopId) || !$shopId)<td></td>@endif
-                <td></td><td></td>
                 <td class="text-end">—</td>
                 <td class="text-end">—</td>
                 <td class="text-end">{{ number_format($openingBalance, 0, ',', ' ') }} F</td>
             </tr>
+            @endif
 
-            @forelse($movements as $movement)
+            @forelse($movementChunk as $movement)
                 @php
                     $isSale      = $movement['type'] === 'sale';
                     $hasProducts = $isSale && !empty($movement['products']);
@@ -398,20 +428,27 @@
                     <td>{{ \Carbon\Carbon::parse($movement['date'])->format('d/m/Y') }}</td>
                     <td>
                         @if($isSale)
-                            <span class="badge badge-warning">Achat</span>
+                            Achat
                         @else
-                            <span class="badge badge-success">Paiement</span>
+                            Paiement
                         @endif
                     </td>
                     <td>
                         {{ $movement['reference'] }}
-                        <span style="font-weight:normal; color:#666;"> — {{ $movement['description'] }}</span>
+                        <span style="font-weight:normal; color:#666;"> — {{ $movement['description'] }}@if(!empty($movement['deposit_merged'])), {{ $movement['credit'] >= $movement['debit'] ? 'payé à la vente' : 'acompte de ' . number_format($movement['credit'], 0, ',', ' ') . ' F versé à la vente' }}@endif</span>
+                        @if($hasProducts)
+                            <div class="product-lines">
+                                @foreach($movement['products'] as $product)
+                                    └ {{ $product['quantity'] }} × {{ $product['name'] }} à {{ number_format($product['unit_price'], 0, ',', ' ') }} F
+                                    @if(isset($product['discount']) && $product['discount'] > 0)<span style="color:#c47a00;">(-{{ number_format($product['discount'], 0, ',', ' ') }} F)</span>@endif
+                                    = {{ number_format($product['total'], 0, ',', ' ') }} F<br>
+                                @endforeach
+                            </div>
+                        @endif
                     </td>
                     @if(!isset($shopId) || !$shopId)
                     <td style="font-weight:normal;">{{ $movement['shop'] ?? '—' }}</td>
                     @endif
-                    <td></td>
-                    <td></td>
                     <td class="text-end">
                         @if($movement['debit'] > 0){{ number_format($movement['debit'], 0, ',', ' ') }} F
                         @else —
@@ -425,48 +462,29 @@
                     <td class="text-end">{{ number_format($movement['running_balance'], 0, ',', ' ') }} F</td>
                 </tr>
 
-                {{-- Sous-lignes produits --}}
-                @if($hasProducts)
-                    @foreach($movement['products'] as $product)
-                    <tr class="product-row">
-                        <td></td>
-                        <td></td>
-                        <td style="padding-left:12px;">
-                            └ {{ $product['name'] }}
-                            @if(isset($product['discount']) && $product['discount'] > 0)
-                                <span style="color:#c47a00;"> (-{{ number_format($product['discount'], 0, ',', ' ') }} F)</span>
-                            @endif
-                        </td>
-                        @if(!isset($shopId) || !$shopId)<td></td>@endif
-                        <td class="text-end">{{ $product['quantity'] }}</td>
-                        <td class="text-end">{{ number_format($product['unit_price'], 0, ',', ' ') }} F</td>
-                        <td class="text-end">{{ number_format($product['total'], 0, ',', ' ') }} F</td>
-                        <td></td>
-                        <td></td>
-                    </tr>
-                    @endforeach
-                @endif
             @empty
                 <tr>
-                    <td colspan="{{ (!isset($shopId) || !$shopId) ? 9 : 8 }}" style="text-align:center; padding:20px;">
+                    <td colspan="{{ (!isset($shopId) || !$shopId) ? 7 : 6 }}" style="text-align:center; padding:20px;">
                         Aucun mouvement sur cette période
                     </td>
                 </tr>
             @endforelse
 
+            @if($chunkIndex === $lastChunkIndex)
             <!-- Créance de clôture -->
             <tr class="closing">
                 <td>{{ \Carbon\Carbon::parse($endDate)->format('d/m/Y') }}</td>
                 <td>Clôture</td>
                 <td>Créance de clôture</td>
                 @if(!isset($shopId) || !$shopId)<td></td>@endif
-                <td></td><td></td>
                 <td class="text-end">{{ number_format($summary['total_purchases'], 0, ',', ' ') }} F</td>
                 <td class="text-end">{{ number_format($summary['total_payments'], 0, ',', ' ') }} F</td>
                 <td class="text-end">{{ number_format($summary['balance'], 0, ',', ' ') }} F</td>
             </tr>
+            @endif
         </tbody>
     </table>
+    @endforeach
 
     @if(isset($payments) && $payments->isNotEmpty())
     <!-- Versements reçus -->

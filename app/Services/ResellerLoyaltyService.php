@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Exceptions\Reseller\LoyaltyBonusAlreadyPaidException;
+use App\Exceptions\Reseller\LoyaltyBonusExceedsDebtException;
 use App\Models\Reseller;
 use App\Models\ResellerLoyaltyBonus;
 use App\Models\Sale;
@@ -30,6 +31,11 @@ final class ResellerLoyaltyService
             $data = $this->getLoyaltyData($reseller, $year);
             if ($data['is_paid']) {
                 throw new LoyaltyBonusAlreadyPaidException();
+            }
+
+            // Imputé sur la dette, un bonus plus grand que la dette perdrait l'excédent
+            if ($paymentMethod === 'credit' && $data['bonus'] > (float) $reseller->current_debt) {
+                throw LoyaltyBonusExceedsDebtException::create((float) $data['bonus'], (float) $reseller->current_debt);
             }
 
             $bonus = ResellerLoyaltyBonus::updateOrCreate(
@@ -113,6 +119,27 @@ final class ResellerLoyaltyService
             'bonus'           => $bonus,
             'is_paid'         => $isPaid,
         ];
+    }
+
+    /**
+     * Fidélité de l'année en cours, calculée sur les ventes (mêmes chiffres que la page
+     * Fidélité), avec le libellé et la couleur du palier pour l'affichage.
+     *
+     * @return array{total_purchases:float,total_paid:float,tier:string,rate:int,bonus:float,is_paid:bool,label:string,color:string}
+     */
+    public function currentLoyalty(Reseller $reseller): array
+    {
+        $data = $this->getLoyaltyData($reseller, (int) now()->year);
+
+        [$label, $color] = $data['total_paid'] <= 0 ? ['Nouveau', 'light'] : match ($data['tier']) {
+            'diamond'  => ['Diamant', 'danger'],
+            'platinum' => ['Platine', 'primary'],
+            'gold'     => ['Or', 'warning'],
+            'silver'   => ['Argent', 'secondary'],
+            default    => ['Bronze', 'dark'],
+        };
+
+        return $data + ['label' => $label, 'color' => $color];
     }
 
     // ──────────────────────────────────────────────────────────────
@@ -226,6 +253,7 @@ final class ResellerLoyaltyService
             $movements->push([
                 'date'          => $sale->created_at,
                 'sort_priority' => 0, // sale toujours avant son ACP à même timestamp
+                'sort_group'    => $sale->id, // l'ACP suit SA vente, même si d'autres ventes ont le même timestamp
                 'type'          => 'sale',
                 'reference'     => $sale->invoice_number ?? ('VTE-' . $sale->id),
                 'sale_id'       => $sale->id,
@@ -241,6 +269,7 @@ final class ResellerLoyaltyService
                 $movements->push([
                     'date'          => $sale->created_at,
                     'sort_priority' => 1, // ACP après la vente à même timestamp
+                    'sort_group'    => $sale->id,
                     'type'          => 'payment',
                     'reference'     => 'ACP-' . $sale->id,
                     'description'   => 'Acompte versé à la vente ' . ($sale->invoice_number ?? ('VTE-' . $sale->id)),
@@ -257,6 +286,7 @@ final class ResellerLoyaltyService
             $movements->push([
                 'date'          => $payment->created_at,
                 'sort_priority' => 2,
+                'sort_group'    => PHP_INT_MAX, // après les ventes du même instant
                 'type'          => 'payment',
                 'reference'     => 'PAY-' . str_pad((string) $payment->id, 5, '0', STR_PAD_LEFT),
                 'description'   => 'Règlement — ' . $payment->payment_method_label,
@@ -266,10 +296,10 @@ final class ResellerLoyaltyService
             ]);
         }
 
-        // Tri ascendant stable : date d'abord, puis sort_priority (sale=0 avant payment=1)
-        // pour garantir que la vente précède toujours son acompte quand ils partagent le même created_at.
+        // Tri ascendant stable : date, puis vente (sort_group), puis sort_priority (sale=0 avant son ACP=1) :
+        // chaque vente est immédiatement suivie de son acompte, même quand plusieurs ventes partagent le même created_at.
         $balance = $openingBalance;
-        $withBalance = $movements->sortBy([['date', 'asc'], ['sort_priority', 'asc']])->values()->map(function ($m) use (&$balance) {
+        $withBalance = $movements->sortBy([['date', 'asc'], ['sort_group', 'asc'], ['sort_priority', 'asc']])->values()->map(function ($m) use (&$balance) {
             if ($m['type'] === 'sale') {
                 $balance += $m['debit'];
             } else {

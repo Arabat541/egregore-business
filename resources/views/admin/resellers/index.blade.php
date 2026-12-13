@@ -32,8 +32,8 @@
     <div class="card-body">
         <form action="{{ route($routePrefix . '.resellers.index') }}" method="GET" class="row g-3">
             <div class="col-md-3">
-                <input type="text" class="form-control" name="search" 
-                       placeholder="Rechercher..." value="{{ request('search') }}">
+                <input type="text" class="form-control" name="search" aria-label="Rechercher un réparateur"
+                       placeholder="Nom, contact ou téléphone" value="{{ request('search') }}">
             </div>
             <div class="col-md-2">
                 <select class="form-select" name="status">
@@ -80,9 +80,7 @@
                             @if(!$reseller->is_active)
                                 <span class="badge bg-danger ms-1">Inactif</span>
                             @endif
-                            @if($reseller->reseller_code)
-                                <br><small class="text-muted">{{ $reseller->reseller_code }}</small>
-                            @endif
+
                         </td>
                         <td>{{ $reseller->contact_name }}</td>
                         <td>{{ $reseller->phone }}</td>
@@ -108,12 +106,13 @@
                             <a href="{{ route($routePrefix . '.resellers.edit', $reseller) }}" class="btn btn-sm btn-outline-primary" title="Modifier" aria-label="Modifier">
                                 <i class="bi bi-pencil"></i>
                             </a>
-                            @if(auth()->user()->hasRole('admin'))
+                            {{-- Suppression refusée dès qu'il y a des ventes : bouton seulement sans vente --}}
+                            @if(auth()->user()->hasRole('admin') && !$reseller->sales_count)
                             <form action="{{ route('admin.resellers.destroy', $reseller) }}" method="POST" class="d-inline">
                                 @csrf
                                 @method('DELETE')
                                 <button type="submit" class="btn btn-sm btn-outline-danger" 
-                                        data-confirm="Supprimer ce réparateur ? Son historique de ventes est conservé." data-confirm-ok="Supprimer le réparateur" data-confirm-cancel="Garder" data-confirm-danger title="Supprimer" aria-label="Supprimer">
+                                        data-confirm="Supprimer ce réparateur ? Il n'a aucune vente enregistrée." data-confirm-ok="Supprimer le réparateur" data-confirm-cancel="Garder" data-confirm-danger title="Supprimer" aria-label="Supprimer">
                                     <i class="bi bi-trash"></i>
                                 </button>
                             </form>

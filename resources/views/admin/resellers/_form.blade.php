@@ -11,17 +11,7 @@
             @enderror
         </div>
     </div>
-    <div class="col-md-6">
-        <div class="mb-3">
-            <label class="form-label">Code réparateur</label>
-            <input aria-label="Code réparateur" type="text" class="form-control @error('reseller_code') is-invalid @enderror"
-                   name="reseller_code" value="{{ old('reseller_code', $reseller->reseller_code ?? '') }}"
-                   placeholder="Ex: REP-001">
-            @error('reseller_code')
-                <div class="invalid-feedback">{{ $message }}</div>
-            @enderror
-        </div>
-    </div>
+
 </div>
 
 <div class="row">
@@ -89,27 +79,7 @@
             @endrole
         </div>
     </div>
-    <div class="col-md-4">
-        <div class="mb-3">
-            <label class="form-label">Remise par défaut (%)</label>
-            <input aria-label="Remise par défaut (%)" type="number" class="form-control @error('default_discount') is-invalid @enderror" 
-                   name="default_discount" value="{{ old('default_discount', $reseller->default_discount ?? 0) }}" 
-                   min="0" max="100" step="0.5">
-            @error('default_discount')
-                <div class="invalid-feedback">{{ $message }}</div>
-            @enderror
-        </div>
-    </div>
-    <div class="col-md-4">
-        <div class="mb-3">
-            <label class="form-label">Délai de paiement (jours)</label>
-            <input aria-label="Délai de paiement (jours)" type="number" class="form-control @error('payment_terms_days') is-invalid @enderror" 
-                   name="payment_terms_days" value="{{ old('payment_terms_days', $reseller->payment_terms_days ?? 30) }}" min="0">
-            @error('payment_terms_days')
-                <div class="invalid-feedback">{{ $message }}</div>
-            @enderror
-        </div>
-    </div>
+
 </div>
 
 <div class="mb-3">

@@ -235,13 +235,6 @@ class Reseller extends Model
         $this->update(['loyalty_bonus_rate' => $rate]);
     }
 
-    /**
-     * Calculer le bonus de fidélité potentiel
-     */
-    public function getExpectedBonusAttribute(): float
-    {
-        return $this->total_purchases_year * ($this->loyalty_bonus_rate / 100);
-    }
 
     // Stats
     public function getTotalPurchasesAttribute(): float
@@ -252,40 +245,5 @@ class Reseller extends Model
     public function getTotalPaymentsAttribute(): float
     {
         return $this->payments()->sum('amount');
-    }
-
-    /**
-     * Obtenir le palier de fidélité actuel
-     */
-    public function getLoyaltyTierAttribute(): string
-    {
-        // Si les données de fidélité sont d'une année antérieure, on retombe sur Nouveau
-        if ($this->loyalty_year_start && $this->loyalty_year_start->year < now()->year) {
-            return 'Nouveau';
-        }
-
-        $total = (float) $this->total_purchases_year;
-
-        // Mêmes paliers que ResellerLoyaltyService::resolveTier()
-        return match(true) {
-            $total >= 5000000 => 'Diamant',
-            $total >= 2500000 => 'Platine',
-            $total >= 1000000 => 'Or',
-            $total >= 500000 => 'Argent',
-            $total > 0 => 'Bronze',
-            default => 'Nouveau',
-        };
-    }
-
-    public function getLoyaltyTierColorAttribute(): string
-    {
-        return match($this->loyalty_tier) {
-            'Diamant' => 'danger',
-            'Platine' => 'primary',
-            'Or' => 'warning',
-            'Argent' => 'secondary',
-            'Bronze' => 'dark',
-            default => 'light',
-        };
     }
 }

@@ -90,11 +90,11 @@
                             &nbsp;·&nbsp;<i class="bi bi-envelope me-1"></i>{{ $reseller->email }}
                         @endif
                     </div>
-                    @if($reseller->loyalty_tier && $reseller->loyalty_tier !== 'Nouveau')
+                    @if($loyalty['label'] !== 'Nouveau')
                         <div class="mt-1">
                             <span class="badge bg-warning text-dark">
-                                <i class="bi bi-star-fill me-1"></i>{{ $reseller->loyalty_tier }}
-                                @if($reseller->loyalty_bonus_rate > 0)(+{{ $reseller->loyalty_bonus_rate }}%)@endif
+                                <i class="bi bi-star-fill me-1"></i>{{ $loyalty['label'] }}
+                                @if($loyalty['rate'] > 0)(+{{ $loyalty['rate'] }}%)@endif
                             </span>
                         </div>
                     @endif

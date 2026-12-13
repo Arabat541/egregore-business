@@ -43,10 +43,7 @@
             </div>
             <div class="card-body">
                 <div class="table-responsive"><table class="table table-sm">
-                    <tr>
-                        <th>Code</th>
-                        <td><code>{{ $reseller->reseller_code ?: '-' }}</code></td>
-                    </tr>
+
                     <tr>
                         <th>Contact</th>
                         <td>{{ $reseller->contact_name }}</td>
@@ -111,8 +108,12 @@
                 <hr>
                 <p class="mb-0">
                     <small>
-                        Crédit disponible: 
-                        <strong>{{ number_format($reseller->credit_limit - $reseller->current_debt, 0, ',', ' ') }} FCFA</strong>
+                        @if($reseller->credit_allowed)
+                            Crédit disponible :
+                            <strong>{{ number_format($reseller->available_credit, 0, ',', ' ') }} FCFA</strong>
+                        @else
+                            Crédit non autorisé
+                        @endif
                     </small>
                 </p>
             </div>
@@ -156,21 +157,28 @@
     <div class="card-body">
         <div class="row text-center">
             <div class="col-md-3 border-end">
-                <span class="badge bg-{{ $reseller->loyalty_tier_color }} fs-5 px-4 py-2">{{ $reseller->loyalty_tier }}</span>
-                <p class="text-muted mb-0 mt-2">Niveau actuel</p>
+                {{-- Mêmes chiffres que la page Fidélité : palier et bonus calculés sur les montants payés de l'année --}}
+                <span class="badge bg-{{ $loyalty['color'] }} fs-5 px-4 py-2">{{ $loyalty['label'] }}</span>
+                <p class="text-muted mb-0 mt-2">Niveau {{ now()->year }}</p>
             </div>
             <div class="col-md-3 border-end">
-                <h4 class="mb-0">{{ number_format($reseller->total_purchases_year, 0, ',', ' ') }} F</h4>
+                <h4 class="mb-0">{{ number_format($loyalty['total_purchases'], 0, ',', ' ') }} F</h4>
                 <p class="text-muted mb-0">Achats {{ now()->year }}</p>
             </div>
             <div class="col-md-3 border-end">
-                <h4 class="mb-0">{{ number_format($reseller->loyalty_points, 0, ',', ' ') }}</h4>
-                <p class="text-muted mb-0">Points fidélité</p>
+                <h4 class="mb-0">{{ number_format($loyalty['total_paid'], 0, ',', ' ') }} F</h4>
+                <p class="text-muted mb-0">Payé en {{ now()->year }} (base du bonus)</p>
             </div>
             <div class="col-md-3">
-                <h4 class="mb-0 text-success">{{ $reseller->loyalty_bonus_rate }}%</h4>
+                <h4 class="mb-0 text-success">{{ $loyalty['rate'] }}%</h4>
                 <p class="text-muted mb-0">Taux bonus</p>
-                <small class="text-success fw-bold">≈ {{ number_format($reseller->expected_bonus, 0, ',', ' ') }} F</small>
+                <small class="text-success fw-bold">
+                    @if($loyalty['is_paid'])
+                        Bonus {{ now()->year }} déjà versé
+                    @else
+                        ≈ {{ number_format($loyalty['bonus'], 0, ',', ' ') }} F
+                    @endif
+                </small>
             </div>
         </div>
     </div>

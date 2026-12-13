@@ -161,7 +161,7 @@ final class StockTransferControllerTest extends TestCase
     public function test_list_shows_how_long_a_transfer_has_been_in_transit(): void
     {
         $this->listTransfer('TRF-BLOQUE', StockTransfer::STATUS_IN_TRANSIT, ['in_transit_at' => now()->subDays(12)]);
-        $this->listTransfer('TRF-JOUR', StockTransfer::STATUS_IN_TRANSIT, ['in_transit_at' => now()->subHours(2)]);
+        $this->listTransfer('TRF-JOUR', StockTransfer::STATUS_IN_TRANSIT, ['in_transit_at' => now()]); // maintenant : « aujourd'hui » à toute heure
 
         $html = $this->actingAs($this->admin)->get(route('admin.stock-transfers.index'))->assertOk()->getContent();
         $this->assertStringContainsString('depuis 12 jours', $this->listRow($html, 'TRF-BLOQUE'));

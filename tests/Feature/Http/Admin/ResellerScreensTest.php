@@ -1,0 +1,199 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Http\Admin;
+
+use App\Models\Category;
+use App\Models\Product;
+use App\Models\Reseller;
+use App\Models\ResellerLoyaltyBonus;
+use App\Models\Sale;
+use App\Models\SaleItem;
+use App\Models\Shop;
+use App\Models\User;
+use App\Services\ResellerLoyaltyService;
+use App\Services\ResellerMergeService;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+/** Écrans « Réparateurs » : fiche, liste, formulaire, fidélité, relevé PDF, fusion. */
+final class ResellerScreensTest extends TestCase
+{
+    private User $admin;
+    private Shop $shop;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $this->shop  = Shop::create(['name' => 'Boutique', 'code' => 'B1', 'is_active' => true]);
+        $this->admin = User::factory()->create(['shop_id' => null, 'is_active' => true]);
+        $this->admin->assignRole('admin');
+    }
+
+    private function reseller(string $name = 'ACME', array $extra = []): Reseller
+    {
+        static $n = 0;
+        $n++;
+
+        return Reseller::create(array_merge([
+            'company_name' => $name, 'contact_name' => 'Jean', 'phone' => '07000000' . str_pad((string) $n, 2, '0', STR_PAD_LEFT),
+            'credit_limit' => 1_000_000, 'credit_allowed' => true, 'is_active' => true,
+        ], $extra));
+    }
+
+    private function sale(Reseller $reseller, float $total, float $paid, string $at, int $items = 0): Sale
+    {
+        static $num = 0;
+        $sale = Sale::create([
+            'invoice_number' => 'FAC-TEST-' . (++$num),
+            'shop_id' => $this->shop->id, 'user_id' => $this->admin->id, 'reseller_id' => $reseller->id,
+            'client_type' => 'reseller', 'subtotal' => $total, 'discount_amount' => 0, 'tax_amount' => 0,
+            'total_amount' => $total, 'amount_paid' => $paid, 'amount_given' => $paid,
+            'amount_due' => $total - $paid, 'payment_status' => $paid < $total ? 'credit' : 'paid', 'payment_method' => 'cash',
+        ]);
+        $sale->forceFill(['created_at' => $at])->save();
+
+        if ($items > 0) {
+            $category = Category::firstOrCreate(['slug' => 'ecrans'], ['name' => 'Écrans', 'is_active' => true]);
+            $product  = Product::factory()->create(['shop_id' => $this->shop->id, 'category_id' => $category->id, 'name' => 'Écran A12']);
+            SaleItem::create([
+                'sale_id' => $sale->id, 'product_id' => $product->id, 'quantity' => 2,
+                'unit_price' => $total / 2, 'discount' => 0, 'total_price' => $total,
+            ]);
+        }
+
+        return $sale;
+    }
+
+    // 1. Relevé PDF : produits dans la cellule de la facture, acompte sur la même ligne, tableau découpé
+    public function test_statement_pdf_lists_products_inline_merges_deposit_and_splits_the_table(): void
+    {
+        $reseller = $this->reseller();
+        for ($i = 1; $i <= 30; $i++) {
+            $this->sale($reseller, 10_000, 10_000, sprintf('2026-03-%02d 10:00:00', min($i, 28)), 1);
+        }
+
+        $st = app(ResellerLoyaltyService::class)->buildStatement($reseller, '2026-03-01', '2026-03-31');
+        $html = view('admin.resellers.statement-pdf', $st + [
+            'reseller' => $reseller, 'startDate' => '2026-03-01', 'endDate' => '2026-03-31',
+            'shopName' => 'Boutique', 'shopAddress' => '', 'shopPhone' => '', 'shopId' => null,
+        ])->render();
+
+        $this->assertStringNotContainsString('>Qté<', $html, 'Plus de colonne Qté : les produits sont dans la cellule de la facture');
+        $this->assertStringContainsString('2 × Écran A12', $html);
+        $this->assertStringContainsString('payé à la vente', $html, 'Acompte fusionné avec sa facture');
+        $this->assertStringNotContainsString('ACP-', $html, 'Plus de ligne d\'acompte séparée');
+        $this->assertSame(2, substr_count($html, 'class="movements-table"'), '30 mouvements → 2 tableaux de 25 au plus');
+        $this->assertSame(1, substr_count($html, '<td>Créance de clôture</td>'));
+    }
+
+    // 2. « Verser tous les bonus » : la fenêtre existe et verse les bonus dus
+    public function test_pay_all_bonuses_pays_every_due_bonus_of_the_year(): void
+    {
+        $this->travelTo('2026-12-10 10:00:00');
+        $gold   = $this->reseller('Or SARL');
+        $bronze = $this->reseller('Petit SARL');
+        $this->sale($gold, 1_200_000, 1_200_000, '2026-05-10 10:00:00');
+        $this->sale($bronze, 100_000, 100_000, '2026-05-10 10:00:00');
+
+        $this->actingAs($this->admin)->get(route('admin.resellers.loyalty', ['year' => 2026]))
+            ->assertOk()->assertSee('id="payAllBonusModal"', false);
+
+        $this->actingAs($this->admin)->post(route('admin.resellers.pay-all-bonuses'), ['year' => 2026, 'payment_method' => 'cash'])
+            ->assertSessionHas('success', fn($m) => str_contains($m, '1 bonus') && str_contains($m, '36 000'));
+
+        $this->assertSame('paid', ResellerLoyaltyBonus::where('reseller_id', $gold->id)->value('status'));
+        $this->assertSame(0, ResellerLoyaltyBonus::where('reseller_id', $bronze->id)->count());
+        $this->travelBack();
+    }
+
+    // 3. Champs sans colonne retirés du formulaire et de l'affichage
+    public function test_form_no_longer_offers_fields_that_are_never_saved(): void
+    {
+        $html = $this->actingAs($this->admin)->get(route('admin.resellers.create'))->assertOk()->getContent();
+
+        foreach (['reseller_code', 'default_discount', 'payment_terms_days'] as $field) {
+            $this->assertStringNotContainsString('name="' . $field . '"', $html);
+        }
+        $show = $this->actingAs($this->admin)->get(route('admin.resellers.show', $this->reseller()))->getContent();
+        $this->assertStringNotContainsString('<th>Code</th>', $show);
+    }
+
+    // 4. Fidélité de la fiche : mêmes chiffres que la page Fidélité (montants payés de l'année)
+    public function test_show_page_loyalty_uses_the_real_figures_of_the_year(): void
+    {
+        $reseller = $this->reseller('ACME', ['total_purchases_year' => 0, 'loyalty_bonus_rate' => 0]); // compteurs périmés
+        $this->sale($reseller, 1_500_000, 1_200_000, now()->startOfYear()->addMonth()->toDateTimeString());
+
+        $html = $this->actingAs($this->admin)->get(route('admin.resellers.show', $reseller))->assertOk()->getContent();
+
+        $this->assertStringContainsString('1 500 000 F', $html, 'Achats de l\'année');
+        $this->assertStringContainsString('1 200 000 F', $html, 'Payé dans l\'année (base du bonus)');
+        $this->assertStringContainsString('>Or<', $html);
+        $this->assertStringContainsString('3%', $html);
+        $this->assertStringContainsString('36 000 F', $html, 'Bonus = 3 % de 1 200 000');
+    }
+
+    // 5. « Crédit disponible » : une seule valeur, jamais négative
+    public function test_available_credit_is_never_negative_on_show_page(): void
+    {
+        $reseller = $this->reseller('ACME', ['credit_limit' => 1_500, 'current_debt' => 54_500]);
+
+        $html = $this->actingAs($this->admin)->get(route('admin.resellers.show', $reseller))->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('-53 000', $html);
+    }
+
+    // 6. Suppression : bouton seulement sans vente, message juste
+    public function test_delete_button_only_for_resellers_without_sales_with_honest_message(): void
+    {
+        $withSales = $this->reseller('Avec Ventes');
+        $this->sale($withSales, 5_000, 5_000, now()->toDateTimeString());
+        $empty = $this->reseller('Sans Vente');
+
+        $html = $this->actingAs($this->admin)->get(route('admin.resellers.index'))->assertOk()->getContent();
+
+        $this->assertStringContainsString('action="' . route('admin.resellers.destroy', $empty) . '"', $html);
+        $this->assertStringNotContainsString('action="' . route('admin.resellers.destroy', $withSales) . '"', $html);
+        $this->assertStringNotContainsString('Son historique de ventes est conservé', $html);
+    }
+
+    // 7. Bonus imputé sur la dette : refusé s'il dépasse la dette (rien ne se perd)
+    public function test_bonus_on_credit_larger_than_debt_is_refused(): void
+    {
+        $reseller = $this->reseller('ACME', ['current_debt' => 10_000]);
+        $this->sale($reseller, 10_000, 0, '2025-03-01 10:00:00');
+        $this->sale($reseller, 1_000_000, 1_000_000, '2025-06-15 10:00:00'); // bonus 2025 : 30 000
+
+        $this->actingAs($this->admin)->post(route('admin.resellers.pay-bonus'), [
+            'reseller_id' => $reseller->id, 'year' => 2025, 'payment_method' => 'credit',
+        ])->assertSessionHas('error', fn($m) => str_contains($m, 'dépasse'));
+
+        $this->assertSame(10_000.0, (float) $reseller->fresh()->current_debt);
+        $this->assertSame(0, ResellerLoyaltyBonus::where('status', 'paid')->count());
+    }
+
+    // 9. Doublons : même téléphone écrit autrement
+    public function test_duplicates_suggest_same_phone_written_differently(): void
+    {
+        $a = $this->reseller('Atelier Kone', ['phone' => '07 08 09 10 11']);
+        $b = $this->reseller('Kone Réparation', ['phone' => '0708091011']);
+        $this->reseller('Autre', ['phone' => '0101010101']);
+
+        $groups = app(ResellerMergeService::class)->suggestedDuplicates();
+
+        $this->assertTrue($groups->contains(fn($g) => $g->resellers->pluck('id')->sort()->values()->all() === collect([$a->id, $b->id])->sort()->values()->all()));
+    }
+
+    // 10. Recherche explicite ; page Fidélité filtrée : totaux toutes boutiques signalés
+    public function test_search_placeholder_and_loyalty_shop_filter_note(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.resellers.index'))
+            ->assertSee('placeholder="Nom, contact ou téléphone"', false);
+
+        $this->actingAs($this->admin)->get(route('admin.resellers.loyalty', ['shop_id' => $this->shop->id]))
+            ->assertOk()->assertSee('toutes boutiques confondues');
+    }
+}
