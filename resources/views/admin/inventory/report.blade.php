@@ -119,7 +119,7 @@
 <!-- Bilan financier -->
 <div class="card mb-4 {{ $summary['total_difference_value'] < 0 ? 'border-danger' : 'border-success' }}">
     <div class="card-header {{ $summary['total_difference_value'] < 0 ? 'bg-danger text-white' : 'bg-success text-white' }}">
-        <i class="bi bi-currency-dollar"></i> Bilan financier des écarts
+        <i class="bi bi-currency-dollar"></i> Bilan financier des écarts (au prix d'achat)
     </div>
     <div class="card-body">
         <div class="row text-center">
@@ -138,6 +138,9 @@
                 </h3>
             </div>
         </div>
+        <p class="text-muted text-center mb-0 mt-2">
+            Au prix de vente (manque à gagner) : <strong>{{ number_format($summary['total_sale_value'], 0, ',', ' ') }} FCFA</strong>
+        </p>
     </div>
 </div>
 
@@ -157,14 +160,14 @@
                         <th class="text-center">Théorique</th>
                         <th class="text-center">Physique</th>
                         <th class="text-center">Écart</th>
-                        <th class="text-end">Valeur écart</th>
+                        <th class="text-end">Valeur écart (achat)</th>
                         <th>Notes</th>
                     </tr>
                 </thead>
                 <tbody>
                     @foreach($items as $item)
                         <tr class="{{ $item->difference < 0 ? 'table-danger' : 'table-info' }}">
-                            <td><strong>{{ $item->product->name }}</strong></td>
+                            <td><strong>{{ $item->product->name }}</strong>@if($item->product->trashed()) <span class="badge bg-secondary">supprimé</span>@endif</td>
                             <td>{{ $item->product->category->name ?? '-' }}</td>
                             <td class="text-center">{{ $item->theoretical_quantity }}</td>
                             <td class="text-center">{{ $item->physical_quantity }}</td>
@@ -173,8 +176,8 @@
                                     {{ $item->difference > 0 ? '+' : '' }}{{ $item->difference }}
                                 </span>
                             </td>
-                            <td class="text-end {{ $item->difference_value < 0 ? 'text-danger' : 'text-success' }}">
-                                {{ number_format($item->difference_value, 0, ',', ' ') }} FCFA
+                            <td class="text-end {{ $item->cost_value < 0 ? 'text-danger' : 'text-success' }}">
+                                {{ number_format($item->cost_value, 0, ',', ' ') }} FCFA
                             </td>
                             <td>{{ $item->notes ?? '-' }}</td>
                         </tr>
@@ -182,7 +185,7 @@
                 </tbody>
                 <tfoot class="table-dark">
                     <tr>
-                        <th colspan="6" class="text-end">TOTAL</th>
+                        <th colspan="5" class="text-end">TOTAL</th>
                         <th class="text-end">{{ number_format($summary['total_difference_value'], 0, ',', ' ') }} FCFA</th>
                         <th></th>
                     </tr>

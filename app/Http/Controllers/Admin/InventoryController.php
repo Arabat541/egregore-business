@@ -21,7 +21,7 @@ class InventoryController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Inventory::with(['shop', 'user', 'validatedBy']);
+        $query = Inventory::select('inventories.*')->withCostDifferenceValue()->with(['shop', 'user', 'validatedBy']);
 
         // Filtres
         if ($request->filled('shop_id')) {
@@ -52,15 +52,13 @@ class InventoryController extends Controller
     public function create()
     {
         $shops = Shop::where('is_active', true)->get();
-        
-        // Vérifier s'il y a un inventaire en cours
-        $inProgressInventory = Inventory::inProgress()->first();
-        if ($inProgressInventory) {
-            return redirect()->route('admin.inventory.show', $inProgressInventory)
-                ->with('warning', 'Un inventaire est déjà en cours. Veuillez le terminer ou l\'annuler avant d\'en créer un nouveau.');
-        }
 
-        return view('admin.inventory.create', compact('shops'));
+        // Inventaires encore ouverts : ils ne bloquent que LEUR boutique.
+        $openInventories = Inventory::with('shop')
+            ->whereIn('status', [Inventory::STATUS_IN_PROGRESS, Inventory::STATUS_COMPLETED])
+            ->get();
+
+        return view('admin.inventory.create', compact('shops', 'openInventories'));
     }
 
     /**
@@ -73,13 +71,13 @@ class InventoryController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        // Vérifier qu'il n'y a pas d'inventaire en cours pour cette boutique
+        // Un seul inventaire ouvert (en cours ou terminé non validé) par boutique.
         $existing = Inventory::where('shop_id', $validated['shop_id'])
-            ->inProgress()
+            ->whereIn('status', [Inventory::STATUS_IN_PROGRESS, Inventory::STATUS_COMPLETED])
             ->first();
 
         if ($existing) {
-            return back()->with('error', 'Un inventaire est déjà en cours pour cette boutique.');
+            return back()->withInput()->with('error', "L'inventaire {$existing->reference} est encore ouvert pour cette boutique : validez-le ou abandonnez-le avant d'en démarrer un autre.");
         }
 
         // Créer l'inventaire
@@ -124,6 +122,7 @@ class InventoryController extends Controller
             'with_difference' => $inventory->items()->where('difference', '!=', 0)->count(),
             'shortage' => $inventory->items()->where('difference', '<', 0)->count(),
             'surplus' => $inventory->items()->where('difference', '>', 0)->count(),
+            'cost_value' => $inventory->items->where('counted', true)->sum('cost_value'),
         ];
 
         return view('admin.inventory.show', compact('inventory', 'stats'));
@@ -177,12 +176,15 @@ class InventoryController extends Controller
             'search' => 'required|string|min:2',
         ]);
 
-        // Rechercher les produits par nom
+        // Par nom ou par code (SKU) ; le code exact passe en premier.
+        $search = $validated['search'];
         $items = $inventory->items()
             ->with('product.category')
-            ->whereHas('product', function($q) use ($validated) {
-                $q->where('name', 'like', '%' . $validated['search'] . '%');
-            })
+            ->join('products', 'products.id', '=', 'inventory_items.product_id')
+            ->where(fn ($q) => $q->where('products.name', 'like', "%{$search}%")->orWhere('products.sku', 'like', "%{$search}%"))
+            ->orderByRaw('CASE WHEN LOWER(products.sku) = ? THEN 0 ELSE 1 END', [mb_strtolower($search)])
+            ->orderBy('products.name')
+            ->select('inventory_items.*')
             ->limit(10)
             ->get();
 
@@ -247,13 +249,21 @@ class InventoryController extends Controller
      */
     public function cancel(Inventory $inventory)
     {
-        try {
-            $inventory->cancel();
-            return redirect()->route('admin.inventory.index')
-                ->with('success', 'Inventaire annulé.');
-        } catch (\Exception $e) {
-            return back()->with('error', $this->handleException($e, basename(__FILE__)));
-        }
+        $inventory->cancel(); // refus (inventaire validé) : message affiché tel quel
+
+        return redirect()->route('admin.inventory.index')
+            ->with('success', 'Inventaire annulé.');
+    }
+
+    /**
+     * Reprendre le comptage d'un inventaire terminé
+     */
+    public function resume(Inventory $inventory)
+    {
+        $inventory->resume();
+
+        return redirect()->route('admin.inventory.show', $inventory)
+            ->with('success', 'Comptage repris : corrigez les quantités puis terminez à nouveau l\'inventaire.');
     }
 
     /**
@@ -261,10 +271,11 @@ class InventoryController extends Controller
      */
     public function report(Inventory $inventory)
     {
-        $inventory->load(['shop', 'user', 'validatedBy', 'items.product.category']);
+        $inventory->load(['shop', 'user', 'validatedBy']);
 
         $items = $inventory->items()
             ->with('product.category')
+            ->where('counted', true)
             ->where('difference', '!=', 0)
             ->orderBy('difference')
             ->get();
@@ -274,10 +285,12 @@ class InventoryController extends Controller
             'products_counted' => $inventory->items()->where('counted', true)->count(),
             'products_with_difference' => $items->count(),
             'shortage_count' => $items->where('difference', '<', 0)->count(),
-            'shortage_value' => $items->where('difference', '<', 0)->sum('difference_value'),
+            // Chiffrage au prix d'achat (perte réelle) ; prix de vente = manque à gagner.
+            'shortage_value' => $items->where('difference', '<', 0)->sum('cost_value'),
             'surplus_count' => $items->where('difference', '>', 0)->count(),
-            'surplus_value' => $items->where('difference', '>', 0)->sum('difference_value'),
-            'total_difference_value' => $inventory->total_difference_value,
+            'surplus_value' => $items->where('difference', '>', 0)->sum('cost_value'),
+            'total_difference_value' => $items->sum('cost_value'),
+            'total_sale_value' => $items->sum('sale_value'),
         ];
 
         return view('admin.inventory.report', compact('inventory', 'items', 'summary'));

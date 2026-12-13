@@ -21,6 +21,20 @@
                 <i class="bi bi-info-circle"></i> Informations de l'inventaire
             </div>
             <div class="card-body">
+                @if($openInventories->isNotEmpty())
+                    <div class="alert alert-warning">
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+                        Inventaire(s) encore ouvert(s) — impossible d'en démarrer un autre dans la même boutique :
+                        <ul class="mb-0 mt-1">
+                            @foreach($openInventories as $open)
+                                <li>
+                                    <a href="{{ route('admin.inventory.show', $open) }}">{{ $open->reference }}</a>
+                                    — {{ $open->shop?->name ?? 'N/A' }} ({{ $open->status_label }})
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+                @endif
                 <form action="{{ route('admin.inventory.store') }}" method="POST">
                     @csrf
                     

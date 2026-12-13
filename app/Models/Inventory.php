@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Exceptions\Inventory\InventoryStateException;
 use App\Traits\BelongsToShop;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -76,6 +77,16 @@ class Inventory extends Model
         return $query->where('status', self::STATUS_IN_PROGRESS);
     }
 
+    /** Ajoute cost_difference_value : écarts comptés chiffrés au prix d'achat actuel. */
+    public function scopeWithCostDifferenceValue($query)
+    {
+        return $query->addSelect(['cost_difference_value' => InventoryItem::query()
+            ->join('products', 'products.id', '=', 'inventory_items.product_id')
+            ->whereColumn('inventory_items.inventory_id', 'inventories.id')
+            ->where('inventory_items.counted', true)
+            ->selectRaw('COALESCE(SUM(inventory_items.difference * products.purchase_price), 0)')]);
+    }
+
     public function scopeCompleted($query)
     {
         return $query->where('status', self::STATUS_COMPLETED);
@@ -109,7 +120,7 @@ class Inventory extends Model
             // touché à la validation (avant, ils passaient à 0).
             foreach ($this->items()->where('counted', true)->with('product')->get() as $item) {
                 $item->difference = $item->physical_quantity - $item->theoretical_quantity;
-                $item->difference_value = $item->difference * $item->product->normal_price;
+                $item->difference_value = $item->difference * (float) $item->product->purchase_price;
                 $item->save();
             }
 
@@ -176,10 +187,24 @@ class Inventory extends Model
     /**
      * Annuler l'inventaire
      */
+    /**
+     * Reprendre le comptage d'un inventaire terminé (pas encore validé).
+     */
+    public function resume(): void
+    {
+        if ($this->status !== self::STATUS_COMPLETED) {
+            throw new InventoryStateException('Seul un inventaire terminé et non validé peut être repris.');
+        }
+
+        $this->status = self::STATUS_IN_PROGRESS;
+        $this->completed_at = null;
+        $this->save();
+    }
+
     public function cancel()
     {
         if ($this->status === self::STATUS_VALIDATED) {
-            throw new \Exception('Impossible d\'annuler un inventaire validé.');
+            throw new InventoryStateException('Impossible d\'annuler un inventaire validé.');
         }
 
         $this->status = self::STATUS_CANCELLED;

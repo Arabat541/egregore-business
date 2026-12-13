@@ -110,8 +110,8 @@
                                     @if($inventory->status != 'in_progress')
                                         @if($inventory->products_with_difference > 0)
                                             <span class="badge bg-warning">{{ $inventory->products_with_difference }} écarts</span>
-                                            <small class="d-block {{ $inventory->total_difference_value < 0 ? 'text-danger' : 'text-success' }}">
-                                                {{ number_format($inventory->total_difference_value, 0, ',', ' ') }} FCFA
+                                            <small class="d-block {{ $inventory->cost_difference_value < 0 ? 'text-danger' : 'text-success' }}" title="Au prix d'achat">
+                                                {{ number_format((float) $inventory->cost_difference_value, 0, ',', ' ') }} FCFA
                                             </small>
                                         @else
                                             <span class="badge bg-success">Aucun écart</span>

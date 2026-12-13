@@ -50,17 +50,14 @@
             margin-bottom: 5px;
             font-size: 10px;
         }
-        .category-section {
-            margin-bottom: 15px;
-            page-break-inside: avoid;
-        }
+
         .category-header {
             background: #333;
             color: white;
             padding: 6px 10px;
             font-weight: bold;
             font-size: 11px;
-            margin-bottom: 0;
+            margin-top: 10px;
         }
         table {
             width: 100%;
@@ -86,32 +83,11 @@
         .text-right {
             text-align: right;
         }
-        .col-product {
-            width: 40%;
-        }
-        .col-theoretical {
-            width: 12%;
-        }
-        .col-physical {
-            width: 15%;
-        }
-        .col-diff {
-            width: 12%;
-        }
-        .col-notes {
-            width: 21%;
-        }
-        .physical-input {
-            width: 100%;
-            border: 1px solid #999;
-            background: #fff;
-            min-height: 18px;
-        }
-        .notes-input {
-            width: 100%;
-            border-bottom: 1px dotted #999;
-            min-height: 15px;
-        }
+        .col-product { width: 44%; }
+        .col-sku { width: 14%; }
+        .col-num { width: 11%; text-align: center; }
+        .col-notes { width: 20%; }
+        td { height: 16px; }
         .footer {
             margin-top: 20px;
             padding-top: 15px;
@@ -176,46 +152,38 @@
     </table>
 
     <p style="margin-bottom: 10px; font-style: italic; font-size: 9px;">
-        Instructions: Comptez chaque produit physiquement et notez la quantité dans la colonne "Qté Physique". 
+        Instructions: Comptez chaque produit physiquement et notez la quantité dans la colonne "Physique". 
         Utilisez la colonne "Notes" pour tout commentaire (produit endommagé, mal placé, etc.).
     </p>
 
+    {{-- Tableaux légers, par blocs de 25 lignes : DomPDF est lent sur les grands tableaux. --}}
     @foreach($itemsByCategory as $categoryName => $categoryItems)
-    <div class="category-section">
         <div class="category-header">
             {{ $categoryName }} ({{ $categoryItems->count() }} produit{{ $categoryItems->count() > 1 ? 's' : '' }})
         </div>
+        @foreach($categoryItems->chunk(25) as $chunk)
         <table>
-            <thead>
-                <tr>
-                    <th class="col-product">Produit</th>
-                    <th class="col-theoretical text-center">Qté Théorique</th>
-                    <th class="col-physical text-center">Qté Physique</th>
-                    <th class="col-diff text-center">Écart</th>
-                    <th class="col-notes">Notes</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach($categoryItems as $item)
-                <tr>
-                    <td>{{ $item->product->name }}</td>
-                    <td class="text-center"><strong>{{ $item->theoretical_quantity }}</strong></td>
-                    <td class="text-center">
-                        <div class="physical-input"></div>
-                    </td>
-                    <td class="text-center">
-                        <div class="physical-input"></div>
-                    </td>
-                    <td>
-                        <div class="notes-input"></div>
-                    </td>
-                </tr>
-                @endforeach
-            </tbody>
+            @if($loop->first)
+            <tr>
+                <th class="col-product">Produit</th>
+                <th class="col-sku">Code</th>
+                <th class="col-num">Théorique</th>
+                <th class="col-num">Physique</th>
+                <th class="col-notes">Notes</th>
+            </tr>
+            @endif
+            @foreach($chunk as $item)
+            <tr>
+                <td class="col-product">{{ $item->product->name }}</td>
+                <td class="col-sku">{{ $item->product->sku }}</td>
+                <td class="col-num"><strong>{{ $item->theoretical_quantity }}</strong></td>
+                <td class="col-num"></td>
+                <td class="col-notes"></td>
+            </tr>
+            @endforeach
         </table>
-    </div>
+        @endforeach
     @endforeach
-
     <div class="footer">
         <div class="summary">
             <strong>Total: {{ $items->count() }} produit(s) à inventorier</strong>

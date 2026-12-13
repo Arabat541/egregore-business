@@ -41,7 +41,19 @@ class InventoryItem extends Model
 
     public function product()
     {
-        return $this->belongsTo(Product::class);
+        return $this->belongsTo(Product::class)->withTrashed();
+    }
+
+    /** Écart chiffré au prix d'achat actuel (ce que la boutique a payé). */
+    public function getCostValueAttribute(): float
+    {
+        return (int) $this->difference * (float) ($this->product?->purchase_price ?? 0);
+    }
+
+    /** Écart chiffré au prix de vente (manque à gagner). */
+    public function getSaleValueAttribute(): float
+    {
+        return (int) $this->difference * (float) ($this->product?->normal_price ?? 0);
     }
 
     // Scopes
@@ -58,7 +70,7 @@ class InventoryItem extends Model
         $this->theoretical_quantity = (int) Product::withoutGlobalScopes()->whereKey($this->product_id)->value('quantity_in_stock');
         $this->physical_quantity = $physicalQuantity;
         $this->difference = $physicalQuantity - $this->theoretical_quantity;
-        $this->difference_value = $this->difference * $this->product->normal_price;
+        $this->difference_value = $this->difference * (float) $this->product->purchase_price;
         $this->counted = true;
         
         if ($notes) {

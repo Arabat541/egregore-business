@@ -256,6 +256,7 @@ Route::prefix('admin')
             Route::post('/{inventory}/complete', [\App\Http\Controllers\Admin\InventoryController::class, 'complete'])->name('complete');
             Route::post('/{inventory}/validate', [\App\Http\Controllers\Admin\InventoryController::class, 'validateInventory'])->name('validate');
             Route::post('/{inventory}/cancel', [\App\Http\Controllers\Admin\InventoryController::class, 'cancel'])->name('cancel');
+            Route::post('/{inventory}/resume', [\App\Http\Controllers\Admin\InventoryController::class, 'resume'])->name('resume');
             Route::get('/{inventory}/report', [\App\Http\Controllers\Admin\InventoryController::class, 'report'])->name('report');
             Route::get('/{inventory}/print-list', [\App\Http\Controllers\Admin\InventoryController::class, 'printList'])->name('print-list');
             Route::post('/{inventory}/search', [\App\Http\Controllers\Admin\InventoryController::class, 'searchProduct'])->name('search');

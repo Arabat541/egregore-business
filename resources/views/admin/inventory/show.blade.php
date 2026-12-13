@@ -83,7 +83,7 @@
             <div class="card-body">
                 <div class="mb-3">
                     <input type="text" id="searchInput" class="form-control form-control-lg" 
-                           placeholder="Tapez le nom du produit..." autofocus>
+                           placeholder="Nom ou code du produit…" autofocus>
                 </div>
                 
                 <!-- Liste des résultats de recherche -->
@@ -214,15 +214,29 @@
                         <h5><i class="bi bi-exclamation-triangle text-warning"></i> Inventaire terminé</h5>
                         <p class="mb-0">
                             {{ $inventory->products_with_difference }} produit(s) avec écart détecté(s).
-                            Valeur totale des écarts: <strong class="{{ $inventory->total_difference_value < 0 ? 'text-danger' : 'text-success' }}">
-                                {{ number_format($inventory->total_difference_value, 0, ',', ' ') }} FCFA
+                            Valeur des écarts (prix d'achat) : <strong class="{{ $stats['cost_value'] < 0 ? 'text-danger' : 'text-success' }}">
+                                {{ number_format($stats['cost_value'], 0, ',', ' ') }} FCFA
                             </strong>
                         </p>
+                        <small class="text-muted">Un comptage à corriger ? Reprenez le comptage avant de valider.</small>
                     </div>
                     <div class="col-md-4 text-end">
-                        <a href="{{ route('admin.inventory.report', $inventory) }}" class="btn btn-info me-2">
+                        <a href="{{ route('admin.inventory.report', $inventory) }}" class="btn btn-info me-2 mb-2">
                             <i class="bi bi-file-text"></i> Voir le rapport
                         </a>
+                        <form action="{{ route('admin.inventory.resume', $inventory) }}" method="POST" class="d-inline">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-primary me-2 mb-2">
+                                <i class="bi bi-arrow-counterclockwise"></i> Reprendre le comptage
+                            </button>
+                        </form>
+                        <form action="{{ route('admin.inventory.cancel', $inventory) }}" method="POST" class="d-inline"
+                              data-confirm="Abandonner cet inventaire ? Le stock ne sera pas corrigé." data-confirm-ok="Abandonner l'inventaire" data-confirm-cancel="Revenir" data-confirm-danger>
+                            @csrf
+                            <button type="submit" class="btn btn-outline-danger me-2 mb-2">
+                                <i class="bi bi-x-circle"></i> Abandonner
+                            </button>
+                        </form>
                         <form action="{{ route('admin.inventory.validate', $inventory) }}" method="POST" class="d-inline"
                               data-confirm="Valider l'inventaire ? Le stock sera corrigé avec les écarts comptés. Cette action est irréversible." data-confirm-ok="Corriger le stock" data-confirm-cancel="Revenir" data-confirm-danger>
                             @csrf
@@ -326,7 +340,15 @@ function searchProducts(search) {
         } else {
             document.getElementById('searchError').classList.add('d-none');
             resultsDiv.innerHTML = '';
-            
+
+            // Code (SKU) exact et unique : on ouvre directement le produit.
+            const exact = data.items.filter(i => (i.product.sku || '').toLowerCase() === search.toLowerCase());
+            if (exact.length === 1) {
+                selectItem(exact[0].id);
+                return;
+            }
+
+            const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
             data.items.forEach(item => {
                 const badge = item.counted 
                     ? '<span class="badge bg-success ms-2">Compté</span>' 
@@ -334,8 +356,8 @@ function searchProducts(search) {
                     
                 resultsDiv.innerHTML += `
                     <a href="#" class="list-group-item list-group-item-action" onclick="selectItem(${item.id}); return false;">
-                        <strong>${item.product.name}</strong> ${badge}
-                        <br><small class="text-muted">${item.product.category?.name || '-'} | Stock: ${item.theoretical_quantity}</small>
+                        <strong>${esc(item.product.name)}</strong> ${badge}
+                        <br><small class="text-muted">${esc(item.product.sku || '-')} | ${esc(item.product.category?.name || '-')} | Stock: ${item.theoretical_quantity}</small>
                     </a>
                 `;
             });

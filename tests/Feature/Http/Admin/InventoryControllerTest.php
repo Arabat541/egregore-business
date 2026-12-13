@@ -120,4 +120,112 @@ final class InventoryControllerTest extends TestCase
         $this->assertSame('application/pdf', $response->headers->get('Content-Type'));
         $this->assertStringStartsWith('%PDF', $response->getContent());
     }
+
+    private function completedInventory(Product $product, int $physical): Inventory
+    {
+        $this->actingAs($this->admin)->post(route('admin.inventory.store'), ['shop_id' => $this->shop->id]);
+        $inventory = Inventory::latest('id')->firstOrFail();
+        $this->countItem($inventory, $product, $physical);
+        $this->actingAs($this->admin)->post(route('admin.inventory.complete', $inventory));
+
+        return $inventory->fresh();
+    }
+
+    /** Un écart se chiffre au prix d'achat (ce que la boutique a payé), le prix de vente reste indiqué à part. */
+    public function test_differences_are_valued_at_purchase_price(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'purchase_price' => 600, 'normal_price' => 1000]);
+        $inventory = $this->completedInventory($product, 7);
+
+        $this->assertEquals(-1800, (float) $inventory->total_difference_value);
+        $this->assertEquals(-1800, (float) InventoryItem::where('product_id', $product->id)->value('difference_value'));
+
+        $this->actingAs($this->admin)->get(route('admin.inventory.report', $inventory))
+            ->assertOk()->assertSee('-1 800 FCFA')->assertSee('-3 000 FCFA')->assertSee('prix de vente');
+        $this->actingAs($this->admin)->get(route('admin.inventory.show', $inventory))
+            ->assertOk()->assertSee('-1 800 FCFA');
+
+        // Inventaire ancien, chiffré au prix de vente en base : la liste recalcule au prix d'achat.
+        $inventory->update(['total_difference_value' => -3000]);
+        $this->actingAs($this->admin)->get(route('admin.inventory.index'))
+            ->assertOk()->assertSee('-1 800 FCFA')->assertDontSee('-3 000 FCFA');
+    }
+
+    /** Un inventaire ouvert dans une autre boutique ne bloque pas ; dans la même boutique, si (même terminé non validé). */
+    public function test_open_inventory_only_blocks_its_own_shop(): void
+    {
+        $other = Shop::create(['name' => 'Autre', 'code' => 'B2', 'is_active' => true]);
+        Product::factory()->create(['shop_id' => $other->id, 'quantity_in_stock' => 3]);
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 3]);
+
+        $this->actingAs($this->admin)->post(route('admin.inventory.store'), ['shop_id' => $other->id]);
+        $otherInventory = Inventory::firstOrFail();
+
+        $this->actingAs($this->admin)->get(route('admin.inventory.create'))
+            ->assertOk()->assertSee($otherInventory->reference);
+
+        $first = $this->completedInventory($product, 3);
+        $this->assertSame(Inventory::STATUS_COMPLETED, $first->status);
+
+        $this->actingAs($this->admin)->post(route('admin.inventory.store'), ['shop_id' => $this->shop->id])
+            ->assertSessionHas('error', fn ($m) => str_contains($m, $first->reference));
+        $this->assertSame(2, Inventory::count());
+    }
+
+    /** Un inventaire terminé (non validé) peut être repris pour corriger un comptage, ou abandonné. */
+    public function test_completed_inventory_can_be_resumed_or_abandoned(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10]);
+        $inventory = $this->completedInventory($product, 7);
+
+        $this->actingAs($this->admin)->get(route('admin.inventory.show', $inventory))
+            ->assertSee(route('admin.inventory.resume', $inventory))
+            ->assertSee(route('admin.inventory.cancel', $inventory));
+
+        $this->actingAs($this->admin)->post(route('admin.inventory.resume', $inventory))->assertSessionHas('success');
+        $inventory->refresh();
+        $this->assertSame(Inventory::STATUS_IN_PROGRESS, $inventory->status);
+        $this->assertNull($inventory->completed_at);
+
+        $this->countItem($inventory, $product, 10); // correction du comptage
+        $this->actingAs($this->admin)->post(route('admin.inventory.complete', $inventory));
+        $this->assertEquals(0, (float) $inventory->fresh()->total_difference_value);
+
+        $this->actingAs($this->admin)->post(route('admin.inventory.cancel', $inventory))->assertSessionHas('success');
+        $this->assertSame(Inventory::STATUS_CANCELLED, $inventory->fresh()->status);
+
+        // Un inventaire qui n'est pas « terminé » ne se reprend pas.
+        $this->actingAs($this->admin)->post(route('admin.inventory.resume', $inventory))->assertSessionHas('error');
+        $this->assertSame(Inventory::STATUS_CANCELLED, $inventory->fresh()->status);
+    }
+
+    /** La recherche trouve aussi par code (SKU), la correspondance exacte en premier. */
+    public function test_search_finds_products_by_sku_exact_match_first(): void
+    {
+        Product::factory()->create(['shop_id' => $this->shop->id, 'name' => 'Ecran AB12 plus', 'sku' => 'ZZ9']);
+        $exact = Product::factory()->create(['shop_id' => $this->shop->id, 'name' => 'Coque', 'sku' => 'AB12']);
+        $this->actingAs($this->admin)->post(route('admin.inventory.store'), ['shop_id' => $this->shop->id]);
+        $inventory = Inventory::firstOrFail();
+
+        $items = $this->actingAs($this->admin)->postJson(route('admin.inventory.search', $inventory), ['search' => 'AB12'])
+            ->assertOk()->json('items');
+        $this->assertCount(2, $items);
+        $this->assertSame($exact->id, $items[0]['product_id']);
+
+        $items = $this->actingAs($this->admin)->postJson(route('admin.inventory.search', $inventory), ['search' => 'zz9'])
+            ->assertOk()->json('items');
+        $this->assertCount(1, $items);
+    }
+
+    /** Annuler un inventaire validé affiche la vraie raison, pas un message d'erreur générique. */
+    public function test_cancelling_a_validated_inventory_explains_why(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10]);
+        $inventory = $this->completedInventory($product, 7);
+        $this->actingAs($this->admin)->post(route('admin.inventory.validate', $inventory));
+
+        $this->actingAs($this->admin)->post(route('admin.inventory.cancel', $inventory))
+            ->assertSessionHas('error', 'Impossible d\'annuler un inventaire validé.');
+        $this->assertSame(Inventory::STATUS_VALIDATED, $inventory->fresh()->status);
+    }
 }
