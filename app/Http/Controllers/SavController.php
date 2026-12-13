@@ -411,9 +411,12 @@ class SavController extends Controller
             $result = $this->savService->processStockReturn($ticket, $validated, Auth::id());
 
             $message = "Retour en stock effectué avec succès. {$result['total_returned']} article(s) remis en stock.";
-            if ($result['total_refund'] > 0) {
-                $message .= " Remboursement de " . number_format($result['total_refund'], 0, ',', ' ') . " F enregistré.";
+            if ($result['cash_refund'] > 0) {
+                $message .= " Remboursement de " . number_format($result['cash_refund'], 0, ',', ' ') . " F sorti de la caisse.";
+            } elseif ($result['total_refund'] > 0) {
+                $message .= " Montant payé déjà rendu : aucun remboursement.";
             }
+            $message .= ' Ticket passé en « Résolu ».';
 
 
             return redirect()->route('sav.show', $ticket)->with('success', $message);

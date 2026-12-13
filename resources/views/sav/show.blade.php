@@ -79,9 +79,12 @@
                             <div class="col-12">
                                 <strong><i class="bi bi-cart text-primary"></i> Vente associée :</strong>
                                 <p class="mb-0">
-                                    <a href="{{ route('cashier.sales.show', $sav->sale) }}">
+                                    {{-- Fiche vente : écran caissière uniquement (l'admin n'y a pas accès). --}}
+                                    @if(auth()->user()->hasRole('caissiere'))
+                                        <a href="{{ route('cashier.sales.show', $sav->sale) }}">{{ $sav->sale->invoice_number }}</a>
+                                    @else
                                         {{ $sav->sale->invoice_number }}
-                                    </a>
+                                    @endif
                                     - {{ $sav->sale->created_at->format('d/m/Y') }}
                                 </p>
                             </div>
@@ -90,9 +93,11 @@
                             <div class="col-12">
                                 <strong><i class="bi bi-tools text-success"></i> Réparation associée :</strong>
                                 <p class="mb-0">
-                                    <a href="{{ route('cashier.repairs.show', $sav->repair) }}">
+                                    @if(auth()->user()->hasRole('caissiere'))
+                                        <a href="{{ route('cashier.repairs.show', $sav->repair) }}">{{ $sav->repair->repair_number }}</a>
+                                    @else
                                         {{ $sav->repair->repair_number }}
-                                    </a>
+                                    @endif
                                     - {{ $sav->repair->device_brand }} {{ $sav->repair->device_model }}
                                     @if($sav->repair->delivered_at)
                                         <br><small class="text-muted">Livrée le {{ $sav->repair->delivered_at->format('d/m/Y') }}</small>

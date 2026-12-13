@@ -192,7 +192,8 @@ final class SavService
 
     public function updateTicketStatus(SavTicket $ticket, array $validated, int $userId): void
     {
-        $oldStatus = $ticket->status;
+        $oldStatus     = $ticket->status;
+        $oldStatusName = $ticket->status_name;
         $ticket->status = $validated['status'];
 
         if (in_array($validated['status'], ['resolved', 'closed'], true)) {
@@ -214,7 +215,7 @@ final class SavService
         SavTicketComment::create([
             'sav_ticket_id' => $ticket->id,
             'user_id'       => $userId,
-            'comment'       => "Statut changé de '{$oldStatus}' à '{$ticket->status}'",
+            'comment'       => "Statut changé de « {$oldStatusName} » à « {$ticket->status_name} »",
             'is_internal'   => true,
         ]);
 
@@ -349,6 +350,9 @@ final class SavService
                 ]);
             }
 
+            // Le retour règle le dossier : le ticket ne reste pas « ouvert » une fois traité.
+            $resolve = in_array($ticket->status, ['open', 'in_progress', 'waiting_customer', 'waiting_parts'], true);
+
             $ticket->update([
                 'stock_returned'    => true,
                 'stock_returned_at' => now(),
@@ -356,7 +360,14 @@ final class SavService
                 'quantity_returned' => $totalReturned,
                 'refund_amount'     => $cashRefund,
                 'return_notes'      => $validated['return_notes'] ?? implode(', ', $returnDetails),
-            ]);
+            ] + ($resolve ? [
+                'status'           => 'resolved',
+                'resolution_type'  => $cashRefund > 0 ? 'refunded' : 'other',
+                'resolution_notes' => $ticket->resolution_notes ?: ($cashRefund > 0
+                    ? 'Retour en stock et remboursement de ' . number_format($cashRefund, 0, ',', ' ') . ' F.'
+                    : 'Retour en stock sans remboursement.'),
+                'resolved_at'      => $ticket->resolved_at ?? now(),
+            ] : []));
 
             $commentText = "🔄 Retour en stock effectué:\n" . implode("\n", $returnDetails);
             if ($cashRefund > 0) {
@@ -381,6 +392,7 @@ final class SavService
             return [
                 'total_returned' => $totalReturned,
                 'total_refund'   => $totalRefund,
+                'cash_refund'    => $cashRefund,
                 'details'        => $returnDetails,
             ];
         });
@@ -479,7 +491,13 @@ final class SavService
                 'quantity_returned' => 0,
                 'refund_amount'     => 0,
                 'return_notes'      => null,
-            ]);
+            ] + ($ticket->status === 'resolved' ? [
+                // Le retour est défait : le dossier redevient à traiter.
+                'status'           => 'open',
+                'resolution_type'  => null,
+                'resolution_notes' => null,
+                'resolved_at'      => null,
+            ] : []));
 
             $commentText = "❌ Retour en stock annulé";
             if ($refundAmount > 0) {

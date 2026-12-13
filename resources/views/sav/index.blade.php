@@ -217,6 +217,10 @@
                                 </td>
                                 <td>
                                     <small>{{ $ticket->created_at->format('d/m/Y H:i') }}</small>
+                                    @php $openDays = in_array($ticket->status, ['open', 'in_progress', 'waiting_customer', 'waiting_parts']) ? (int) $ticket->created_at->copy()->startOfDay()->diffInDays(today()) : 0; @endphp
+                                    @if($openDays > 0)
+                                        <br><span class="badge bg-{{ $openDays > 7 ? 'danger' : 'warning text-dark' }}">Ouvert depuis {{ $openDays }} {{ $openDays > 1 ? 'jours' : 'jour' }}</span>
+                                    @endif
                                 </td>
                                 <td class="text-center">
                                     <a href="{{ route('sav.show', $ticket) }}" class="btn btn-sm btn-outline-primary" title="Voir" aria-label="Voir">
