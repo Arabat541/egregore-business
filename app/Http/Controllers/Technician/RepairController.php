@@ -35,10 +35,19 @@ class RepairController extends Controller
         if ($request->input('status') === 'pending') {
             // Bouton « En attente » : appareils pas encore diagnostiqués.
             $query->whereIn('status', [Repair::STATUS_PENDING_PAYMENT, Repair::STATUS_PAID_PENDING_DIAGNOSIS]);
+        } elseif ($request->input('status') === Repair::STATUS_REPAIRED) {
+            // « Terminées » : réparés, prêts à récupérer ou non réparables, en attente du client.
+            $query->whereIn('status', [Repair::STATUS_REPAIRED, Repair::STATUS_READY_FOR_PICKUP, Repair::STATUS_UNREPAIRABLE]);
         } elseif ($request->filled('status')) {
             $query->byStatus($request->status);
         } else {
-            $query->pending();
+            // « Actives » : seulement le travail encore à faire.
+            $query->whereIn('status', [
+                Repair::STATUS_PAID_PENDING_DIAGNOSIS,
+                Repair::STATUS_IN_DIAGNOSIS,
+                Repair::STATUS_WAITING_PARTS,
+                Repair::STATUS_IN_REPAIR,
+            ]);
         }
 
         // Recherche : n° de réparation, appareil, ou client (nom, prénom, téléphone).
@@ -181,14 +190,14 @@ class RepairController extends Controller
             return back()->with('error', 'Cette réparation est non payée, livrée ou annulée : elle ne peut plus être modifiée depuis l\'atelier.');
         }
 
+        // La main d'œuvre (base de la part du technicien) et le prix restent fixés par la caisse.
         $validated = $request->validate([
             'diagnosis' => 'nullable|string',
             'work_done' => 'nullable|string',
-            'labor_cost' => 'nullable|numeric|min:0',
             'repair_notes' => 'nullable|string',
         ]);
 
-        $oldValues = $repair->only(['diagnosis', 'work_done', 'labor_cost', 'repair_notes']);
+        $oldValues = $repair->only(['diagnosis', 'work_done', 'repair_notes']);
 
         $repair->update($validated);
 

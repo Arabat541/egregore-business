@@ -145,4 +145,65 @@ final class RepairControllerTest extends TestCase
         $this->assertSame(3, $product->fresh()->quantity_in_stock);
         $this->assertSame(1, $this->repair->parts()->count());
     }
+
+    public function test_work_form_saves_work_done_and_technical_notes(): void
+    {
+        $this->actingAs($this->technician)->put(route('technician.repairs.update', $this->repair), [
+            'diagnosis'    => 'Connecteur oxydé',
+            'work_done'    => 'Connecteur de charge remplacé',
+            'repair_notes' => 'Surveiller la batterie',
+        ])->assertSessionHas('success');
+
+        $fresh = $this->repair->fresh();
+        $this->assertSame('Connecteur oxydé', $fresh->diagnosis);
+        $this->assertSame('Connecteur de charge remplacé', $fresh->work_done);
+        $this->assertSame('Surveiller la batterie', $fresh->repair_notes);
+
+        $this->actingAs($this->technician)->get(route('technician.repairs.show', $this->repair))->assertOk()
+            ->assertSee('Connecteur de charge remplacé')
+            ->assertSee('Surveiller la batterie')
+            ->assertDontSee('name="final_cost"', false)
+            ->assertDontSee('name="technician_notes"', false);
+    }
+
+    public function test_technician_cannot_set_his_own_labor_cost(): void
+    {
+        $this->repair->update(['labor_cost' => 5_000]);
+
+        $this->actingAs($this->technician)->put(route('technician.repairs.update', $this->repair), [
+            'diagnosis' => 'Écran', 'labor_cost' => 50_000,
+        ])->assertSessionHas('success');
+
+        $this->assertSame(5_000.0, (float) $this->repair->fresh()->labor_cost);
+        $this->actingAs($this->technician)->get(route('technician.repairs.show', $this->repair))->assertOk()
+            ->assertDontSee('name="labor_cost"', false);
+    }
+
+    public function test_locked_repair_page_hides_work_form_and_part_actions(): void
+    {
+        $this->repair->update(['status' => Repair::STATUS_DELIVERED]);
+
+        $this->actingAs($this->technician)->get(route('technician.repairs.show', $this->repair))->assertOk()
+            ->assertDontSee('action="' . route('technician.repairs.update', $this->repair) . '" method="POST">', false)
+            ->assertDontSee('data-bs-target="#addPartModal"', false);
+    }
+
+    public function test_active_list_only_holds_work_still_to_do(): void
+    {
+        $done = $this->repair->replicate(['repair_number']);
+        $done->status = Repair::STATUS_READY_FOR_PICKUP;
+        $done->save();
+
+        $this->actingAs($this->technician)->get(route('technician.repairs.index'))->assertOk()
+            ->assertViewHas('repairs', fn ($p) => collect($p->items())->pluck('id')->all() === [$this->repair->id]);
+        $this->actingAs($this->technician)->get(route('technician.repairs.index', ['status' => 'repaired']))->assertOk()
+            ->assertViewHas('repairs', fn ($p) => collect($p->items())->pluck('id')->all() === [$done->id]);
+    }
+
+    public function test_status_buttons_block_double_submit(): void
+    {
+        $this->actingAs($this->technician)->get(route('technician.repairs.show', $this->repair))->assertOk()
+            ->assertSee('<form action="' . route('technician.repairs.update-status', $this->repair) . '" method="POST" class="js-once">', false)
+            ->assertSee('dataset.sent', false);
+    }
 }

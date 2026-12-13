@@ -50,6 +50,7 @@ class Repair extends Model
         'estimated_cost',
         'final_cost',
         'labor_cost',
+        'work_done',
         'parts_cost',
         'deposit_amount',
         'amount_paid',

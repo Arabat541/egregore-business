@@ -69,6 +69,13 @@
                 <i class="bi bi-wrench"></i> Mon travail
             </div>
             <div class="card-body">
+                @if($repair->isLockedForWorkshop())
+                    <dl class="mb-0">
+                        <dt>Diagnostic</dt><dd>{{ $repair->diagnosis ?: '-' }}</dd>
+                        <dt>Travaux effectués</dt><dd>{{ $repair->work_done ?: '-' }}</dd>
+                        <dt>Notes techniques</dt><dd class="mb-0" style="white-space: pre-line">{{ $repair->repair_notes ?: '-' }}</dd>
+                    </dl>
+                @else
                 <form action="{{ route('technician.repairs.update', $repair) }}" method="POST">
                     @csrf
                     @method('PUT')
@@ -91,39 +98,17 @@
                         @enderror
                     </div>
 
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="mb-3">
-                                <label class="form-label">Coût main d'œuvre (FCFA)</label>
-                                <input aria-label="Coût main d&#039;œuvre (FCFA)" type="number" class="form-control @error('labor_cost') is-invalid @enderror" 
-                                       name="labor_cost" value="{{ old('labor_cost', $repair->labor_cost) }}" min="0">
-                                @error('labor_cost')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="mb-3">
-                                <label class="form-label">Coût final total (FCFA)</label>
-                                <input aria-label="Coût final total (FCFA)" type="number" class="form-control @error('final_cost') is-invalid @enderror" 
-                                       name="final_cost" value="{{ old('final_cost', $repair->final_cost ?: $repair->estimated_cost) }}" min="0">
-                                @error('final_cost')
-                                    <div class="invalid-feedback">{{ $message }}</div>
-                                @enderror
-                            </div>
-                        </div>
-                    </div>
-
                     <div class="mb-3">
                         <label class="form-label">Notes techniques</label>
-                        <textarea aria-label="Notes techniques" class="form-control" name="technician_notes" rows="2" 
-                                  placeholder="Notes pour référence future...">{{ old('technician_notes', $repair->technician_notes) }}</textarea>
+                        <textarea aria-label="Notes techniques" class="form-control" name="repair_notes" rows="2"
+                                  placeholder="Notes pour référence future (visibles par la caisse)...">{{ old('repair_notes', $repair->repair_notes) }}</textarea>
                     </div>
 
                     <button type="submit" class="btn btn-primary">
                         <i class="bi bi-save"></i> Enregistrer
                     </button>
                 </form>
+                @endif
             </div>
         </div>
 
@@ -131,9 +116,11 @@
         <div class="card mb-3">
             <div class="card-header d-flex justify-content-between align-items-center">
                 <span><i class="bi bi-box-seam"></i> Pièces utilisées</span>
+                @if($repair->canAddParts())
                 <button type="button" class="btn btn-sm btn-success" data-bs-toggle="modal" data-bs-target="#addPartModal">
                     <i class="bi bi-plus"></i> Ajouter
                 </button>
+                @endif
             </div>
             <div class="card-body">
                 @if($repair->parts->count() > 0)
@@ -157,6 +144,7 @@
                             <td>{{ number_format($part->unit_cost, 0, ',', ' ') }} FCFA</td>
                             <td>{{ number_format($part->total_cost, 0, ',', ' ') }} FCFA</td>
                             <td>
+                                @if($repair->canAddParts())
                                 <form action="{{ route('technician.repairs.remove-part', [$repair, $part]) }}" method="POST" class="d-inline">
                                     @csrf
                                     @method('DELETE')
@@ -164,6 +152,7 @@
                                         <i class="bi bi-trash"></i>
                                     </button>
                                 </form>
+                                @endif
                             </td>
                         </tr>
                         @endforeach
@@ -238,7 +227,7 @@
                 <i class="bi bi-arrow-right-circle"></i> Changer le statut
             </div>
             <div class="card-body">
-                <form action="{{ route('technician.repairs.update-status', $repair) }}" method="POST">
+                <form action="{{ route('technician.repairs.update-status', $repair) }}" method="POST" class="js-once">
                     @csrf
                     @method('PUT')
 
@@ -358,4 +347,6 @@ document.getElementById('productSelect').addEventListener('change', function() {
     }
 });
 </script>
+
+@include('partials.submit-once')
 @endsection
