@@ -204,8 +204,8 @@
                                 @foreach($readyRepairs as $repair)
                                 <tr>
                                     <td><code>{{ $repair->repair_number }}</code></td>
-                                    <td>{{ $repair->customer->full_name }}</td>
-                                    <td>{{ $repair->customer->phone }}</td>
+                                    <td>{{ $repair->customer?->full_name ?? '-' }}@if($repair->customer?->trashed()) <span class="badge bg-secondary">Client supprimé</span>@endif</td>
+                                    <td>{{ $repair->customer?->phone ?? '-' }}</td>
                                     <td>
                                         <a href="{{ route('cashier.repairs.show', $repair) }}" class="btn btn-sm btn-primary" title="Voir" aria-label="Voir">
                                             <i class="bi bi-eye"></i>
@@ -244,7 +244,7 @@
                                 @foreach($resellersWithDebt as $reseller)
                                 <tr>
                                     <td>{{ $reseller->company_name }}</td>
-                                    <td class="text-danger fw-bold">{{ number_format($reseller->current_debt, 0, ',', ' ') }} FCFA</td>
+                                    <td class="text-danger fw-bold">{{ number_format($reseller->shop_debt, 0, ',', ' ') }} FCFA</td>
                                     <td>
                                         <a href="{{ route('cashier.reseller-payments.show', $reseller) }}" class="btn btn-sm btn-outline-primary" title="Voir" aria-label="Voir">
                                             <i class="bi bi-eye"></i>
@@ -385,6 +385,8 @@
                                     <span class="badge bg-success">Payé</span>
                                 @elseif($sale->payment_status === 'credit')
                                     <span class="badge bg-warning">Crédit</span>
+                                @elseif($sale->payment_status === 'cancelled')
+                                    <span class="badge bg-danger">Annulée</span>
                                 @endif
                             </td>
                             <td>
@@ -401,7 +403,7 @@
                 </table>
             </div>
         @else
-            <p class="text-muted text-center mb-0">Aucune vente aujourd'hui</p>
+            <p class="text-muted text-center mb-0">Aucune vente</p>
         @endif
     </div>
 </div>

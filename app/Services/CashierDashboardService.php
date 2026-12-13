@@ -41,7 +41,8 @@ final class CashierDashboardService
         $stats['today_expenses_amount']  = (float) (clone $expenseQuery)->approved()->sum('amount');
         $stats['today_pending_expenses'] = (clone $expenseQuery)->pending()->count();
 
-        $todayRepairs = Repair::where('created_by', $user->id)->today()->get();
+        $todayRepairs = Repair::where('created_by', $user->id)->today()
+            ->where('status', '!=', Repair::STATUS_CANCELLED)->get();
         $stats['today_repairs_count']       = $todayRepairs->count();
         $stats['today_repairs_labor']       = (float) $todayRepairs->sum('labor_cost');
         $stats['today_repairs_parts']       = (float) $todayRepairs->sum('parts_cost');
