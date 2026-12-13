@@ -96,7 +96,7 @@
                                     {{ $repair->reported_issue }}
                                 </small>
                             </div>
-                            <form action="{{ route('technician.repairs.take-over', $repair) }}" method="POST">
+                            <form action="{{ route('technician.repairs.take-over', $repair) }}" method="POST" class="js-once">
                                 @csrf
                                 <button type="submit" class="btn btn-sm btn-success">
                                     <i class="bi bi-hand-index"></i> Prendre
@@ -199,7 +199,7 @@
                             <th>Main d'œuvre</th>
                             <th>Ma part ({{ $stats['tech_share_percent'] }}%)</th>
                             <th>Statut</th>
-                            <th>Date</th>
+                            <th>Livrée / réparée le</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -209,9 +209,15 @@
                             <td>{{ $repair->customer->full_name ?? '-' }}</td>
                             <td>{{ $repair->device_brand }} {{ $repair->device_model }}</td>
                             <td>{{ number_format($repair->labor_cost, 0, ',', ' ') }} F</td>
-                            <td class="text-success fw-bold">{{ number_format($repair->labor_cost * $stats['tech_share_percent'] / 100, 0, ',', ' ') }} F</td>
+                            @if($repair->status === \App\Models\Repair::STATUS_DELIVERED)
+                                <td class="text-success fw-bold">{{ number_format($repair->labor_cost * $stats['tech_share_percent'] / 100, 0, ',', ' ') }} F</td>
+                            @else
+                                {{-- La part n'est acquise qu'à la livraison au client --}}
+                                <td class="text-muted small">à la livraison</td>
+                            @endif
                             <td><span class="badge bg-{{ $repair->status_color }}">{{ $repair->status_label }}</span></td>
-                            <td>{{ $repair->repaired_at ? $repair->repaired_at->format('d/m/Y') : '-' }}</td>
+                            @php $doneAt = $repair->delivered_at ?? $repair->repaired_at; @endphp
+                            <td>{{ $doneAt ? $doneAt->format('d/m/Y') : '-' }}</td>
                         </tr>
                         @endforeach
                     </tbody>
@@ -227,4 +233,6 @@
         @endif
     </div>
 </div>
+
+@include('partials.submit-once')
 @endsection

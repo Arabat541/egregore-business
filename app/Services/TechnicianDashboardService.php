@@ -14,6 +14,7 @@ final class TechnicianDashboardService
     /**
      * CA du technicien = part sur la main d'œuvre des réparations livrées,
      * net des déductions SAV (pièces défectueuses remplacées à sa charge).
+     * Comptée à la date de livraison, comme sur le tableau de bord admin.
      *
      * @return array<string,mixed>
      */
@@ -24,7 +25,7 @@ final class TechnicianDashboardService
 
         $laborDayTotal = Repair::forTechnician($technician->id)
             ->where('status', Repair::STATUS_DELIVERED)
-            ->whereDate('repaired_at', today())
+            ->whereDate('delivered_at', today())
             ->sum('labor_cost');
         $caDayBrut = $laborDayTotal * $techShare;
 
@@ -32,8 +33,8 @@ final class TechnicianDashboardService
 
         $laborMonthTotal = Repair::forTechnician($technician->id)
             ->where('status', Repair::STATUS_DELIVERED)
-            ->whereMonth('repaired_at', now()->month)
-            ->whereYear('repaired_at', now()->year)
+            ->whereMonth('delivered_at', now()->month)
+            ->whereYear('delivered_at', now()->year)
             ->sum('labor_cost');
         $caMonthBrut = $laborMonthTotal * $techShare;
 

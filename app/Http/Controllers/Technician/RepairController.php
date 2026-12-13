@@ -86,7 +86,9 @@ class RepairController extends Controller
             return back()->with('error', 'Cette réparation n\'est pas disponible.');
         }
 
-        $repair->assignTechnician(auth()->id());
+        if (!$repair->claimFor(auth()->id())) {
+            return back()->with('error', 'Cette réparation vient d\'être prise en charge par un autre technicien.');
+        }
 
         ActivityLog::log('update', $repair, null, ['technician_id' => auth()->id()], "Prise en charge réparation #{$repair->repair_number}");
 

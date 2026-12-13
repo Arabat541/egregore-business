@@ -177,5 +177,5 @@
     </div>
     @endif
 
-@include('cashier.cash-register.partials.once')
+@include('partials.submit-once')
 @endsection

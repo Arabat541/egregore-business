@@ -355,6 +355,25 @@ class Repair extends Model
         ]);
     }
 
+    /**
+     * Prise en charge d'une réparation libre, en une seule écriture : si deux
+     * techniciens cliquent en même temps, seul le premier l'obtient.
+     */
+    public function claimFor(int $technicianId): bool
+    {
+        $claimed = static::withoutGlobalScopes()
+            ->whereKey($this->id)
+            ->whereNull('technician_id')
+            ->where('status', self::STATUS_PAID_PENDING_DIAGNOSIS)
+            ->update(['technician_id' => $technicianId, 'status' => self::STATUS_IN_DIAGNOSIS, 'updated_at' => now()]) === 1;
+
+        if ($claimed) {
+            $this->refresh();
+        }
+
+        return $claimed;
+    }
+
     public function assignTechnician(int $technicianId): void
     {
         $this->update([

@@ -24,8 +24,14 @@ class DashboardController extends Controller
         $user = auth()->user();
 
         // Réparations assignées au technicien
+        // Travail encore à faire : les appareils réparés, prêts ou non réparables vont dans « Terminées ».
         $myRepairs = Repair::forTechnician($user->id)
-            ->pending()
+            ->whereIn('status', [
+                Repair::STATUS_PAID_PENDING_DIAGNOSIS,
+                Repair::STATUS_IN_DIAGNOSIS,
+                Repair::STATUS_WAITING_PARTS,
+                Repair::STATUS_IN_REPAIR,
+            ])
             ->with('customer')
             // CASE plutôt que FIELD() : portable MySQL/SQLite (FIELD() n'existe
             // pas sous SQLite, utilisé par la suite de tests).
@@ -53,9 +59,9 @@ class DashboardController extends Controller
 
         // Réparations terminées et livrées (historique)
         $deliveredRepairs = Repair::forTechnician($user->id)
-            ->whereIn('status', [Repair::STATUS_DELIVERED, Repair::STATUS_REPAIRED, Repair::STATUS_READY_FOR_PICKUP])
+            ->whereIn('status', [Repair::STATUS_DELIVERED, Repair::STATUS_REPAIRED, Repair::STATUS_READY_FOR_PICKUP, Repair::STATUS_UNREPAIRABLE])
             ->with('customer')
-            ->latest('repaired_at')
+            ->orderByRaw('COALESCE(delivered_at, repaired_at, updated_at) DESC')
             ->take(10)
             ->get();
 
