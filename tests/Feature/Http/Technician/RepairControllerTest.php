@@ -192,4 +192,12 @@ final class RepairControllerTest extends TestCase
             ->assertSee('<form action="' . route('technician.repairs.update-status', $this->repair) . '" method="POST" class="js-once">', false)
             ->assertSee('dataset.sent', false);
     }
+
+    public function test_status_button_value_is_still_sent_when_double_submit_guard_disables_it(): void
+    {
+        // Le bouton cliqué porte name="status" : désactivé, il n'enverrait plus sa valeur.
+        $this->actingAs($this->technician)->get(route('technician.repairs.show', $this->repair))->assertOk()
+            ->assertSee('hidden.name = e.submitter.name', false)
+            ->assertSee('hidden.value = e.submitter.value', false);
+    }
 }
