@@ -100,10 +100,25 @@ final class StockReportService
     //  Rotation & produits dormants
     // ──────────────────────────────────────────────────────────────
 
-    public function getStockRotation(?int $shopId, ?int $categoryId, int $days = 30, int $limit = 20): Collection
+    /**
+     * Période du rapport, journées entières. Par défaut : les 30 derniers jours.
+     *
+     * @return array{0:Carbon,1:Carbon}
+     */
+    private function period(?Carbon $from, ?Carbon $to): array
     {
+        return [
+            ($from ?? Carbon::now()->subDays(30))->copy()->startOfDay(),
+            ($to ?? Carbon::now())->copy()->endOfDay(),
+        ];
+    }
+
+    public function getStockRotation(?int $shopId, ?int $categoryId, ?Carbon $from = null, ?Carbon $to = null, int $limit = 20): Collection
+    {
+        $period = $this->period($from, $to);
+
         // Ventes réelles de la boutique choisie : les ventes annulées ne comptent pas.
-        return SaleItem::where('created_at', '>=', Carbon::now()->subDays($days))
+        return SaleItem::whereBetween('created_at', $period)
             ->whereHas('sale', fn($s) => $s->withoutGlobalScope('shop')
                 ->where('payment_status', '!=', 'cancelled')
                 ->when($shopId, fn($q) => $q->where('shop_id', $shopId)))
@@ -116,14 +131,16 @@ final class StockReportService
             ->get();
     }
 
-    public function getDormantProducts(?int $shopId, ?int $categoryId, int $days = 30): Collection
+    public function getDormantProducts(?int $shopId, ?int $categoryId, ?Carbon $from = null, ?Carbon $to = null): Collection
     {
+        $period = $this->period($from, $to);
+
         return $this->baseQuery($shopId, $categoryId)
             ->where('is_active', true)
             ->where('quantity_in_stock', '>', 0)
-            ->whereDoesntHave('saleItems', function ($q) use ($days) {
+            ->whereDoesntHave('saleItems', function ($q) use ($period) {
                 // Une vente annulée ne sort pas le produit de la liste des dormants
-                $q->where('created_at', '>=', Carbon::now()->subDays($days))
+                $q->whereBetween('created_at', $period)
                   ->whereHas('sale', fn($s) => $s->withoutGlobalScope('shop')->where('payment_status', '!=', 'cancelled'));
             })
             ->get();
@@ -133,12 +150,14 @@ final class StockReportService
     //  Mouvements récents
     // ──────────────────────────────────────────────────────────────
 
-    public function getRecentMovements(?int $shopId, int $limit = 20): Collection
+    /** Derniers mouvements de la période (les plus récents d'abord). */
+    public function getRecentMovements(?int $shopId, ?Carbon $from = null, ?Carbon $to = null, int $limit = 50): Collection
     {
-        $q = StockMovement::withoutGlobalScope('shop')->with(['product', 'user']);
+        $q = StockMovement::withoutGlobalScope('shop')->with(['product', 'user'])
+            ->whereBetween('created_at', $this->period($from, $to));
         if ($shopId) $q->where('shop_id', $shopId);
 
-        return $q->latest()->limit($limit)->get();
+        return $q->latest()->latest('id')->limit($limit)->get();
     }
 
     // ──────────────────────────────────────────────────────────────

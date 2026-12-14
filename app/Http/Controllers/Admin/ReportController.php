@@ -192,6 +192,16 @@ class ReportController extends Controller
         $shops      = Shop::active()->orderBy('name')->get();
         $categories = Category::where('is_active', true)->orderBy('name')->get();
 
+        // Période de la rotation, des dormants et des mouvements (30 derniers jours par défaut).
+        // Les valeurs de stock restent l'état d'aujourd'hui : la base ne garde pas le stock passé.
+        $from = $this->dateParam($request, 'start_date') ?? Carbon::now()->subDays(30)->startOfDay();
+        $to   = $this->dateParam($request, 'end_date') ?? Carbon::now()->startOfDay();
+        if ($from->gt($to)) {
+            [$from, $to] = [$to, $from];
+        }
+        $startDate = $from->format('Y-m-d');
+        $endDate   = $to->format('Y-m-d');
+
         [
             'totalStockValue'   => $totalStockValue,
             'totalSellingValue' => $totalSellingValue,
@@ -205,17 +215,31 @@ class ReportController extends Controller
         $stockByCategory = $this->stockService->getByCategory($shopId, $categoryId);
         $productsToOrder = $this->stockService->getProductsToOrder($shopId, $categoryId);
         $mostProfitable  = $this->stockService->getMostProfitable($shopId, $categoryId);
-        $stockRotation   = $this->stockService->getStockRotation($shopId, $categoryId);
-        $dormantProducts = $this->stockService->getDormantProducts($shopId, $categoryId);
-        $recentMovements = $this->stockService->getRecentMovements($shopId);
+        $stockRotation   = $this->stockService->getStockRotation($shopId, $categoryId, $from, $to);
+        $dormantProducts = $this->stockService->getDormantProducts($shopId, $categoryId, $from, $to);
+        $recentMovements = $this->stockService->getRecentMovements($shopId, $from, $to);
 
         return view('admin.reports.stock', compact(
             'totalStockValue', 'totalSellingValue', 'potentialProfit',
             'totalProducts', 'activeProducts', 'outOfStock', 'lowStock',
             'stockByCategory', 'productsToOrder', 'mostProfitable',
             'stockRotation', 'dormantProducts', 'recentMovements',
-            'shops', 'shopId', 'categories', 'categoryId'
+            'shops', 'shopId', 'categories', 'categoryId', 'startDate', 'endDate'
         ));
+    }
+
+    /** Date AAAA-MM-JJ valide du formulaire, sinon null (valeur par défaut appliquée). */
+    private function dateParam(Request $request, string $key): ?Carbon
+    {
+        $value = (string) $request->get($key, '');
+        if (! preg_match('/^\d{4}-\d{2}-\d{2}$/', $value)) {
+            return null;
+        }
+        try {
+            return Carbon::createFromFormat('!Y-m-d', $value);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     // ─────────────────────────────────────────────────────────

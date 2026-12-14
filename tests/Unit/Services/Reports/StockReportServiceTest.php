@@ -11,6 +11,7 @@ use App\Models\SaleItem;
 use App\Models\Shop;
 use App\Models\User;
 use App\Services\Reports\StockReportService;
+use Carbon\Carbon;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -103,5 +104,96 @@ final class StockReportServiceTest extends TestCase
 
         $page = $this->actingAs($admin)->get(route('admin.reports.stock', ['shop_id' => $this->shop->id, 'category_id' => $this->category->id]))->assertOk();
         $this->assertMatchesRegularExpression('#type=stock[^"]*shop_id=' . $this->shop->id . '[^"]*category_id=' . $this->category->id . '#', html_entity_decode($page->getContent()));
+    }
+
+    private function sellOn(Product $product, int $qty, string $date): void
+    {
+        $this->sell($product, $qty);
+        $sale = Sale::withoutGlobalScopes()->latest('id')->first();
+        Sale::withoutGlobalScopes()->whereKey($sale->id)->update(['created_at' => $date]);
+        SaleItem::where('sale_id', $sale->id)->update(['created_at' => $date]);
+    }
+
+    private function movementOn(Product $product, string $type, int $qty, string $date): void
+    {
+        $m = \App\Models\StockMovement::withoutGlobalScopes()->create([
+            'shop_id' => $product->shop_id, 'product_id' => $product->id, 'user_id' => $this->cashier->id,
+            'type' => $type, 'quantity' => $qty, 'quantity_before' => 10, 'quantity_after' => 10 + $qty,
+            'reason' => 'Mouvement ' . $date,
+        ]);
+        \App\Models\StockMovement::withoutGlobalScopes()->whereKey($m->id)->update(['created_at' => $date]);
+    }
+
+    public function test_rotation_counts_only_sales_inside_the_chosen_period(): void
+    {
+        $p = $this->product('Écran période');
+        $this->sellOn($p, 2, '2026-03-05 10:00:00');
+        $this->sellOn($p, 3, '2026-03-20 18:00:00');   // dernier jour de la période, en soirée
+        $this->sellOn($p, 7, '2026-04-02 09:00:00');   // après la période
+
+        $rotation = $this->service->getStockRotation($this->shop->id, null, Carbon::parse('2026-03-01'), Carbon::parse('2026-03-20'))->keyBy('product_id');
+
+        $this->assertEquals(5, $rotation[$p->id]->sold_qty);
+    }
+
+    public function test_dormant_products_are_those_without_sale_inside_the_chosen_period(): void
+    {
+        $soldBefore = $this->product('Vendu avant');
+        $soldInside = $this->product('Vendu pendant');
+        $this->sellOn($soldBefore, 1, '2026-02-10 10:00:00');
+        $this->sellOn($soldInside, 1, '2026-03-10 10:00:00');
+
+        $dormant = $this->service->getDormantProducts($this->shop->id, null, Carbon::parse('2026-03-01'), Carbon::parse('2026-03-31'))->pluck('name')->all();
+
+        $this->assertContains('Vendu avant', $dormant);
+        $this->assertNotContains('Vendu pendant', $dormant);
+    }
+
+    public function test_movements_are_those_of_the_chosen_period(): void
+    {
+        $p = $this->product('Écran mouvements');
+        $this->movementOn($p, 'entry', 4, '2026-02-28 23:00:00');
+        $this->movementOn($p, 'sale', -1, '2026-03-15 12:00:00');
+        $this->movementOn($p, 'entry', 6, '2026-03-31 20:00:00');
+        $this->movementOn($p, 'entry', 9, '2026-04-01 08:00:00');
+
+        $reasons = $this->service->getRecentMovements($this->shop->id, Carbon::parse('2026-03-01'), Carbon::parse('2026-03-31'))->pluck('reason')->all();
+
+        $this->assertEquals(['Mouvement 2026-03-31 20:00:00', 'Mouvement 2026-03-15 12:00:00'], $reasons);
+    }
+
+    public function test_stock_report_page_filters_by_date_and_names_movement_types(): void
+    {
+        $admin = User::factory()->create(['shop_id' => null, 'is_active' => true]);
+        $admin->assignRole('admin');
+        $p = $this->product('Écran page');
+        $this->sellOn($p, 2, '2026-03-10 10:00:00');
+        $this->movementOn($p, 'sale', -2, '2026-03-10 10:00:00');
+        $this->movementOn($p, 'purchase', 5, '2026-01-10 10:00:00');   // hors période
+
+        $html = $this->actingAs($admin)->get(route('admin.reports.stock', [
+            'shop_id' => $this->shop->id, 'start_date' => '2026-03-01', 'end_date' => '2026-03-31',
+        ]))->assertOk()
+            ->assertSee('name="start_date"', false)->assertSee('value="2026-03-01"', false)
+            ->assertSee('name="end_date"', false)->assertSee('value="2026-03-31"', false)
+            ->assertSee('Rotation du stock du 01/03/2026 au 31/03/2026')
+            ->assertSee('Sans vente du 01/03/2026 au 31/03/2026')
+            ->assertSee('Mouvements de stock du 01/03/2026 au 31/03/2026')
+            ->assertSee('Mouvement 2026-03-10 10:00:00')
+            ->assertDontSee('Mouvement 2026-01-10 10:00:00')
+            ->getContent();
+
+        // Le type réel du mouvement est affiché, et non « Ajustement » pour tout.
+        $this->assertMatchesRegularExpression('#badge bg-danger">\s*Vente\s*</span>#', $html);
+    }
+
+    public function test_stock_report_defaults_to_the_last_30_days(): void
+    {
+        $admin = User::factory()->create(['shop_id' => null, 'is_active' => true]);
+        $admin->assignRole('admin');
+
+        $this->actingAs($admin)->get(route('admin.reports.stock'))->assertOk()
+            ->assertSee('value="' . now()->subDays(30)->format('Y-m-d') . '"', false)
+            ->assertSee('value="' . now()->format('Y-m-d') . '"', false);
     }
 }

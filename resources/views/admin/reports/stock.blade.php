@@ -62,7 +62,15 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
+                    <label class="form-label">Du</label>
+                    <input type="date" name="start_date" class="form-control" aria-label="Date de début" value="{{ $startDate }}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label">Au</label>
+                    <input type="date" name="end_date" class="form-control" aria-label="Date de fin" value="{{ $endDate }}">
+                </div>
+                <div class="col-md-2">
                     <button type="submit" class="btn btn-primary">
                         <i class="bi bi-filter me-2"></i>Filtrer
                     </button>
@@ -71,9 +79,14 @@
                     </a>
                 </div>
             </form>
+            <small class="text-muted d-block mt-2">
+                Les dates s'appliquent à la rotation, aux produits dormants et aux mouvements.
+                Valeurs, ruptures et produits à commander : état du stock aujourd'hui.
+            </small>
         </div>
     </div>
     @endif
+    @php $periodLabel = 'du ' . \Carbon\Carbon::parse($startDate)->format('d/m/Y') . ' au ' . \Carbon\Carbon::parse($endDate)->format('d/m/Y'); @endphp
 
     <!-- KPIs Principaux -->
     <div class="row g-4 mb-4">
@@ -244,7 +257,7 @@
             <div class="card border-0 shadow-sm h-100">
                 <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
                     <h5 class="mb-0">
-                        <i class="bi bi-arrow-repeat me-2"></i>Rotation du Stock (30 jours)
+                        <i class="bi bi-arrow-repeat me-2"></i>Rotation du stock {{ $periodLabel }}
                     </h5>
                     <span class="badge bg-success">Best sellers</span>
                 </div>
@@ -290,7 +303,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="5"><x-empty-state compact title="Aucune vente sur 30 jours" /></td>
+                                        <td colspan="5"><x-empty-state compact :title="'Aucune vente ' . $periodLabel" /></td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -416,7 +429,7 @@
             <div class="card border-0 shadow-sm">
                 <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
                     <h5 class="mb-0">
-                        <i class="bi bi-moon me-2"></i>Produits Dormants (Sans vente depuis 30 jours)
+                        <i class="bi bi-moon me-2"></i>Produits dormants (Sans vente {{ $periodLabel }})
                     </h5>
                     <span class="badge bg-secondary">{{ $dormantProducts->count() }} produits</span>
                 </div>
@@ -424,7 +437,7 @@
                     @if($dormantProducts->count() > 0)
                         <div class="alert alert-info border-0 mb-3">
                             <i class="bi bi-info-circle me-2"></i>
-                            Ces produits n'ont pas été vendus depuis 30 jours. Envisagez des promotions ou une révision des prix.
+                            Ces produits n'ont pas été vendus {{ $periodLabel }}. Envisagez des promotions ou une révision des prix.
                         </div>
                         <div class="row">
                             @foreach($dormantProducts->take(12) as $product)
@@ -461,7 +474,7 @@
             <div class="card border-0 shadow-sm">
                 <div class="card-header bg-white border-0">
                     <h5 class="mb-0">
-                        <i class="bi bi-clock-history me-2"></i>Derniers Mouvements de Stock
+                        <i class="bi bi-clock-history me-2"></i>Mouvements de stock {{ $periodLabel }} <small class="text-muted">(50 derniers)</small>
                     </h5>
                 </div>
                 <div class="card-body">
@@ -483,13 +496,7 @@
                                         <td>{{ $movement->created_at->format('d/m/Y H:i') }}</td>
                                         <td>{{ $movement->product->name ?? 'Produit supprimé' }}</td>
                                         <td>
-                                            @if($movement->type == 'in')
-                                                <span class="badge bg-success">Entrée</span>
-                                            @elseif($movement->type == 'out')
-                                                <span class="badge bg-danger">Sortie</span>
-                                            @else
-                                                <span class="badge bg-warning">Ajustement</span>
-                                            @endif
+                                            <span class="badge bg-{{ $movement->type_color }}">{{ $movement->type_label }}</span>
                                         </td>
                                         <td class="text-center">
                                             <strong class="{{ $movement->quantity > 0 ? 'text-success' : 'text-danger' }}">
@@ -501,7 +508,7 @@
                                     </tr>
                                 @empty
                                     <tr>
-                                        <td colspan="6"><x-empty-state compact title="Aucun mouvement récent" /></td>
+                                        <td colspan="6"><x-empty-state compact title="Aucun mouvement sur la période" /></td>
                                     </tr>
                                 @endforelse
                             </tbody>
