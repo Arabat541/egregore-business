@@ -29,6 +29,19 @@ class PurchasePriceHistory extends Model
         'changed_at' => 'datetime',
     ];
 
+    /** Origine en clair pour les écrans. */
+    public function getSourceLabelAttribute(): string
+    {
+        return match ($this->source) {
+            self::SOURCE_CREATION       => 'Création du produit',
+            self::SOURCE_SUPPLIER_ORDER => 'Réception commande',
+            self::SOURCE_STOCK_ENTRY    => 'Entrée de stock',
+            self::SOURCE_PRODUCT_EDIT   => 'Modification fiche',
+            self::SOURCE_BACKFILL       => 'Reprise de l\'historique',
+            default                     => $this->source,
+        };
+    }
+
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class)->withTrashed();

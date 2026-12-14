@@ -91,6 +91,9 @@
                     <a href="{{ route('admin.reports.stock') }}" class="btn btn-info">
                         <i class="bi bi-arrow-right-circle me-2"></i>Consulter
                     </a>
+                    <a href="{{ route('admin.reports.stock-evolution') }}" class="btn btn-outline-info mt-2">
+                        <i class="bi bi-graph-up me-2"></i>Évolution du stock
+                    </a>
                 </div>
             </div>
         </div>

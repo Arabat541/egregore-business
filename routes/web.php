@@ -336,6 +336,9 @@ Route::prefix('admin')
         Route::get('/reports/sales', [ReportController::class, 'sales'])->name('reports.sales');
         Route::get('/reports/repairs', [ReportController::class, 'repairs'])->name('reports.repairs');
         Route::get('/reports/stock', [ReportController::class, 'stock'])->name('reports.stock');
+        Route::get('/reports/stock-evolution', [\App\Http\Controllers\Admin\StockEvolutionController::class, 'index'])->name('reports.stock-evolution');
+        Route::get('/reports/stock-evolution/products/{product}', [\App\Http\Controllers\Admin\StockEvolutionController::class, 'product'])
+            ->whereNumber('product')->name('reports.stock-evolution.product');
         Route::get('/reports/financial', [ReportController::class, 'financial'])->name('reports.financial');
         Route::get('/reports/customers', [ReportController::class, 'customers'])->name('reports.customers');
         Route::get('/reports/sav', [ReportController::class, 'sav'])->name('reports.sav');

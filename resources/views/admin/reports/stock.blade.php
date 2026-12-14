@@ -22,6 +22,9 @@
             </nav>
         </div>
         <div class="btn-group">
+            <a href="{{ route('admin.reports.stock-evolution', ['shop_id' => $shopId ?? '', 'category_id' => $categoryId ?? '']) }}" class="btn btn-outline-primary">
+                <i class="bi bi-graph-up me-2"></i>Évolution du stock
+            </a>
             <a href="{{ route('admin.reports.export', ['type' => 'stock', 'shop_id' => $shopId ?? '', 'category_id' => $categoryId ?? '']) }}" class="btn btn-outline-success">
                 <i class="bi bi-download me-2"></i>Exporter CSV
             </a>
