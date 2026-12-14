@@ -34,3 +34,6 @@ prepare-hostinger.ps1
 phpstan-output.json
 # Mise à jour Hostinger : accès propres à ce PC
 /deploy/config.ps1
+
+# Documents de conception et plans : gardés en local, jamais sur GitHub
+/docs/
