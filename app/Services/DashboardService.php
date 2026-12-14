@@ -223,7 +223,24 @@ final class DashboardService
             ->when($shopId, fn($q) => $q->whereHas('savTicket', fn($t) => $t->withoutGlobalScope('shop')->where('shop_id', $shopId)))
             ->sum('defective_part_cost');
 
+        // Bénéfice réparations du mois : main d'œuvre + marge sur les pièces
+        // (prix normal facturé − prix d'achat figé), puis après la part versée au
+        // technicien, calculée comme sur son tableau de bord (jamais négative).
+        $monthRepairCount         = $monthDeliveredRepairs->count();
+        $monthRepairPartsPurchase = (float) \App\Models\RepairPart::whereIn('repair_id', $monthDeliveredRepairs->pluck('id'))
+            ->sum(DB::raw('repair_parts.quantity * repair_parts.purchase_cost'));
+        $monthRepairPartsMargin   = $monthRepairPartsTotal - $monthRepairPartsPurchase;
+        $monthRepairProfit        = $monthRepairLaborTotal + $monthRepairPartsMargin;
+        $monthRepairTechPayout    = max(0.0, $monthRepairLaborTotal * $techSharePercent / 100 - $monthSavRepairDeductions);
+
         return [
+            'month_repair_count'             => $monthRepairCount,
+            'month_repair_parts_purchase'    => $monthRepairPartsPurchase,
+            'month_repair_parts_margin'      => $monthRepairPartsMargin,
+            'month_repair_profit'            => $monthRepairProfit,
+            'month_repair_profit_avg'        => $monthRepairCount > 0 ? $monthRepairProfit / $monthRepairCount : 0.0,
+            'month_repair_tech_payout'       => $monthRepairTechPayout,
+            'month_repair_profit_after_tech' => $monthRepairProfit - $monthRepairTechPayout,
             'pending_repairs'             => Repair::pending()->when($shopId, fn($q) => $q->where('shop_id', $shopId))->count(),
             'today_repairs'               => Repair::today()->when($shopId, fn($q) => $q->where('shop_id', $shopId))->count(),
             'stale_repairs'               => Repair::pending()

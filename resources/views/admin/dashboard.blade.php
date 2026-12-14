@@ -227,6 +227,38 @@
     </div>
 </div>
 
+<!-- Bénéfice réparations du mois : main d'œuvre + marge sur les pièces -->
+@php $fmt = fn ($v) => number_format($v ?? 0, 0, ',', ' '); @endphp
+<div class="row g-4 mb-4">
+    <div class="col-12">
+        <div class="card border-success">
+            <div class="card-body">
+                <div class="row align-items-center g-3">
+                    <div class="col-md-4">
+                        <h6 class="text-muted mb-1"><i class="bi bi-tools me-1"></i>Bénéfice réparations (mois)</h6>
+                        <h2 class="text-success mb-1">{{ $fmt($stats['month_repair_profit'] ?? 0) }} <small>F</small></h2>
+                        <small class="text-muted">{{ $stats['month_repair_count'] ?? 0 }} réparations livrées · main d'œuvre + marge sur les pièces</small>
+                    </div>
+                    <div class="col-md-8">
+                        <table class="table table-sm mb-0">
+                            <tbody>
+                                <tr><td>Main d'œuvre</td><td class="text-end">{{ $fmt($stats['month_repair_labor'] ?? 0) }} F</td></tr>
+                                <tr><td>Pièces au prix normal</td><td class="text-end">{{ $fmt($stats['month_repair_parts'] ?? 0) }} F</td></tr>
+                                <tr><td>Pièces au prix d'achat</td><td class="text-end">− {{ $fmt($stats['month_repair_parts_purchase'] ?? 0) }} F</td></tr>
+                                <tr><td>Marge sur les pièces</td><td class="text-end">{{ $fmt($stats['month_repair_parts_margin'] ?? 0) }} F</td></tr>
+                                <tr class="fw-bold"><td>Moyenne par réparation</td><td class="text-end">{{ $fmt($stats['month_repair_profit_avg'] ?? 0) }} F</td></tr>
+                                <tr><td>Part technicien ({{ $stats['tech_share_percent'] ?? 0 }} %, moins SAV déduit)</td><td class="text-end">− {{ $fmt($stats['month_repair_tech_payout'] ?? 0) }} F</td></tr>
+                                <tr class="fw-bold text-success"><td>Après part technicien</td><td class="text-end">{{ $fmt($stats['month_repair_profit_after_tech'] ?? 0) }} F</td></tr>
+                            </tbody>
+                        </table>
+                        <small class="text-muted">Loyer, salaires et autres charges non inclus : voir Dépenses.</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Statistiques Dépenses -->
 <div class="row g-4 mb-4">
     <div class="col-md-3">
