@@ -121,7 +121,11 @@ final class SupplierOrderService
                         : $unitPrice;
 
                     $product->increment('quantity_in_stock', $receivedQty);
+                    $product->priceChangeSource    = \App\Models\PurchasePriceHistory::SOURCE_SUPPLIER_ORDER;
+                    $product->priceChangeReference = $order->reference;
                     $product->update(['purchase_price' => round($newCmp, 2)]);
+                    // Pas de changement de prix : l'origine ne doit pas servir au prochain changement.
+                    $product->priceChangeSource = $product->priceChangeReference = null;
 
                     StockMovement::create([
                         'shop_id'        => $order->shop_id,
@@ -131,6 +135,7 @@ final class SupplierOrderService
                         'quantity'       => $receivedQty,
                         'quantity_before' => $stockBefore,
                         'quantity_after' => $stockBefore + $receivedQty,
+                        'unit_cost'      => $unitPrice, // prix payé, pas le coût moyen
                         'reference'      => $order->reference,
                         'reason'         => "Réapprovisionnement fournisseur: {$order->supplier->company_name}",
                         'moveable_type'  => SupplierOrder::class,

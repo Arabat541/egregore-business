@@ -322,4 +322,56 @@ final class SupplierOrderServiceTest extends TestCase
             'unit_price'  => 3_000.0,
         ]);
     }
+
+    /** @return array{0:Product,1:SupplierOrder,2:SupplierOrderItem} stock 10 à 1 000, commande de 10 à $price */
+    private function orderAt(float $price): array
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'purchase_price' => 1_000.0]);
+        $order   = SupplierOrder::create([
+            'shop_id' => $this->shop->id, 'supplier_id' => $this->supplier->id, 'user_id' => $this->user->id,
+            'reference' => 'CMD-PRIX-' . $product->id, 'status' => 'draft', 'order_date' => today()->toDateString(), 'total_amount' => 0,
+        ]);
+        $item = SupplierOrderItem::create([
+            'supplier_order_id' => $order->id, 'product_id' => $product->id, 'product_name' => $product->name,
+            'quantity_ordered' => 10, 'quantity_received' => 0, 'unit_price' => $price, 'total_price' => 10 * $price,
+        ]);
+
+        return [$product, $order, $item];
+    }
+
+    private function receive(SupplierOrder $order, SupplierOrderItem $item, float $price): void
+    {
+        $this->service->receiveOrder($order, [['item_id' => $item->id, 'quantity_received' => 10, 'unit_price' => $price]], null, $this->user->id);
+    }
+
+    public function test_reception_records_average_cost_change_with_order_reference(): void
+    {
+        [$product, $order, $item] = $this->orderAt(2_000.0);
+        $this->receive($order, $item, 2_000.0);
+
+        $last = \App\Models\PurchasePriceHistory::where('product_id', $product->id)->orderByDesc('id')->first();
+        $this->assertEquals(1_000, $last->old_price);
+        $this->assertEquals(1_500, $last->new_price);
+        $this->assertSame('supplier_order', $last->source);
+        $this->assertSame($order->reference, $last->reference);
+    }
+
+    public function test_reception_movement_keeps_price_paid_not_average_cost(): void
+    {
+        [$product, $order, $item] = $this->orderAt(2_000.0);
+        $this->receive($order, $item, 2_000.0);
+
+        $mv = \App\Models\StockMovement::withoutGlobalScopes()->where('product_id', $product->id)->where('type', 'purchase')->first();
+        $this->assertEquals(2_000, $mv->unit_cost);
+    }
+
+    public function test_reception_without_price_change_still_stores_price_paid(): void
+    {
+        [$product, $order, $item] = $this->orderAt(1_000.0);
+        $this->receive($order, $item, 1_000.0);
+
+        $this->assertSame(1, \App\Models\PurchasePriceHistory::where('product_id', $product->id)->count(), 'Seulement la ligne de création');
+        $mv = \App\Models\StockMovement::withoutGlobalScopes()->where('product_id', $product->id)->where('type', 'purchase')->first();
+        $this->assertEquals(1_000, $mv->unit_cost);
+    }
 }

@@ -6,6 +6,7 @@ namespace App\Observers;
 
 use App\Models\Notification;
 use App\Models\Product;
+use App\Models\PurchasePriceHistory;
 use App\Services\NotificationService;
 
 class ProductObserver
@@ -22,7 +23,7 @@ class ProductObserver
      */
     public function created(Product $product): void
     {
-        //
+        $this->recordPurchasePrice($product, null, PurchasePriceHistory::SOURCE_CREATION);
     }
 
     /**
@@ -35,6 +36,31 @@ class ProductObserver
         if ($product->isDirty('quantity_in_stock') || $product->wasChanged('quantity_in_stock')) {
             $this->checkStockLevel($product);
         }
+
+        if ($product->wasChanged('purchase_price')) {
+            $old = $product->getOriginal('purchase_price');
+            if ($old === null || (float) $old !== (float) $product->purchase_price) {
+                $this->recordPurchasePrice($product, $old, PurchasePriceHistory::SOURCE_PRODUCT_EDIT);
+            }
+        }
+    }
+
+    /** Garde le prix d'achat qui vient d'être fixé, avec l'origine posée par l'appelant. */
+    protected function recordPurchasePrice(Product $product, mixed $oldPrice, string $defaultSource): void
+    {
+        PurchasePriceHistory::create([
+            'product_id' => $product->id,
+            'shop_id'    => $product->shop_id,
+            'old_price'  => $oldPrice,
+            'new_price'  => (float) $product->purchase_price,
+            'source'     => $product->priceChangeSource ?? $defaultSource,
+            'reference'  => $product->priceChangeReference,
+            'user_id'    => auth()->id(),
+            'changed_at' => now(),
+        ]);
+
+        $product->priceChangeSource    = null;
+        $product->priceChangeReference = null;
     }
 
     /**

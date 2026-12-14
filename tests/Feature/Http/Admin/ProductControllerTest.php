@@ -318,4 +318,32 @@ final class ProductControllerTest extends TestCase
         $this->assertSame('SKU-GARDE', $product->sku, 'La référence n\'est pas libérée si la suppression est refusée');
         $this->assertSame(7, (int) $product->quantity_in_stock);
     }
+
+    public function test_stock_entry_with_new_price_records_stock_entry_source(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'category_id' => $this->category->id, 'quantity_in_stock' => 5, 'purchase_price' => 1_000]);
+
+        $this->actingAs($this->admin)->post(route('admin.products.store-stock-entry', $product), [
+            'quantity' => 5, 'unit_price' => 1_300, 'reference' => 'BL-42',
+        ])->assertRedirect(route('admin.products.show', $product));
+
+        $last = \App\Models\PurchasePriceHistory::where('product_id', $product->id)->orderByDesc('id')->first();
+        $this->assertSame(['stock_entry', 'BL-42'], [$last->source, $last->reference]);
+        $this->assertEquals(1_300, $last->new_price);
+        $mv = \App\Models\StockMovement::withoutGlobalScopes()->where('product_id', $product->id)->where('type', 'entry')->latest('id')->first();
+        $this->assertEquals(1_300, $mv->unit_cost);
+    }
+
+    public function test_product_edit_records_product_edit_source(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'category_id' => $this->category->id, 'purchase_price' => 2_000]);
+
+        $this->actingAs($this->admin)->put(route('admin.products.update', $product), $this->baseProductPayload(['purchase_price' => 900]));
+
+        $last = \App\Models\PurchasePriceHistory::where('product_id', $product->id)->orderByDesc('id')->first();
+        $this->assertSame('product_edit', $last->source);
+        $this->assertEquals(2_000, $last->old_price);
+        $this->assertEquals(900, $last->new_price);
+        $this->assertSame($this->admin->id, $last->user_id);
+    }
 }

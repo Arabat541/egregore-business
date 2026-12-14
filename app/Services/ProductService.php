@@ -140,6 +140,8 @@ final class ProductService
 
         $unitPrice = (float) ($validated['unit_price'] ?? $product->purchase_price);
         if (isset($validated['unit_price']) && $validated['unit_price'] != $product->purchase_price) {
+            $product->priceChangeSource    = \App\Models\PurchasePriceHistory::SOURCE_STOCK_ENTRY;
+            $product->priceChangeReference = $validated['reference'] ?? null;
             $product->update(['purchase_price' => $validated['unit_price']]);
         }
 

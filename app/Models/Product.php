@@ -16,6 +16,13 @@ class Product extends Model
 {
     use HasFactory, SoftDeletes, BelongsToShop;
 
+    /**
+     * Origine et référence du prochain changement de prix d'achat (voir PurchasePriceHistory),
+     * posées par le service appelant. Propriétés PHP : jamais enregistrées en base.
+     */
+    public ?string $priceChangeSource = null;
+    public ?string $priceChangeReference = null;
+
     protected $fillable = [
         'shop_id',
         'name',
@@ -53,6 +60,11 @@ class Product extends Model
     public function category()
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function purchasePriceHistories()
+    {
+        return $this->hasMany(PurchasePriceHistory::class)->orderBy('changed_at')->orderBy('id');
     }
 
     public function saleItems()

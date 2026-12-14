@@ -52,6 +52,18 @@ class StockMovement extends Model
     ];
 
     // Relations
+    protected static function booted(): void
+    {
+        // Prix d'achat du moment sur chaque mouvement, sauf s'il est fourni
+        // (prix payé à la réception, prix de la pièce en réparation…).
+        static::creating(function (self $movement): void {
+            if ($movement->unit_cost === null && $movement->product_id) {
+                $movement->unit_cost = Product::withoutGlobalScopes()->withTrashed()
+                    ->whereKey($movement->product_id)->value('purchase_price');
+            }
+        });
+    }
+
     public function product()
     {
         // Un produit supprimé garde son historique : on le lit quand même
