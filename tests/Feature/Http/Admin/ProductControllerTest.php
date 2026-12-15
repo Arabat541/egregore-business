@@ -346,4 +346,43 @@ final class ProductControllerTest extends TestCase
         $this->assertEquals(900, $last->new_price);
         $this->assertSame($this->admin->id, $last->user_id);
     }
+
+    public function test_unchecking_active_box_makes_product_inactive(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'category_id' => $this->category->id, 'is_active' => true]);
+
+        // Case décochée : le navigateur n'envoie pas is_active.
+        $this->actingAs($this->admin)->put(route('admin.products.update', $product), $this->baseProductPayload())
+            ->assertRedirect(route('admin.products.index'));
+
+        $this->assertFalse($product->fresh()->is_active);
+    }
+
+    public function test_checking_active_box_reactivates_product(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'category_id' => $this->category->id, 'is_active' => false]);
+
+        $this->actingAs($this->admin)->put(route('admin.products.update', $product), $this->baseProductPayload(['is_active' => '1']));
+
+        $this->assertTrue($product->fresh()->is_active);
+    }
+
+    public function test_product_created_with_active_box_unchecked_is_inactive(): void
+    {
+        $this->actingAs($this->admin)->post(route('admin.products.store'), $this->baseProductPayload(['name' => 'Créé inactif']));
+
+        $this->assertFalse(Product::where('name', 'Créé inactif')->first()->is_active);
+    }
+
+    public function test_unchecked_active_box_stays_unchecked_after_a_validation_error(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'category_id' => $this->category->id, 'is_active' => true]);
+
+        $this->actingAs($this->admin)->from(route('admin.products.edit', $product))
+            ->put(route('admin.products.update', $product), $this->baseProductPayload(['name' => '']))
+            ->assertSessionHasErrors('name');
+
+        $html = $this->actingAs($this->admin)->get(route('admin.products.edit', $product))->getContent();
+        $this->assertDoesNotMatchRegularExpression('#name="is_active" value="1"\s+checked#', $html);
+    }
 }

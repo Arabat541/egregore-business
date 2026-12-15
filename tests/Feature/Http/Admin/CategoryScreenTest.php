@@ -87,17 +87,35 @@ final class CategoryScreenTest extends TestCase
             ->assertSee('B1 : 2')->assertSee('B2 : 3');
     }
 
-    public function test_duplicate_name_in_the_same_shop_is_refused_with_a_message(): void
+    public function test_duplicate_name_is_refused_whatever_the_shop_accents_or_case(): void
     {
         $this->category('Batterie', $this->shop1);
 
         $this->actingAs($this->admin)->post(route('admin.categories.store'), ['name' => 'BATTERIE', 'shop_id' => $this->shop1->id, 'is_active' => '1'])
             ->assertSessionHasErrors('name');
+        // Même nom dans une autre boutique : refusé aussi (sinon « ÉCRAN » et « ECRAN » cohabitent).
         $this->post(route('admin.categories.store'), ['name' => 'Batterie', 'shop_id' => $this->shop2->id, 'is_active' => '1'])
-            ->assertSessionHasNoErrors();
+            ->assertSessionHasErrors(['name' => 'Une catégorie « Batterie » existe déjà (Boutique Une).']);
 
         $this->category('Ecran');
-        $this->post(route('admin.categories.store'), ['name' => 'écran', 'is_active' => '1'])
-            ->assertSessionHasErrors(['name' => 'Une catégorie « Ecran » existe déjà au même endroit.']);
+        $this->post(route('admin.categories.store'), ['name' => 'écran', 'shop_id' => $this->shop2->id, 'is_active' => '1'])
+            ->assertSessionHasErrors(['name' => 'Une catégorie « Ecran » existe déjà (toutes les boutiques).']);
+        $this->assertSame(2, Category::count());
+    }
+
+    public function test_editing_a_category_keeps_its_own_name(): void
+    {
+        $cat = $this->category('Écran', $this->shop1);
+
+        $this->actingAs($this->admin)->put(route('admin.categories.update', $cat), ['name' => 'ÉCRAN', 'is_active' => '1'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('ÉCRAN', $cat->fresh()->name);
+    }
+
+    public function test_category_form_is_protected_against_double_click(): void
+    {
+        $this->actingAs($this->admin)->get(route('admin.categories.index'))->assertOk()
+            ->assertSee('id="categoryForm" class="js-once"', false)
+            ->assertSee("form.js-once", false);
     }
 }

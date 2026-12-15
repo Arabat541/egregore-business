@@ -112,6 +112,8 @@ class ProductController extends Controller
             'supplier_lead_time' => 'nullable|integer|min:0',
         ]);
 
+        // Case décochée = rien d'envoyé : sans cette ligne, le produit resterait actif.
+        $validated['is_active'] = $request->boolean('is_active');
         $product = $this->productService->create($validated, $request->file('image'), Auth::user());
 
         return redirect()->route('admin.products.index')
@@ -161,6 +163,8 @@ class ProductController extends Controller
             'char_values.*' => 'nullable|string|max:255',
         ]);
 
+        // Case décochée = rien d'envoyé : sans cette ligne, le produit ne passerait jamais inactif.
+        $validated['is_active'] = $request->boolean('is_active');
         $this->productService->update($product, $validated, $request->file('image'));
 
         return redirect()->route('admin.products.index')

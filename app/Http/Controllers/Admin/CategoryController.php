@@ -54,21 +54,22 @@ class CategoryController extends Controller
         return view('admin.categories.index', compact('categories', 'shops', 'shopId', 'countsByShop', 'shopCodes'));
     }
 
-    /** Règles communes ; le nom doit être unique au même endroit (même boutique, ou global). */
+    /** Règles communes ; le nom est unique dans toute l'application, accents et majuscules ignorés. */
     private function validated(Request $request, ?Category $category = null): array
     {
         $validated = $request->validate([
             'name' => [
                 'required', 'string', 'max:255',
-                function (string $attribute, mixed $value, \Closure $fail) use ($request, $category): void {
-                    $twin = Category::where('slug', Str::slug((string) $value))
-                        ->when($request->filled('shop_id'),
-                            fn($q) => $q->where('shop_id', $request->shop_id),
-                            fn($q) => $q->whereNull('shop_id'))
+                // Toutes boutiques confondues : les fiches produit proposent toutes les catégories,
+                // deux « ÉCRAN » / « ECRAN » y apparaîtraient côte à côte.
+                function (string $attribute, mixed $value, \Closure $fail) use ($category): void {
+                    $twin = Category::with('shop')
+                        ->where('slug', Str::slug((string) $value))
                         ->when($category, fn($q) => $q->whereKeyNot($category->id))
                         ->first();
                     if ($twin) {
-                        $fail("Une catégorie « {$twin->name} » existe déjà au même endroit.");
+                        $where = $twin->shop_id ? $twin->shop?->name : 'toutes les boutiques';
+                        $fail("Une catégorie « {$twin->name} » existe déjà ({$where}).");
                     }
                 },
             ],

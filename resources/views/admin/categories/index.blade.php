@@ -113,7 +113,7 @@
 <div class="modal fade" id="categoryModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form id="categoryForm" method="POST" action="{{ route('admin.categories.store') }}">
+            <form id="categoryForm" class="js-once" method="POST" action="{{ route('admin.categories.store') }}">
                 @csrf
                 <input type="hidden" name="_method" id="formMethod" value="POST">
                 
@@ -167,6 +167,8 @@
     </div>
 </div>
 @endsection
+
+@include('partials.submit-once')
 
 @push('scripts')
 <script>
