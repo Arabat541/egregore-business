@@ -104,6 +104,49 @@ tbody td.st-cancelled { color: #dc3545; font-weight: bold; }
     </div>
 </div>
 
+{{-- Achats du client choisi --}}
+@if($clientName)
+<div class="section-title">Achats de {{ $clientName }} ({{ $clientPurchases->count() }})</div>
+<table>
+    <thead>
+        <tr>
+            <th style="width:11%">Date</th>
+            <th style="width:15%">N° Facture</th>
+            <th style="width:12%">Boutique</th>
+            <th>Produits</th>
+            <th class="num" style="width:11%">Total (F)</th>
+            <th class="num" style="width:11%">Payé (F)</th>
+            <th class="num" style="width:11%">Reste (F)</th>
+        </tr>
+    </thead>
+    <tbody>
+    @forelse($clientPurchases as $sale)
+    <tr>
+        <td>{{ $sale->created_at->format('d/m/Y') }}</td>
+        <td><strong>{{ $sale->invoice_number }}</strong></td>
+        <td>{{ $sale->shop?->name }}</td>
+        <td style="font-size:7.5px">{{ $sale->items->map(fn($i) => ($i->product?->name ?? 'Produit supprimé') . ' x' . $i->quantity)->implode(', ') }}</td>
+        <td class="num">{{ number_format($sale->total_amount, 0, ',', ' ') }}</td>
+        <td class="num">{{ number_format($sale->amount_paid, 0, ',', ' ') }}</td>
+        <td class="num" @if($sale->amount_due > 0) style="color:#dc3545;font-weight:bold" @endif>{{ number_format($sale->amount_due, 0, ',', ' ') }}</td>
+    </tr>
+    @empty
+    <tr><td colspan="7" style="text-align:center;color:#6c757d">Aucun achat sur cette période</td></tr>
+    @endforelse
+    </tbody>
+    @if($clientPurchases->isNotEmpty())
+    <tfoot>
+        <tr>
+            <td colspan="4">TOTAL</td>
+            <td class="num">{{ number_format($clientPurchases->sum('total_amount'), 0, ',', ' ') }}</td>
+            <td class="num">{{ number_format($clientPurchases->sum('amount_paid'), 0, ',', ' ') }}</td>
+            <td class="num">{{ number_format($clientPurchases->sum('amount_due'), 0, ',', ' ') }}</td>
+        </tr>
+    </tfoot>
+    @endif
+</table>
+@endif
+
 {{-- Two columns: payment modes + client types --}}
 <div class="cols">
 <div class="col">

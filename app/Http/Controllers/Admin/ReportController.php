@@ -79,6 +79,19 @@ class ReportController extends Controller
         ];
     }
 
+    /** Nom du client ou du revendeur choisi dans le filtre, null si aucun. */
+    private function clientName(?int $customerId, ?int $resellerId): ?string
+    {
+        if ($customerId) {
+            return Customer::withoutGlobalScope('shop')->find($customerId)?->full_name ?? '#' . $customerId;
+        }
+        if ($resellerId) {
+            return Reseller::withoutGlobalScope('shop')->find($resellerId)?->company_name ?? '#' . $resellerId;
+        }
+
+        return null;
+    }
+
     public function sales(Request $request)
     {
         $startDate  = $request->get('start_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
@@ -115,6 +128,8 @@ class ReportController extends Controller
         $topProducts       = $this->salesService->getTopProducts($startDate, $endDate, $shopId, $customerId, $categoryId, $productId, 10, $resellerId);
         $topCustomers      = $this->salesService->getTopCustomers($startDate, $endDate, $shopId, 10, $customerId, $categoryId, $productId, $resellerId);
         $topResellers      = $this->salesService->getTopResellers($startDate, $endDate, $shopId, 10, $customerId, $categoryId, $productId, $resellerId);
+        $clientPurchases   = $this->salesService->getClientPurchases($startDate, $endDate, $shopId, $customerId, $categoryId, $productId, $resellerId);
+        $clientName        = $this->clientName($customerId, $resellerId);
 
         [
             'previousRevenue' => $previousRevenue,
@@ -136,7 +151,8 @@ class ReportController extends Controller
             'salesByDay', 'salesByClientType', 'salesByPayment', 'salesByUser',
             'topProducts', 'topCustomers', 'topResellers',
             'previousRevenue', 'previousSales', 'revenueGrowth',
-            'n1Revenue', 'n1Sales', 'n1Growth'
+            'n1Revenue', 'n1Sales', 'n1Growth',
+            'clientPurchases', 'clientName'
         ));
     }
 
@@ -469,6 +485,8 @@ class ReportController extends Controller
 
         // Le PDF classe les produits par CA (après remise globale), pas par quantité
         $topProducts = $this->salesService->getTopProducts($startDate, $endDate, $shopId, $customerId, $categoryId, $productId, 15, $resellerId, 'total_revenue');
+        $clientPurchases = $this->salesService->getClientPurchases($startDate, $endDate, $shopId, ...$f);
+        $clientName      = $this->clientName($customerId, $resellerId);
 
         $cancelledSales = Sale::withoutGlobalScope('shop')
             ->where('payment_status', 'cancelled')
@@ -484,8 +502,8 @@ class ReportController extends Controller
 
         // Filtres affichés dans l'en-tête du PDF
         $filterLabels = array_values(array_filter([
-            $customerId ? 'Client : ' . (Customer::withoutGlobalScope('shop')->find($customerId)?->full_name ?? '#' . $customerId) : null,
-            $resellerId ? 'Revendeur : ' . (Reseller::withoutGlobalScope('shop')->find($resellerId)?->company_name ?? '#' . $resellerId) : null,
+            $customerId ? 'Client : ' . $clientName : null,
+            $resellerId ? 'Revendeur : ' . $clientName : null,
             $categoryId ? 'Catégorie : ' . (Category::withoutGlobalScopes()->find($categoryId)?->name ?? '#' . $categoryId) : null,
             $productId ? 'Produit : ' . (Product::withoutGlobalScopes()->find($productId)?->name ?? '#' . $productId) : null,
         ]));
@@ -493,7 +511,8 @@ class ReportController extends Controller
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.reports.sales-pdf', compact(
             'startDate', 'endDate', 'shop', 'filterLabels',
             'totalSales', 'totalRevenue', 'totalPaid', 'totalCredit', 'totalDiscount',
-            'salesByPayment', 'salesByClientType', 'topProducts', 'salesByDay', 'cancelledSales'
+            'salesByPayment', 'salesByClientType', 'topProducts', 'salesByDay', 'cancelledSales',
+            'clientPurchases', 'clientName'
         ))->setPaper('a4', 'portrait');
 
         return $pdf->download('rapport_ventes_' . $startDate . '_' . $endDate . '.pdf');

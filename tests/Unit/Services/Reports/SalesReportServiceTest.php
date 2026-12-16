@@ -122,6 +122,60 @@ final class SalesReportServiceTest extends TestCase
         $this->assertEquals(20_000, $n1['n1Revenue'], 'N-1 : seulement les ventes du revendeur filtré, sans les pièces');
     }
 
+    public function test_client_purchases_list_only_that_clients_sales_of_the_period_newest_first(): void
+    {
+        $old    = $this->sale(['total_amount' => 1_000], '2026-11-05 09:00:00');
+        $recent = $this->sale(['total_amount' => 2_000], '2026-11-20 09:00:00');
+        $this->sale(['total_amount' => 4_000], '2026-10-30 09:00:00');                               // hors période
+        $this->sale(['total_amount' => 8_000, 'payment_status' => 'cancelled'], '2026-11-10 09:00:00'); // annulée
+        $this->sale(['total_amount' => 16_000, 'reseller_id' => $this->otherReseller->id]);           // autre revendeur
+        $this->sale(['total_amount' => 32_000, 'shop_id' => $this->otherShop->id], '2026-11-15 09:00:00'); // autre boutique
+
+        $s = '2026-11-01'; $e = '2026-11-30';
+
+        $all = $this->service->getClientPurchases($s, $e, null, null, null, null, $this->reseller->id);
+        $this->assertSame([2_000.0, 32_000.0, 1_000.0], $all->pluck('total_amount')->map(fn($v) => (float) $v)->all());
+
+        $inShop = $this->service->getClientPurchases($s, $e, $this->shop->id, null, null, null, $this->reseller->id);
+        $this->assertSame([$recent->id, $old->id], $inShop->pluck('id')->all());
+
+        // Particulier : même principe avec customer_id.
+        $customer = Customer::factory()->create(['shop_id' => $this->shop->id]);
+        $mine = $this->sale(['client_type' => 'customer', 'reseller_id' => null, 'customer_id' => $customer->id]);
+        $this->assertSame([$mine->id], $this->service->getClientPurchases($s, $e, null, $customer->id)->pluck('id')->all());
+
+        // Sans client choisi : pas de liste (le rapport global n'en a pas besoin).
+        $this->assertCount(0, $this->service->getClientPurchases($s, $e, null));
+    }
+
+    public function test_report_screen_and_pdf_list_the_chosen_clients_purchases(): void
+    {
+        $admin = User::factory()->create(['shop_id' => $this->shop->id]);
+        $admin->assignRole('admin');
+        $today = now()->format('Y-m-d H:i:s');
+        $mine  = $this->sale(['total_amount' => 3_000, 'invoice_number' => 'FAC-BAMBA-1'], $today);
+        $this->sale(['total_amount' => 5_000, 'invoice_number' => 'FAC-KOFFI-1', 'reseller_id' => $this->otherReseller->id], $today);
+        $filters = ['start_date' => now()->format('Y-m-d'), 'end_date' => now()->format('Y-m-d'), 'client_filter' => 'r_' . $this->reseller->id];
+
+        $this->actingAs($admin)->get(route('admin.reports.sales', $filters))->assertOk()
+            ->assertSee('Achats de Ets Bamba')
+            ->assertSee('FAC-BAMBA-1')
+            ->assertDontSee('FAC-KOFFI-1');
+
+        // Rapport global : pas de tableau d'achats.
+        $this->actingAs($admin)->get(route('admin.reports.sales', array_merge($filters, ['client_filter' => ''])))->assertOk()
+            ->assertDontSee('Achats de');
+
+        $data = null;
+        \Illuminate\Support\Facades\View::composer('admin.reports.sales-pdf', function ($v) use (&$data) { $data = $v->getData(); });
+        $this->actingAs($admin)->get(route('admin.reports.sales.pdf', $filters))->assertOk();
+        $this->assertSame([$mine->id], $data['clientPurchases']->pluck('id')->all());
+        $this->assertSame('Ets Bamba', $data['clientName']);
+        $html = view('admin.reports.sales-pdf', $data)->render();
+        $this->assertStringContainsString('Achats de Ets Bamba', $html);
+        $this->assertStringContainsString('FAC-BAMBA-1', $html);
+    }
+
     public function test_products_pdf_follows_the_reseller_filter(): void
     {
         $admin = User::factory()->create(['shop_id' => $this->shop->id]);

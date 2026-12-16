@@ -45,6 +45,31 @@ final class SalesReportService
     }
 
     /**
+     * Achats du client ou du revendeur choisi, du plus récent au plus ancien.
+     * Vide quand aucun client n'est choisi.
+     *
+     * @return \Illuminate\Support\Collection<int, \Illuminate\Database\Eloquent\Model> des Sale
+     */
+    public function getClientPurchases(
+        string $start,
+        string $end,
+        ?int $shopId,
+        ?int $customerId = null,
+        ?int $categoryId = null,
+        ?int $productId  = null,
+        ?int $resellerId = null,
+    ): \Illuminate\Support\Collection {
+        if (!$customerId && !$resellerId) {
+            return collect();
+        }
+
+        return $this->baseQuery($start, $end, $shopId, $customerId, $categoryId, $productId, $resellerId)
+            ->with(['shop:id,name', 'items.product:id,name'])
+            ->orderByDesc('created_at')->orderByDesc('id')
+            ->get();
+    }
+
+    /**
      * Les pièces des réparations ne sont rattachées ni à un revendeur, ni à une catégorie,
      * ni à un produit : on ne les ajoute que quand aucun de ces filtres n'est actif.
      */

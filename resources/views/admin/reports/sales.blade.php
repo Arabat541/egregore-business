@@ -316,6 +316,52 @@
         </div>
     </div>
 
+    @if($clientName)
+    <!-- Achats du client choisi -->
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white border-0 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0"><i class="bi bi-bag me-2"></i>Achats de {{ $clientName }}</h5>
+            <span class="badge bg-primary">{{ $clientPurchases->count() }} vente(s)</span>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-hover table-sm mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Date</th>
+                            <th>N° facture</th>
+                            <th>Boutique</th>
+                            <th>Produits</th>
+                            <th class="text-end">Total</th>
+                            <th class="text-end">Payé</th>
+                            <th class="text-end">Reste</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @forelse($clientPurchases as $sale)
+                            <tr>
+                                <td class="text-nowrap">{{ $sale->created_at->format('d/m/Y H:i') }}</td>
+                                <td class="text-nowrap">{{ $sale->invoice_number }}</td>
+                                <td>{{ $sale->shop?->name }}</td>
+                                <td class="small">
+                                    {{ $sale->items->map(fn($i) => ($i->product?->name ?? 'Produit supprimé') . ' ×' . $i->quantity)->implode(', ') }}
+                                </td>
+                                <td class="text-end text-nowrap fw-bold">{{ number_format($sale->total_amount, 0, ',', ' ') }} F</td>
+                                <td class="text-end text-nowrap text-success">{{ number_format($sale->amount_paid, 0, ',', ' ') }} F</td>
+                                <td class="text-end text-nowrap {{ $sale->amount_due > 0 ? 'text-danger fw-bold' : 'text-muted' }}">{{ number_format($sale->amount_due, 0, ',', ' ') }} F</td>
+                            </tr>
+                        @empty
+                            <tr>
+                                <td colspan="7"><x-empty-state compact title="Aucun achat sur cette période" /></td>
+                            </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    @endif
+
     <!-- Graphiques -->
     <div class="row g-4 mb-4">
         <!-- Évolution des ventes -->
