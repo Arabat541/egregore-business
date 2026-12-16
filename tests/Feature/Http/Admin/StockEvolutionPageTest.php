@@ -117,4 +117,30 @@ final class StockEvolutionPageTest extends TestCase
         $this->actingAs($this->admin)->get(route('admin.reports.stock-evolution.product', $p))->assertOk()
             ->assertSee('estimé');
     }
+
+    public function test_pdf_follows_shop_category_and_period_of_the_page(): void
+    {
+        $here = $this->product($this->shop, 'Écran Ici', 0);
+        $this->purchase($here, 7);
+        $this->purchase($this->product($this->other, 'Écran Ailleurs', 0), 50);
+        $filters = ['shop_id' => $this->shop->id, 'start' => now()->subMonths(2)->format('Y-m'), 'end' => now()->format('Y-m')];
+
+        $data = new \ArrayObject();
+        \Illuminate\Support\Facades\View::composer('admin.reports.stock-evolution-pdf', function ($v) use ($data) { $data->exchangeArray($v->getData()); });
+
+        $res = $this->actingAs($this->admin)->get(route('admin.reports.stock-evolution.pdf', $filters))->assertOk();
+        $this->assertSame('application/pdf', $res->headers->get('content-type'));
+        $this->assertCount(3, $data['monthly']);
+        $this->assertSame(7, end($data['monthly'])['purchases_qty']);
+        $this->assertSame(['Écran Ici'], collect($data['products'])->pluck('name')->all());
+
+        $html = view('admin.reports.stock-evolution-pdf', $data->getArrayCopy())->render();
+        foreach (['Évolution du stock', 'Boutique : Atelier', 'Écran Ici', 'Mois par mois', 'Par produit'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+        $this->assertStringNotContainsString('Écran Ailleurs', $html);
+
+        $this->get(route('admin.reports.stock-evolution', $filters))->assertOk()
+            ->assertSee(route('admin.reports.stock-evolution.pdf', $filters));
+    }
 }

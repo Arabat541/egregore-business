@@ -254,4 +254,41 @@ final class ResellerScreensTest extends TestCase
         $this->assertSame(36_000.0, $batch[$gold->id]['bonus']);
         $this->assertSame(80_000.0, $batch[$bronze->id]['total_paid']);
     }
+
+    public function test_loyalty_pdf_follows_year_and_shop_like_the_page(): void
+    {
+        $gold   = $this->reseller('Orfèvre');
+        $bronze = $this->reseller('Cuivre');
+        $this->sale($gold, 1_500_000, 1_200_000, '2026-05-10 10:00:00');
+        $this->sale($bronze, 100_000, 80_000, '2026-03-01 10:00:00');
+        $ailleurs = $this->reseller('Ailleurs SARL');
+        $other = Shop::create(['name' => 'Boutique Cocody', 'code' => 'B2', 'is_active' => true]);
+        Sale::create([
+            'invoice_number' => 'FAC-AILLEURS', 'shop_id' => $other->id, 'user_id' => $this->admin->id, 'reseller_id' => $ailleurs->id,
+            'client_type' => 'reseller', 'subtotal' => 50_000, 'discount_amount' => 0, 'tax_amount' => 0, 'total_amount' => 50_000,
+            'amount_paid' => 50_000, 'amount_given' => 50_000, 'amount_due' => 0, 'payment_status' => 'paid', 'payment_method' => 'cash',
+            'created_at' => '2026-04-01 10:00:00',
+        ]);
+        $filters = ['year' => 2026, 'shop_id' => $this->shop->id];
+
+        $data = new \ArrayObject();
+        \Illuminate\Support\Facades\View::composer('admin.resellers.loyalty-pdf', function ($v) use ($data) { $data->exchangeArray($v->getData()); });
+
+        $res = $this->actingAs($this->admin)->get(route('admin.resellers.loyalty-pdf', $filters))->assertOk();
+        $this->assertSame('application/pdf', $res->headers->get('content-type'));
+        // Rangés du plus gros CA payé au plus petit ; le revendeur de l'autre boutique est exclu.
+        $this->assertSame(['Orfèvre', 'Cuivre'], collect($data['rows'])->pluck('company_name')->all());
+        $this->assertEquals(36_000, $data['stats']['total_bonus'] - collect($data['rows'])->last()['bonus']);
+
+        $html = view('admin.resellers.loyalty-pdf', $data->getArrayCopy())->render();
+        foreach (['Rapport de fidélité', 'Année 2026', 'Boutique : Boutique', 'Orfèvre', 'Or', '3%', '36 000', 'toutes boutiques confondues'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+        $this->assertStringNotContainsString('Ailleurs SARL', $html);
+
+        // La page propose le choix de la boutique et le lien PDF avec les filtres.
+        $this->get(route('admin.resellers.loyalty', $filters))->assertOk()
+            ->assertSee('<option value="' . $this->shop->id . '" selected', false)
+            ->assertSee(route('admin.resellers.loyalty-pdf', $filters));
+    }
 }

@@ -35,6 +35,33 @@ final class StockEvolutionController extends Controller
         ]);
     }
 
+    /** Rapport imprimable : mêmes filtres et mêmes chiffres que la page. */
+    public function pdf(Request $request)
+    {
+        $shopId     = $request->integer('shop_id') ?: null;
+        $categoryId = $request->integer('category_id') ?: null;
+        [$from, $to] = $this->period($request);
+
+        $all      = $this->service->products($shopId, $categoryId, $from, $to);
+        $shop     = $shopId ? Shop::find($shopId) : null;
+        $category = $categoryId ? Category::find($categoryId) : null;
+
+        $filterLabels = array_values(array_filter([
+            $shop ? 'Boutique : ' . $shop->name : 'Toutes boutiques',
+            $category ? 'Catégorie : ' . $category->name : null,
+            ucfirst($from->locale('fr')->translatedFormat('F Y')) . ' — ' . $to->locale('fr')->translatedFormat('F Y'),
+        ]));
+
+        return \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.reports.stock-evolution-pdf', [
+            'monthly'       => $this->service->monthly($shopId, $categoryId, $from, $to),
+            // Les plus urgents d'abord (ordre de la page) : on coupe la fin si la liste est très longue.
+            'products'      => $all->take(400),
+            'productsTotal' => $all->count(),
+            'filterLabels'  => $filterLabels,
+            'liveSince'     => Carbon::parse(StockEvolutionService::LIVE_HISTORY_SINCE),
+        ])->setPaper('a4', 'landscape')->download('evolution-stock-' . now()->format('Y-m-d') . '.pdf');
+    }
+
     public function product(Request $request, int $product)
     {
         [$from, $to] = $this->period($request);

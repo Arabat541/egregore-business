@@ -21,6 +21,9 @@
                 </ol>
             </nav>
         </div>
+        <a href="{{ route('admin.reports.stock-evolution.pdf', request()->only(['shop_id', 'category_id', 'start', 'end'])) }}" class="btn btn-outline-danger" target="_blank">
+            <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+        </a>
     </div>
 
     <div class="card border-0 shadow-sm mb-4">

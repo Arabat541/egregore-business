@@ -18,12 +18,21 @@
         </div>
         <div class="d-flex gap-2">
             <form method="GET" class="d-flex gap-2">
-                <select name="year" class="form-select" onchange="this.form.submit()">
+                <select name="year" class="form-select" onchange="this.form.submit()" aria-label="Année">
                     @for($y = date('Y'); $y >= date('Y') - 5; $y--)
                         <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>{{ $y }}</option>
                     @endfor
                 </select>
+                <select name="shop_id" class="form-select" onchange="this.form.submit()" aria-label="Boutique">
+                    <option value="">Toutes boutiques</option>
+                    @foreach($shops as $shop)
+                        <option value="{{ $shop->id }}" {{ request('shop_id') == $shop->id ? 'selected' : '' }}>{{ $shop->name }}</option>
+                    @endforeach
+                </select>
             </form>
+            <a href="{{ route('admin.resellers.loyalty-pdf', ['year' => $year] + request()->only(['shop_id'])) }}" class="btn btn-outline-danger text-nowrap" target="_blank">
+                <i class="bi bi-file-earmark-pdf me-1"></i>PDF
+            </a>
             <button onclick="window.print()" class="btn btn-outline-secondary">
                 <i class="bi bi-printer me-1"></i>Imprimer
             </button>

@@ -311,10 +311,14 @@ class ResellerController extends Controller
     //  Rapport de fidélité
     // ─────────────────────────────────────────────────────────
 
-    public function loyaltyReport(Request $request)
+    /**
+     * Données du rapport de fidélité (page et PDF) : année et boutique choisies.
+     *
+     * @return array<string, mixed>
+     */
+    private function loyaltyData(Request $request): array
     {
-        $year    = $request->filled('year') ? (int) $request->year : now()->year;
-        $isAdmin = auth()->user()->hasRole('admin');
+        $year = $request->filled('year') ? (int) $request->year : now()->year;
 
         $query = Reseller::active();
 
@@ -342,9 +346,46 @@ class ResellerController extends Controller
 
         $shops = Shop::active()->orderBy('name')->get();
 
-        return view('admin.resellers.loyalty', compact(
-            'resellers', 'resellerData', 'year', 'stats', 'bonusHistory', 'shops'
-        ));
+        return compact('resellers', 'resellerData', 'year', 'stats', 'bonusHistory', 'shops');
+    }
+
+    public function loyaltyReport(Request $request)
+    {
+        return view('admin.resellers.loyalty', $this->loyaltyData($request));
+    }
+
+    /** Rapport de fidélité imprimable : mêmes chiffres que la page, du plus gros CA payé au plus petit. */
+    public function loyaltyPdf(Request $request)
+    {
+        $data  = $this->loyaltyData($request);
+        $tiers = ['bronze' => 'Bronze', 'silver' => 'Argent', 'gold' => 'Or', 'platinum' => 'Platine', 'diamond' => 'Diamant'];
+
+        $rows = $data['resellers']->map(function (Reseller $r) use ($data, $tiers) {
+            $d = $data['resellerData'][$r->id] ?? ['total_purchases' => 0, 'total_paid' => 0, 'tier' => 'bronze', 'rate' => 0, 'bonus' => 0, 'is_paid' => false];
+
+            return [
+                'company_name'    => $r->company_name,
+                'contact_name'    => $r->contact_name,
+                'total_purchases' => (float) $d['total_purchases'],
+                'total_paid'      => (float) $d['total_paid'],
+                'tier_label'      => $tiers[$d['tier']] ?? 'Bronze',
+                'rate'            => $d['rate'],
+                'bonus'           => (float) $d['bonus'],
+                'is_paid'         => (bool) $d['is_paid'],
+            ];
+        })->sortByDesc('total_paid')->values();
+
+        $shop         = $request->filled('shop_id') ? Shop::find((int) $request->shop_id) : null;
+        $filterLabels = ['Année ' . $data['year'], $shop ? 'Boutique : ' . $shop->name : 'Toutes boutiques'];
+
+        return \PDF::loadView('admin.resellers.loyalty-pdf', [
+            'rows'         => $rows,
+            'stats'        => $data['stats'],
+            'bonusHistory' => $data['bonusHistory'],
+            'year'         => $data['year'],
+            'shopFiltered' => $shop !== null,
+            'filterLabels' => $filterLabels,
+        ])->setPaper('a4', 'portrait')->download('fidelite-' . $data['year'] . '.pdf');
     }
 
     // ─────────────────────────────────────────────────────────

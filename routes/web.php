@@ -303,6 +303,7 @@ Route::prefix('admin')
         // Fidélité revendeurs
         Route::get('/resellers-debts-pdf', [ResellerController::class, 'debtsPdf'])->name('resellers.debts-pdf');
         Route::get('/resellers-loyalty', [ResellerController::class, 'loyaltyReport'])->name('resellers.loyalty');
+        Route::get('/resellers-loyalty/pdf', [ResellerController::class, 'loyaltyPdf'])->name('resellers.loyalty-pdf');
         Route::post('/resellers-loyalty/pay-bonus', [ResellerController::class, 'payBonus'])->name('resellers.pay-bonus');
         Route::post('/resellers-loyalty/pay-all-bonuses', [ResellerController::class, 'payAllBonuses'])->name('resellers.pay-all-bonuses');
         Route::get('/resellers-merge', [ResellerController::class, 'mergePage'])->name('resellers.merge');
@@ -346,6 +347,7 @@ Route::prefix('admin')
         Route::get('/reports/repairs', [ReportController::class, 'repairs'])->name('reports.repairs');
         Route::get('/reports/stock', [ReportController::class, 'stock'])->name('reports.stock');
         Route::get('/reports/stock-evolution', [\App\Http\Controllers\Admin\StockEvolutionController::class, 'index'])->name('reports.stock-evolution');
+        Route::get('/reports/stock-evolution/pdf', [\App\Http\Controllers\Admin\StockEvolutionController::class, 'pdf'])->name('reports.stock-evolution.pdf');
         Route::get('/reports/stock-evolution/products/{product}', [\App\Http\Controllers\Admin\StockEvolutionController::class, 'product'])
             ->whereNumber('product')->name('reports.stock-evolution.product');
         Route::get('/reports/financial', [ReportController::class, 'financial'])->name('reports.financial');
