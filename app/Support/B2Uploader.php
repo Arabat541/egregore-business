@@ -75,15 +75,16 @@ final class B2Uploader
             (string) config('maintenance.backup.b2.application_key'),
         )->get(self::AUTHORIZE_URL), 'connexion (vérifiez B2_KEY_ID et B2_APPLICATION_KEY)');
 
-        $buckets = (array) $response->json('apiInfo.storageApi.allowed.buckets', []);
-        if (count($buckets) !== 1 || empty($buckets[0]['id'])) {
+        // Clé limitée à un bucket : B2 renvoie son identifiant ; clé « tous les buckets » : null.
+        $bucketId = (string) $response->json('apiInfo.storageApi.bucketId', '');
+        if ($bucketId === '') {
             throw new RuntimeException('La clé Backblaze doit être limitée à un seul bucket (réglage « Allow access to Bucket(s) » à la création de la clé).');
         }
 
         return [
             (string) $response->json('apiInfo.storageApi.apiUrl'),
             (string) $response->json('authorizationToken'),
-            (string) $buckets[0]['id'],
+            $bucketId,
         ];
     }
 

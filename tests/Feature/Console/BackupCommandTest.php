@@ -128,7 +128,8 @@ final class BackupCommandTest extends TestCase
     }
 
     /** Réponses B2 : autorisation (clé limitée à un bucket), adresse d'envoi, puis $uploads dans l'ordre. */
-    private function fakeB2(array $uploads, array $buckets = [['id' => 'bucket-1', 'name' => 'egregore']]): void
+    /** Réponse réelle de b2_authorize_account v3 pour une clé limitée à un bucket (bucketId null sinon). */
+    private function fakeB2(array $uploads, ?string $bucketId = 'bucket-1'): void
     {
         $sequence = Http::sequence();
         foreach ($uploads as $status) {
@@ -139,8 +140,10 @@ final class BackupCommandTest extends TestCase
             'api.backblazeb2.com/b2api/v3/b2_authorize_account' => Http::response([
                 'authorizationToken' => 'account-token',
                 'apiInfo' => ['storageApi' => [
-                    'apiUrl'  => 'https://api005.backblazeb2.com',
-                    'allowed' => ['buckets' => $buckets],
+                    'apiUrl'       => 'https://api005.backblazeb2.com',
+                    'bucketId'     => $bucketId,
+                    'bucketName'   => $bucketId ? 'Egregore' : null,
+                    'capabilities' => ['writeFiles'],
                 ]],
             ]),
             'api005.backblazeb2.com/b2api/v3/b2_get_upload_url' => Http::response([
@@ -214,7 +217,7 @@ final class BackupCommandTest extends TestCase
     public function test_key_not_limited_to_one_bucket_gives_a_clear_error(): void
     {
         $this->configureB2();
-        $this->fakeB2([200], buckets: []);
+        $this->fakeB2([200], bucketId: null);
 
         $this->artisan('app:backup', ['--type' => 'database'])
             ->expectsOutputToContain('limitée à un seul bucket')
