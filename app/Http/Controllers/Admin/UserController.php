@@ -146,12 +146,6 @@ class UserController extends Controller
             $user->update(['password' => Hash::make($validated['password'])]);
         }
 
-        // Compte désactivé ou mot de passe changé : les jetons de l'application
-        // mobile ne doivent plus fonctionner.
-        if (!$user->is_active || !empty($validated['password'])) {
-            $user->tokens()->delete();
-        }
-
         // Mettre à jour le rôle si ce n'est pas un admin
         if (!$user->hasRole('admin')) {
             $user->syncRoles([$validated['role']]);
@@ -195,9 +189,6 @@ class UserController extends Controller
         }
 
         $user->update(['is_active' => !$user->is_active]);
-        if (!$user->is_active) {
-            $user->tokens()->delete(); // plus d'accès par l'application mobile
-        }
 
         $status = $user->is_active ? 'activé' : 'désactivé';
         ActivityLog::log('update', $user, null, null, "Compte {$status}: {$user->name}");

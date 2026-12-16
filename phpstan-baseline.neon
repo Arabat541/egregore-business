@@ -378,41 +378,11 @@ parameters:
 			count: 1
 			path: app/Http/Controllers/Admin/UserController.php
 
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/ProductController.php
 
-		-
-			message: '#^Access to an undefined property App\\Models\\Repair\:\:\$problem_description\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/RepairController.php
 
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$full_name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/RepairController.php
 
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/Api/RepairController.php
 
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/RepairController.php
 
-		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$phone\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/RepairController.php
 
 		-
 			message: '#^Parameter \#1 \$sales of method App\\Services\\CustomerService\:\:buildPaymentHistory\(\) expects Illuminate\\Support\\Collection\<int, App\\Models\\Sale\>, Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\> given\.$#'
