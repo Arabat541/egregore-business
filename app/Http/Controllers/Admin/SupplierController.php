@@ -379,6 +379,14 @@ class SupplierController extends Controller
             $query->where('supplier_id', $request->supplier_id);
         }
 
+        if ($request->filled('date_from')) {
+            $query->whereDate('order_date', '>=', $request->date_from);
+        }
+
+        if ($request->filled('date_to')) {
+            $query->whereDate('order_date', '<=', $request->date_to);
+        }
+
         // Cartes du haut : toutes les factures filtrées, pas seulement la page affichée.
         $stats = (clone $query)->toBase()->selectRaw("
             SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) AS draft_count,

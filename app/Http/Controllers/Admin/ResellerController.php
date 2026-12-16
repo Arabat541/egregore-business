@@ -43,6 +43,8 @@ class ResellerController extends Controller
                     ? $query->whereHas('sales', fn ($q) => $q->withoutGlobalScope('shop')->where('shop_id', $shopId)
                         ->where('amount_due', '>', 0)->where('payment_status', '!=', 'cancelled'))
                     : $query->withDebt(),
+                // Même règle que l'état des créances : un plafond est fixé et la dette le dépasse.
+                'over_limit' => $query->where('credit_limit', '>', 0)->whereColumn('current_debt', '>', 'credit_limit'),
                 default     => null,
             };
         }
@@ -78,6 +80,7 @@ class ResellerController extends Controller
                 'active'    => 'Actifs',
                 'inactive'  => 'Inactifs',
                 'with_debt' => 'Avec dette',
+                'over_limit' => 'Au-dessus du plafond',
                 default     => null,
             },
         ]));

@@ -9,9 +9,14 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3"><i class="bi bi-tools"></i> Réparations</h1>
-    <a href="{{ route('cashier.repairs.create') }}" class="btn btn-primary">
-        <i class="bi bi-plus-circle"></i> Nouvelle réparation
-    </a>
+    <div class="d-flex gap-2">
+        <a href="{{ route('cashier.repairs.pdf', request()->only(['search', 'status', 'technician', 'date_from', 'date_to'])) }}" class="btn btn-outline-danger" target="_blank">
+            <i class="bi bi-file-earmark-pdf"></i> Liste PDF
+        </a>
+        <a href="{{ route('cashier.repairs.create') }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Nouvelle réparation
+        </a>
+    </div>
 </div>
 
 <!-- Statistiques rapides -->
@@ -150,7 +155,7 @@
                                 <br><small class="text-muted">{{ $repair->device_model }}</small>
                             </td>
                             <td>
-                                <small>{{ Str::limit($repair->problem_description, 40) }}</small>
+                                <small>{{ Str::limit($repair->reported_issue, 40) }}</small>
                             </td>
                             <td>
                                 @if($repair->technician)

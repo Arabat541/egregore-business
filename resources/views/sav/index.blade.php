@@ -139,6 +139,12 @@
                         <option value="low" {{ request('priority') == 'low' ? 'selected' : '' }}>Basse</option>
                     </select>
                 </div>
+                <div class="col-md-2">
+                    <input type="date" name="date_from" class="form-control" value="{{ request('date_from') }}" aria-label="Créés depuis le" title="Créés depuis le">
+                </div>
+                <div class="col-md-2">
+                    <input type="date" name="date_to" class="form-control" value="{{ request('date_to') }}" aria-label="Créés jusqu'au" title="Créés jusqu'au">
+                </div>
                 <div class="col-md-3">
                     <button type="submit" class="btn btn-primary">
                         <i class="bi bi-search me-2"></i>Filtrer

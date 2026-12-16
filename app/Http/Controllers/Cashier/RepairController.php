@@ -28,9 +28,14 @@ class RepairController extends Controller
         private readonly RepairService $repairService,
     ) {}
 
-    public function index(Request $request)
+    /**
+     * Réparations de la boutique selon les filtres de la liste (écran et PDF).
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<Repair>
+     */
+    private function filteredRepairs(Request $request)
     {
-        $query = Repair::with(['customer', 'technician', 'creator', 'parts']);
+        $query = Repair::query();
 
         if ($request->filled('search')) {
             $query->search($request->search);
@@ -58,6 +63,13 @@ class RepairController extends Controller
             $query->whereDate('created_at', '<=', $request->date_to);
         }
 
+        return $query;
+    }
+
+    public function index(Request $request)
+    {
+        $query = $this->filteredRepairs($request)->with(['customer', 'technician', 'creator', 'parts']);
+
         $perPage = in_array((int) $request->input('per_page'), [10, 20, 50, 100]) ? (int) $request->input('per_page') : 20;
         $repairs = $query->latest()->paginate($perPage)->withQueryString();
 
@@ -78,6 +90,42 @@ class RepairController extends Controller
         $paymentMethods = PaymentMethod::active()->ordered()->get();
 
         return view('cashier.repairs.index', compact('repairs', 'stats', 'technicians', 'paymentMethods', 'perPage'));
+    }
+
+    /** Liste de l'atelier en PDF, selon les filtres de la liste. */
+    public function listPdf(Request $request)
+    {
+        $query      = $this->filteredRepairs($request);
+        $totalCount = (clone $query)->count();
+        $repairs    = $query->with(['customer', 'technician'])->latest()->limit(500)->get();
+
+        $statusFilter = (string) $request->input('status');
+        $technician   = $request->filled('technician') ? User::find($request->technician) : null;
+        $shop         = \App\Models\Shop::find(Auth::user()->shop_id);
+        $filterLabels = array_values(array_filter([
+            'Boutique : ' . ($shop ? $shop->name : '?'),
+            $statusFilter === 'ready' ? 'Statut : prêtes (réparées ou à livrer)'
+                : ($statusFilter !== '' ? 'Statut : ' . (Repair::getStatuses()[$statusFilter] ?? $statusFilter) : null),
+            $technician ? 'Technicien : ' . $technician->name : null,
+            $request->filled('search') ? 'Recherche : « ' . $request->search . ' »' : null,
+        ]));
+
+        return self::renderListPdf($repairs, $totalCount, $filterLabels, true, $request->date_from, $request->date_to);
+    }
+
+    /**
+     * PDF commun aux listes de la caisse et du technicien.
+     *
+     * @param \Illuminate\Support\Collection<int, Repair> $repairs
+     * @param array<int, string> $filterLabels
+     */
+    public static function renderListPdf($repairs, int $totalCount, array $filterLabels, bool $showMoney, ?string $dateFrom = null, ?string $dateTo = null)
+    {
+        $totalRemaining = $showMoney ? $repairs->where('status', '!=', Repair::STATUS_CANCELLED)->sum(fn (Repair $r) => $r->remaining_amount) : 0;
+
+        return \Barryvdh\DomPDF\Facade\Pdf::loadView('repairs.list-pdf', compact(
+            'repairs', 'totalCount', 'filterLabels', 'showMoney', 'totalRemaining', 'dateFrom', 'dateTo'
+        ))->setPaper('a4', 'landscape')->download('reparations-' . now()->format('Y-m-d') . '.pdf');
     }
 
     /**

@@ -9,6 +9,9 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3"><i class="bi bi-tools"></i> Mes réparations</h1>
+    <a href="{{ route('technician.repairs.pdf', request()->only(['status', 'q'])) }}" class="btn btn-outline-danger" target="_blank">
+        <i class="bi bi-file-earmark-pdf"></i> Imprimer ma liste
+    </a>
 </div>
 
 <!-- Filtres par statut -->

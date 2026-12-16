@@ -61,6 +61,7 @@ tfoot td.num { text-align: right; }
         @endif
         @if($shop)<div class="badge">Boutique : {{ $shop->name }}</div><br>@else<div class="badge">Toutes boutiques</div><br>@endif
         @if($typeLabel)<div class="badge">Type : {{ $typeLabel }}</div><br>@endif
+        @if(!empty($userName))<div class="badge">Utilisateur : {{ $userName }}</div><br>@endif
         <div class="badge">{{ $total }} mouvement(s)</div><br>
         <div class="badge">Généré le {{ now()->format('d/m/Y à H:i') }}</div>
     </div>

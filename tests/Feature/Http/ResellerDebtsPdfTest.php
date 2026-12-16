@@ -115,4 +115,21 @@ final class ResellerDebtsPdfTest extends TestCase
         $this->actingAs($this->cashier)->get(route('cashier.reseller-payments.index', ['search' => 'Soldé']))->assertOk()
             ->assertSee(route('cashier.reseller-payments.debts-pdf', ['search' => 'Soldé']));
     }
+
+    public function test_over_limit_filter_keeps_resellers_whose_debt_exceeds_their_credit_limit(): void
+    {
+        Reseller::create(['company_name' => 'Ets Dépassé', 'contact_name' => 'C', 'phone' => '0799999999',
+            'credit_limit' => 10_000, 'current_debt' => 12_500, 'is_active' => true]);
+        Reseller::create(['company_name' => 'Ets Sans Plafond', 'contact_name' => 'C', 'phone' => '0788888888',
+            'credit_limit' => 0, 'current_debt' => 4_000, 'is_active' => true]);
+
+        $this->actingAs($this->admin)->get(route('admin.resellers.index', ['status' => 'over_limit']))->assertOk()
+            ->assertSee('Ets Dépassé')->assertDontSee('Ets Bamba')->assertDontSee('Ets Sans Plafond')
+            ->assertSee('<option value="over_limit" selected', false);
+
+        $data = $this->capture();
+        $this->actingAs($this->admin)->get(route('admin.resellers.debts-pdf', ['status' => 'over_limit']))->assertOk();
+        $this->assertSame(['Ets Dépassé'], collect($data['rows'])->pluck('company_name')->all());
+        $this->assertTrue(collect($data['rows'])->first()->over_limit);
+    }
 }

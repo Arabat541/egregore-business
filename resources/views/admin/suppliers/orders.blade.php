@@ -49,6 +49,14 @@
                     <option value="cancelled" {{ request('status') == 'cancelled' ? 'selected' : '' }}>Annulée</option>
                 </select>
             </div>
+            <div class="col-md-2">
+                <label class="form-label">Du</label>
+                <input aria-label="Date de facture du" type="date" name="date_from" class="form-control" value="{{ request('date_from') }}">
+            </div>
+            <div class="col-md-2">
+                <label class="form-label">Au</label>
+                <input aria-label="Date de facture au" type="date" name="date_to" class="form-control" value="{{ request('date_to') }}">
+            </div>
             <div class="col-md-2 d-flex align-items-end">
                 <button type="submit" class="btn btn-outline-primary w-100">
                     <i class="bi bi-search"></i> Filtrer

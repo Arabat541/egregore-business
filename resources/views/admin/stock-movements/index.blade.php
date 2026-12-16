@@ -79,6 +79,15 @@
                 </select>
             </div>
             <div class="col-md-2">
+                <label class="form-label">Utilisateur</label>
+                <select aria-label="Utilisateur" name="user_id" class="form-select">
+                    <option value="">Tous</option>
+                    @foreach($users as $u)
+                        <option value="{{ $u->id }}" {{ request('user_id') == $u->id ? 'selected' : '' }}>{{ $u->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-2">
                 <label class="form-label">Du</label>
                 <input aria-label="Du" type="date" name="date_from" class="form-control" value="{{ request('date_from') }}">
             </div>

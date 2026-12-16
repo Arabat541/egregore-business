@@ -332,4 +332,24 @@ final class SupplierOrdersListTest extends TestCase
             'purchase_price' => 5000, 'normal_price' => 9000, 'quantity_in_stock' => 0, 'reseller_price' => -1,
         ])->assertStatus(422)->assertJsonValidationErrors('reseller_price');
     }
+
+    public function test_list_and_cards_filter_invoices_by_order_date(): void
+    {
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create(['is_active' => true]);
+        $admin->assignRole('admin');
+        $shop = Shop::create(['name' => 'Boutique', 'code' => 'B1', 'is_active' => true]);
+        $acme = Supplier::create(['company_name' => 'ACME Pièces', 'phone' => '0700000001', 'is_active' => true]);
+        foreach (['FF-DEC' => '2026-12-05', 'FF-NOV' => '2026-11-20'] as $ref => $date) {
+            SupplierOrder::withoutGlobalScopes()->create([
+                'shop_id' => $shop->id, 'supplier_id' => $acme->id, 'user_id' => $admin->id,
+                'reference' => $ref, 'status' => 'received', 'order_date' => $date, 'total_amount' => 7_000,
+            ]);
+        }
+
+        $page = $this->actingAs($admin)->get(route('admin.suppliers.orders', ['date_from' => '2026-12-01', 'date_to' => '2026-12-31']))->assertOk()
+            ->assertSee('FF-DEC')->assertDontSee('FF-NOV')
+            ->assertSee('value="2026-12-31"', false);
+        $this->assertEquals(1, $page->viewData('stats')->received_count);
+    }
 }

@@ -44,6 +44,7 @@
                     <option value="active" {{ request('status') == 'active' ? 'selected' : '' }}>Actifs</option>
                     <option value="inactive" {{ request('status') == 'inactive' ? 'selected' : '' }}>Inactifs</option>
                     <option value="with_debt" {{ request('status') == 'with_debt' ? 'selected' : '' }}>Avec dette</option>
+                    <option value="over_limit" {{ request('status') == 'over_limit' ? 'selected' : '' }}>Au-dessus du plafond</option>
                 </select>
             </div>
             @if($shops->isNotEmpty())

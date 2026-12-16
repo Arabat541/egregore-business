@@ -133,4 +133,18 @@ final class SavScreenTest extends TestCase
         $this->actingAs($this->cashier)->get(route('sav.show', $ticket))->assertOk()
             ->assertSee(route('cashier.sales.show', $this->sale), false);
     }
+
+    public function test_list_filters_tickets_by_creation_date(): void
+    {
+        $inside = $this->ticket(['ticket_number' => 'SAV-DECEMBRE']);
+        $inside->forceFill(['created_at' => '2026-12-10 10:00:00'])->save();
+        $before = $this->ticket(['ticket_number' => 'SAV-NOVEMBRE']);
+        $before->forceFill(['created_at' => '2026-11-10 10:00:00'])->save();
+
+        $this->actingAs($this->cashier)->get(route('sav.index', ['date_from' => '2026-12-01', 'date_to' => '2026-12-31']))->assertOk()
+            ->assertSee('SAV-DECEMBRE')->assertDontSee('SAV-NOVEMBRE')
+            ->assertSee('value="2026-12-01"', false);
+        $this->get(route('sav.index', ['date_to' => '2026-11-30']))->assertOk()
+            ->assertSee('SAV-NOVEMBRE')->assertDontSee('SAV-DECEMBRE');
+    }
 }

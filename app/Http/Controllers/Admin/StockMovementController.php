@@ -33,6 +33,9 @@ class StockMovementController extends Controller
         if ($request->filled('product_id')) {
             $query->where('product_id', $request->product_id);
         }
+        if ($request->filled('user_id')) {
+            $query->where('user_id', $request->integer('user_id'));
+        }
         if ($request->filled('type')) {
             // Les ventes sont enregistrées en « sortie » rattachée à la vente.
             match ($request->type) {
@@ -71,6 +74,9 @@ class StockMovementController extends Controller
 
         $shops = Shop::orderBy('name')->get();
         $movementTypes = StockMovement::FILTER_LABELS;
+        // Utilisateurs ayant déjà fait au moins un mouvement.
+        $users = \App\Models\User::whereIn('id', StockMovement::withoutGlobalScopes()->whereNotNull('user_id')->select('user_id')->distinct())
+            ->orderBy('name')->get(['id', 'name']);
 
         // Totaux : mêmes filtres que la liste
         $stats = [
@@ -79,7 +85,7 @@ class StockMovementController extends Controller
             'total_movements' => (clone $filtered)->count(),
         ];
 
-        return view('admin.stock-movements.index', compact('movements', 'shops', 'movementTypes', 'stats'));
+        return view('admin.stock-movements.index', compact('movements', 'shops', 'movementTypes', 'stats', 'users'));
     }
     /**
      * Afficher les détails d'un mouvement
@@ -258,6 +264,7 @@ class StockMovementController extends Controller
             'dateFrom'  => $request->date_from,
             'dateTo'    => $request->date_to,
             'typeLabel' => $request->filled('type') ? (StockMovement::FILTER_LABELS[$request->type] ?? $request->type) : null,
+            'userName'  => $request->filled('user_id') ? (\App\Models\User::find($request->integer('user_id'))->name ?? '?') : null,
             'totalIn'   => (clone $filtered)->where('quantity', '>', 0)->sum('quantity'),
             'totalOut'  => (clone $filtered)->where('quantity', '<', 0)->sum('quantity'),
         ];

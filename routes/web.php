@@ -415,6 +415,7 @@ Route::prefix('caisse')
         Route::get('/sales/{sale}', [SaleController::class, 'show'])->whereNumber('sale')->name('sales.show');
         Route::get('/sales/{sale}/receipt', [SaleController::class, 'printReceipt'])->name('sales.receipt');
         Route::get('/repairs', [CashierRepairController::class, 'index'])->name('repairs.index');
+        Route::get('/repairs/pdf', [CashierRepairController::class, 'listPdf'])->name('repairs.pdf');
         Route::get('/repairs/{repair}', [CashierRepairController::class, 'show'])->whereNumber('repair')->name('repairs.show');
         Route::get('/repairs/{repair}/ticket', [CashierRepairController::class, 'printTicket'])->name('repairs.ticket');
         Route::get('/repairs/{repair}/sticker', [CashierRepairController::class, 'printSticker'])->name('repairs.sticker');
@@ -530,6 +531,7 @@ Route::prefix('technicien')
 
         // Réparations
         Route::get('/repairs', [TechnicianRepairController::class, 'index'])->name('repairs.index');
+        Route::get('/repairs/pdf', [TechnicianRepairController::class, 'listPdf'])->name('repairs.pdf');
         Route::get('/repairs/{repair}', [TechnicianRepairController::class, 'show'])->name('repairs.show');
         Route::put('/repairs/{repair}', [TechnicianRepairController::class, 'update'])->name('repairs.update');
         Route::post('/repairs/{repair}/take-over', [TechnicianRepairController::class, 'takeOver'])->name('repairs.take-over');

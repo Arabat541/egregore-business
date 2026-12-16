@@ -26,11 +26,14 @@ class RepairController extends Controller
         private readonly RepairService $repairService,
     ) {}
 
-    public function index(Request $request)
+    /**
+     * Réparations du technicien selon les filtres de sa liste (écran et PDF).
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<Repair>
+     */
+    private function filteredRepairs(Request $request)
     {
-        $user = auth()->user();
-
-        $query = Repair::forTechnician($user->id)->with('customer');
+        $query = Repair::forTechnician(auth()->id());
 
         if ($request->input('status') === 'pending') {
             // Bouton « En attente » : appareils pas encore diagnostiqués.
@@ -59,10 +62,37 @@ class RepairController extends Controller
                 ->orWhereHas('customer', fn($c) => $c->withoutGlobalScopes()->search($q)));
         }
 
-        $repairs = $query->latest()->paginate(20)->withQueryString();
+        return $query;
+    }
+
+    public function index(Request $request)
+    {
+        $repairs = $this->filteredRepairs($request)->with('customer')->latest()->paginate(20)->withQueryString();
         $statuses = Repair::getStatuses();
 
         return view('technician.repairs.index', compact('repairs', 'statuses'));
+    }
+
+    /** Liste de travail du technicien en PDF (sans montants), selon les filtres de sa liste. */
+    public function listPdf(Request $request)
+    {
+        $query      = $this->filteredRepairs($request);
+        $totalCount = (clone $query)->count();
+        $repairs    = $query->with(['customer', 'technician'])->latest()->limit(500)->get();
+
+        $status = (string) $request->input('status');
+        $filterLabels = array_filter([
+            'Technicien : ' . auth()->user()->name,
+            match ($status) {
+                ''                       => 'Réparations actives',
+                'pending'                => 'En attente de diagnostic',
+                Repair::STATUS_REPAIRED  => 'Terminées (en attente du client)',
+                default                  => 'Statut : ' . (Repair::getStatuses()[$status] ?? $status),
+            },
+            $request->filled('q') ? 'Recherche : « ' . $request->q . ' »' : null,
+        ]);
+
+        return \App\Http\Controllers\Cashier\RepairController::renderListPdf($repairs, $totalCount, $filterLabels, false);
     }
 
     public function show(Repair $repair)

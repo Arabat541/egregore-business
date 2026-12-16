@@ -120,4 +120,27 @@ final class StockMovementScreensTest extends TestCase
     {
         $this->actingAs($this->admin)->get(route('admin.stock-movements.index'))->assertViewMissing('products');
     }
+
+    public function test_user_filter_applies_to_screen_csv_and_pdf(): void
+    {
+        $cashier = User::factory()->create(['shop_id' => $this->shop->id, 'is_active' => true, 'name' => 'Awa Caisse']);
+        $mine  = $this->product('Ecran Ajuste');
+        $other = $this->product('Batterie Vendue');
+        $this->movement($mine, StockMovement::TYPE_ADJUSTMENT, -4, ['user_id' => $cashier->id]);
+        $this->movement($other, StockMovement::TYPE_PURCHASE, 7);
+
+        $page = $this->actingAs($this->admin)->get(route('admin.stock-movements.index', ['user_id' => $cashier->id]))->assertOk()
+            ->assertSee('Ecran Ajuste')->assertDontSee('Batterie Vendue')
+            ->assertSee('<option value="' . $cashier->id . '" selected', false);
+        $this->assertSame(1, $page->viewData('stats')['total_movements']);
+
+        $csv = $this->get(route('admin.stock-movements.export', ['user_id' => $cashier->id]))->streamedContent();
+        $this->assertStringContainsString('Ecran Ajuste', $csv);
+        $this->assertStringNotContainsString('Batterie Vendue', $csv);
+
+        $data = app(\App\Http\Controllers\Admin\StockMovementController::class)
+            ->pdfData(\Illuminate\Http\Request::create('/', 'GET', ['user_id' => $cashier->id]));
+        $this->assertSame(['Ecran Ajuste'], $data['movements']->pluck('product.name')->all());
+        $this->assertStringContainsString('Utilisateur : Awa Caisse', view('admin.stock-movements.pdf', $data)->render());
+    }
 }
