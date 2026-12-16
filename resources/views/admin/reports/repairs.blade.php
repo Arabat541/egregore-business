@@ -22,11 +22,11 @@
             </nav>
         </div>
         <div class="btn-group">
-            <a href="{{ route('admin.reports.export', ['type' => 'repairs', 'start_date' => $startDate, 'end_date' => $endDate, 'shop_id' => $shopId ?? '']) }}"
+            <a href="{{ route('admin.reports.export', ['type' => 'repairs', 'start_date' => $startDate, 'end_date' => $endDate, 'shop_id' => $shopId ?? '', 'technician_id' => $technicianId, 'status' => $status]) }}"
                class="btn btn-outline-success">
                 <i class="bi bi-download me-2"></i>Exporter CSV
             </a>
-            <a href="{{ route('admin.reports.repairs.pdf', ['start_date' => $startDate, 'end_date' => $endDate, 'shop_id' => $shopId ?? '']) }}"
+            <a href="{{ route('admin.reports.repairs.pdf', ['start_date' => $startDate, 'end_date' => $endDate, 'shop_id' => $shopId ?? '', 'technician_id' => $technicianId, 'status' => $status]) }}"
                class="btn btn-danger" target="_blank">
                 <i class="bi bi-file-earmark-pdf me-2"></i>PDF
             </a>
@@ -53,6 +53,24 @@
                     </select>
                 </div>
                 @endif
+                <div class="col-md-2">
+                    <label class="form-label" for="f-tech">Technicien</label>
+                    <select name="technician_id" id="f-tech" class="form-select">
+                        <option value="">Tous</option>
+                        @foreach($technicians as $t)
+                            <option value="{{ $t->id }}" @selected($technicianId === $t->id)>{{ $t->name }}</option>
+                        @endforeach
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label" for="f-status">Statut</label>
+                    <select name="status" id="f-status" class="form-select">
+                        <option value="">Tous</option>
+                        @foreach($statuses as $value => $label)
+                            <option value="{{ $value }}" @selected($status === $value)>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                </div>
                 <div class="col-md-2">
                     <label class="form-label">Date début</label>
                     <input aria-label="Date début" type="date" name="start_date" class="form-control" value="{{ $startDate }}">

@@ -10,7 +10,7 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3"><i class="bi bi-receipt"></i> Historique des ventes</h1>
     <div class="d-flex gap-2">
-        <a href="{{ route('cashier.sales.export-pdf', request()->only(['search','client_type','payment_status','date_from','date_to'])) }}"
+        <a href="{{ route('cashier.sales.export-pdf', request()->only(['search','client_type','payment_status','payment_method','date_from','date_to'])) }}"
            class="btn btn-outline-danger" target="_blank">
             <i class="bi bi-file-earmark-pdf"></i> PDF
         </a>
@@ -44,6 +44,14 @@
                     <option value="walk-in" {{ request('client_type') === 'walk-in' ? 'selected' : '' }}>Comptoir</option>
                     <option value="customer" {{ request('client_type') === 'customer' ? 'selected' : '' }}>Client</option>
                     <option value="reseller" {{ request('client_type') === 'reseller' ? 'selected' : '' }}>Réparateur</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" name="payment_method" aria-label="Moyen de paiement">
+                    <option value="">Tous paiements</option>
+                    @foreach(['cash' => 'Espèces', 'mobile_money' => 'Mobile Money', 'card' => 'Carte'] as $value => $label)
+                        <option value="{{ $value }}" {{ request('payment_method') === $value ? 'selected' : '' }}>{{ $label }}</option>
+                    @endforeach
                 </select>
             </div>
             <div class="col-md-2">

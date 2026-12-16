@@ -60,6 +60,10 @@
                         <option value="open" {{ request('status') === 'open' ? 'selected' : '' }}>Ouvertes</option>
                         <option value="closed" {{ request('status') === 'closed' ? 'selected' : '' }}>Fermées</option>
                     </select>
+                    <div class="form-check mt-1">
+                        <input class="form-check-input" type="checkbox" name="with_gap" value="1" id="with_gap" {{ request()->boolean('with_gap') ? 'checked' : '' }}>
+                        <label class="form-check-label small" for="with_gap">Avec écart seulement</label>
+                    </div>
                 </div>
                 <div class="col-md-2">
                     <label class="form-label">Période</label>

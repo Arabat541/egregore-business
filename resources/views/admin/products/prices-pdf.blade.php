@@ -119,6 +119,9 @@
     <div class="header">
         <h1>{{ $title }}</h1>
         <div class="date">Généré le {{ date('d/m/Y à H:i') }}</div>
+        @if(!empty($filterLabels))
+            <div class="date">{{ implode(' · ', $filterLabels) }} — {{ $products->count() }} produit(s)</div>
+        @endif
     </div>
 
     @if($shop)

@@ -15,6 +15,9 @@
         @endif
     </h1>
     <div class="btn-group">
+        <a href="{{ route('cashier.stock-transfers.pdf', request()->only(['status', 'date_from', 'date_to'])) }}" class="btn btn-danger" target="_blank">
+            <i class="bi bi-file-pdf me-1"></i> PDF
+        </a>
         <a href="{{ route('cashier.stock-transfers.request') }}" class="btn btn-success">
             <i class="bi bi-box-arrow-in-down me-1"></i> Demander des pièces
         </a>

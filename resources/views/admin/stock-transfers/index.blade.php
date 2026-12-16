@@ -9,9 +9,14 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3"><i class="bi bi-arrow-left-right"></i> Transferts de stock inter-boutiques</h1>
-    <a href="{{ route('admin.stock-transfers.create') }}" class="btn btn-primary">
-        <i class="bi bi-plus-circle"></i> Nouveau transfert
-    </a>
+    <div>
+        <a href="{{ route('admin.stock-transfers.pdf', request()->only(['from_shop_id', 'to_shop_id', 'status', 'date_from', 'date_to'])) }}" class="btn btn-danger me-2" target="_blank">
+            <i class="bi bi-file-pdf"></i> PDF
+        </a>
+        <a href="{{ route('admin.stock-transfers.create') }}" class="btn btn-primary">
+            <i class="bi bi-plus-circle"></i> Nouveau transfert
+        </a>
+    </div>
 </div>
 
 <!-- Filtres -->

@@ -26,6 +26,31 @@ class ResellerPaymentController extends Controller
         private readonly ResellerPaymentService $resellerPaymentService,
     ) {}
 
+    /** État des créances de la boutique en PDF : mêmes revendeurs que l'écran. */
+    public function debtsPdf(Request $request, \App\Services\ResellerDebtReport $report)
+    {
+        $shopId = (int) auth()->user()->shop_id;
+
+        $query = Reseller::query();
+        if ($request->filled('search')) {
+            $query->search((string) $request->search);
+        } else {
+            $query->whereHas('sales', fn ($q) => $q->withoutGlobalScope('shop')
+                ->where('shop_id', $shopId)
+                ->where('amount_due', '>', 0));
+        }
+        $rows = $report->rows($query, $shopId);
+
+        $filterLabels = array_filter([
+            'Boutique : ' . (Shop::find($shopId)?->name ?? '?'),
+            $request->filled('search') ? 'Recherche : « ' . $request->search . ' »' : null,
+        ]);
+
+        return \PDF::loadView('resellers.debts-pdf', compact('rows', 'filterLabels', 'shopId'))
+            ->setPaper('a4', 'portrait')
+            ->download('etat-des-creances-' . date('Y-m-d') . '.pdf');
+    }
+
     /**
      * Liste des revendeurs avec créances
      */

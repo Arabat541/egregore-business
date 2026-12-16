@@ -65,6 +65,7 @@ tfoot td.num { text-align: right; font-variant-numeric: tabular-nums; }
         <div class="badge">Toutes les dates</div><br>
         @endif
         @if($shop)<div class="badge">Boutique : {{ $shop->name }}</div><br>@else<div class="badge">Toutes boutiques</div><br>@endif
+        @if(request()->boolean('with_gap'))<div class="badge">Caisses avec écart seulement</div><br>@endif
         <div class="badge">{{ $cashRegisters->count() }} caisse(s)</div><br>
         <div class="badge">Généré le {{ now()->format('d/m/Y à H:i') }}</div>
     </div>

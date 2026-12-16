@@ -9,10 +9,50 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3"><i class="bi bi-exclamation-triangle text-warning"></i> Produits en stock faible</h1>
-    <a href="{{ route('admin.products.index') }}" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left"></i> Retour aux produits
-    </a>
+    <div>
+        <a href="{{ route('admin.products.low-stock-pdf', request()->only(['shop_id', 'category', 'level'])) }}" class="btn btn-danger me-2" target="_blank">
+            <i class="bi bi-file-pdf"></i> Liste à commander (PDF)
+        </a>
+        <a href="{{ route('admin.products.index') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Retour aux produits
+        </a>
+    </div>
 </div>
+
+<form method="GET" class="card card-body mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-md-4">
+            <label class="form-label small" for="f-shop">Boutique</label>
+            <select name="shop_id" id="f-shop" class="form-select form-select-sm">
+                <option value="">Toutes les boutiques</option>
+                @foreach($shops as $s)
+                    <option value="{{ $s->id }}" @selected(request('shop_id') == $s->id)>{{ $s->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small" for="f-cat">Catégorie</label>
+            <select name="category" id="f-cat" class="form-select form-select-sm">
+                <option value="">Toutes</option>
+                @foreach($categories as $c)
+                    <option value="{{ $c->id }}" @selected(request('category') == $c->id)>{{ $c->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="col-md-3">
+            <label class="form-label small" for="f-level">Niveau</label>
+            <select name="level" id="f-level" class="form-select form-select-sm">
+                <option value="">Ruptures et stock faible</option>
+                <option value="out" @selected(request('level') === 'out')>Ruptures seulement</option>
+                <option value="low" @selected(request('level') === 'low')>Stock faible seulement</option>
+            </select>
+        </div>
+        <div class="col-md-2 d-flex gap-1">
+            <button type="submit" class="btn btn-primary btn-sm flex-grow-1"><i class="bi bi-funnel"></i> Filtrer</button>
+            <a href="{{ route('admin.products.low-stock') }}" class="btn btn-outline-secondary btn-sm" title="Effacer"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </div>
+</form>
 
 @if($productsByShop->count() > 0)
     @foreach($productsByShop as $shopName => $products)

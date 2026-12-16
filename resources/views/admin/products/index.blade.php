@@ -15,6 +15,12 @@
                 <i class="bi bi-file-pdf"></i> Liste des prix
             </button>
             <ul class="dropdown-menu">
+                @if(collect(request()->except('page'))->filter(fn($v) => filled($v))->isNotEmpty())
+                <li><a class="dropdown-item fw-bold" href="{{ route('admin.products.prices-pdf', request()->except('page')) }}">
+                    <i class="bi bi-funnel"></i> Selon les filtres en cours
+                </a></li>
+                <li><hr class="dropdown-divider"></li>
+                @endif
                 <li><a class="dropdown-item" href="{{ route('admin.products.prices-pdf') }}">
                     <i class="bi bi-shop"></i> Toutes les boutiques
                 </a></li>

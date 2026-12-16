@@ -280,6 +280,43 @@ class StockTransferController extends Controller
         }
     }
 
+    /** Transferts entrants et sortants de la boutique en PDF, avec les filtres de l'écran. */
+    public function listPdf(Request $request)
+    {
+        $shopId = Auth::user()->shop_id;
+
+        $transfers = StockTransfer::with(['fromShop', 'toShop', 'user', 'items'])
+            ->where(fn ($q) => $q->where('to_shop_id', $shopId)->orWhere('from_shop_id', $shopId))
+            ->when($request->filled('status'), fn ($q) => $q->where('status', $request->status))
+            ->when($request->filled('date_from'), fn ($q) => $q->whereDate('created_at', '>=', $request->date_from))
+            ->when($request->filled('date_to'), fn ($q) => $q->whereDate('created_at', '<=', $request->date_to))
+            ->orderBy('created_at', 'desc')
+            ->with(['items.product' => fn ($q) => $q->withoutGlobalScope('shop')->withTrashed()])
+            ->get();
+
+        $filterLabels = array_values(array_filter([
+            'Boutique : ' . (Auth::user()->shop?->name ?? '?'),
+            $request->filled('status') ? 'Statut : ' . (new StockTransfer(['status' => $request->status]))->status_label : null,
+            $request->filled('date_from') ? 'Du ' . \Carbon\Carbon::parse($request->date_from)->format('d/m/Y') : null,
+            $request->filled('date_to') ? 'Au ' . \Carbon\Carbon::parse($request->date_to)->format('d/m/Y') : null,
+        ]));
+
+        return \PDF::loadView('stock-transfers.list-pdf', compact('transfers', 'filterLabels', 'shopId'))
+            ->setPaper('a4', 'landscape')
+            ->download('transferts-' . date('Y-m-d') . '.pdf');
+    }
+
+    /** Bon de transfert : seulement pour un transfert qui concerne la boutique. */
+    public function slip(StockTransfer $stockTransfer)
+    {
+        $shopId = Auth::user()->shop_id;
+        if ($stockTransfer->to_shop_id !== $shopId && $stockTransfer->from_shop_id !== $shopId) {
+            abort(403, 'Ce transfert ne concerne pas votre boutique.');
+        }
+
+        return \App\Http\Controllers\Admin\StockTransferController::slipPdf($stockTransfer);
+    }
+
     /**
      * Détail d'un transfert : entrant (avec la réception) ou sortant demandé par la boutique (lecture seule)
      */

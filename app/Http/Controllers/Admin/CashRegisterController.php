@@ -49,18 +49,29 @@ class CashRegisterController extends Controller
         }
     }
 
+    /**
+     * Filtres communs à l'écran, au PDF et au CSV des caisses.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder<CashRegister> $q
+     * @return \Illuminate\Database\Eloquent\Builder<CashRegister>
+     */
+    private function applyFilters($q, Request $request)
+    {
+        if ($request->filled('shop_id'))   $q->where('shop_id', $request->shop_id);
+        if ($request->filled('user_id'))   $q->where('user_id', $request->user_id);
+        if ($request->filled('status'))    $q->where('status', $request->status);
+        if ($request->filled('date_from')) $q->whereDate('date', '>=', $request->date_from);
+        if ($request->filled('date_to'))   $q->whereDate('date', '<=', $request->date_to);
+        // Caisses fermées dont le montant compté ne correspond pas au montant attendu.
+        if ($request->boolean('with_gap')) $q->where('status', 'closed')->whereNotNull('difference')->where('difference', '!=', 0);
+        return $q;
+    }
+
     public function index(Request $request)
     {
         $this->applyPeriodShortcut($request);
 
-        $applyFilters = function ($q) use ($request) {
-            if ($request->filled('shop_id'))   $q->where('shop_id', $request->shop_id);
-            if ($request->filled('user_id'))   $q->where('user_id', $request->user_id);
-            if ($request->filled('status'))    $q->where('status', $request->status);
-            if ($request->filled('date_from')) $q->whereDate('date', '>=', $request->date_from);
-            if ($request->filled('date_to'))   $q->whereDate('date', '<=', $request->date_to);
-            return $q;
-        };
+        $applyFilters = fn ($q) => $this->applyFilters($q, $request);
 
         $query = $applyFilters(
             CashRegister::withoutGlobalScope('shop')->with(['user', 'transactions', 'shop'])
@@ -246,11 +257,7 @@ class CashRegisterController extends Controller
         $query = CashRegister::withoutGlobalScope('shop')->with(['user', 'transactions', 'shop']);
 
         $shopId = $request->input('shop_id');
-        if ($request->filled('shop_id'))   $query->where('shop_id', $shopId);
-        if ($request->filled('user_id'))   $query->where('user_id', $request->user_id);
-        if ($request->filled('status'))    $query->where('status', $request->status);
-        if ($request->filled('date_from')) $query->whereDate('date', '>=', $request->date_from);
-        if ($request->filled('date_to'))   $query->whereDate('date', '<=', $request->date_to);
+        $this->applyFilters($query, $request);
 
         $cashRegisters = $query->orderBy('date', 'desc')->orderBy('created_at', 'desc')->get();
 
@@ -308,21 +315,7 @@ class CashRegisterController extends Controller
 
         $query = CashRegister::withoutGlobalScope('shop')->with(['user', 'transactions', 'shop']);
 
-        if ($request->filled('shop_id')) {
-            $query->where('shop_id', $request->shop_id);
-        }
-        if ($request->filled('user_id')) {
-            $query->where('user_id', $request->user_id);
-        }
-        if ($request->filled('status')) {
-            $query->where('status', $request->status);
-        }
-        if ($request->filled('date_from')) {
-            $query->whereDate('date', '>=', $request->date_from);
-        }
-        if ($request->filled('date_to')) {
-            $query->whereDate('date', '<=', $request->date_to);
-        }
+        $this->applyFilters($query, $request);
 
         $cashRegisters = $query->orderBy('date', 'desc')->get();
 

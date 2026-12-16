@@ -16,6 +16,7 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SavTicket;
 use App\Models\Shop;
+use App\Models\User;
 use App\Services\Reports\FinancialReportService;
 use App\Services\Reports\RepairReportService;
 use App\Services\Reports\SalesReportService;
@@ -160,12 +161,38 @@ class ReportController extends Controller
     //  Rapport des réparations
     // ─────────────────────────────────────────────────────────
 
+    /**
+     * Filtres technicien et statut du rapport des réparations (écran, PDF, CSV).
+     *
+     * @return array{0: ?int, 1: ?string, 2: \Illuminate\Support\Collection<int, User>, 3: array<string, string>}
+     */
+    private function repairFilters(Request $request): array
+    {
+        $statuses = collect([
+            Repair::STATUS_PENDING_PAYMENT, Repair::STATUS_PAID_PENDING_DIAGNOSIS, Repair::STATUS_IN_DIAGNOSIS,
+            Repair::STATUS_WAITING_PARTS, Repair::STATUS_IN_REPAIR, Repair::STATUS_REPAIRED, Repair::STATUS_UNREPAIRABLE,
+            Repair::STATUS_READY_FOR_PICKUP, Repair::STATUS_DELIVERED, Repair::STATUS_CANCELLED,
+        ])->mapWithKeys(fn ($s) => [$s => (new Repair(['status' => $s]))->status_label])->all();
+
+        $status = $request->get('status');
+        $status = is_string($status) && isset($statuses[$status]) ? $status : null;
+
+        return [
+            $request->integer('technician_id') ?: null,
+            $status,
+            User::whereHas('roles', fn ($q) => $q->where('name', 'technicien'))->orderBy('name')->get(['id', 'name']),
+            $statuses,
+        ];
+    }
+
     public function repairs(Request $request)
     {
         $startDate = $request->get('start_date', Carbon::now()->startOfMonth()->format('Y-m-d'));
         $endDate   = $request->get('end_date', Carbon::now()->format('Y-m-d'));
         $shopId    = $request->get('shop_id') ? (int) $request->get('shop_id') : null;
         $shops     = Shop::active()->orderBy('name')->get();
+        [$technicianId, $status, $technicians, $statuses] = $this->repairFilters($request);
+        $svc = $this->repairService->filteredBy($technicianId, $status);
 
         [
             'totalRepairs'      => $totalRepairs,
@@ -173,27 +200,28 @@ class ReportController extends Controller
             'averageRepairTime' => $averageRepairTime,
             'deliveredCount'    => $deliveredCount,
             'successRate'       => $successRate,
-        ] = $this->repairService->getKpis($startDate, $endDate, $shopId);
+        ] = $svc->getKpis($startDate, $endDate, $shopId);
 
-        $repairsByStatus       = $this->repairService->getByStatus($startDate, $endDate, $shopId);
-        $repairsByDay          = $this->repairService->getByDay($startDate, $endDate, $shopId);
-        $repairsByDevice       = $this->repairService->getByDevice($startDate, $endDate, $shopId);
-        $repairsByBrand        = $this->repairService->getByBrand($startDate, $endDate, $shopId);
-        $technicianPerformance = $this->repairService->getTechnicianPerformance($startDate, $endDate, $shopId);
-        $commonIssues          = $this->repairService->getCommonIssues($startDate, $endDate, $shopId);
+        $repairsByStatus       = $svc->getByStatus($startDate, $endDate, $shopId);
+        $repairsByDay          = $svc->getByDay($startDate, $endDate, $shopId);
+        $repairsByDevice       = $svc->getByDevice($startDate, $endDate, $shopId);
+        $repairsByBrand        = $svc->getByBrand($startDate, $endDate, $shopId);
+        $technicianPerformance = $svc->getTechnicianPerformance($startDate, $endDate, $shopId);
+        $commonIssues          = $svc->getCommonIssues($startDate, $endDate, $shopId);
 
         [
             'n1Repairs'   => $n1Repairs,
             'n1Revenue'   => $n1Revenue,
             'n1RepGrowth' => $n1RepGrowth,
-        ] = $this->repairService->getN1($startDate, $endDate, $shopId, $totalRevenue);
+        ] = $svc->getN1($startDate, $endDate, $shopId, $totalRevenue);
 
         return view('admin.reports.repairs', compact(
             'startDate', 'endDate', 'shops', 'shopId',
             'totalRepairs', 'totalRevenue', 'averageRepairTime',
             'repairsByStatus', 'repairsByDay', 'repairsByDevice', 'repairsByBrand',
             'technicianPerformance', 'commonIssues', 'successRate', 'deliveredCount',
-            'n1Repairs', 'n1Revenue', 'n1RepGrowth'
+            'n1Repairs', 'n1Revenue', 'n1RepGrowth',
+            'technicianId', 'status', 'technicians', 'statuses'
         ));
     }
 
@@ -524,6 +552,12 @@ class ReportController extends Controller
         $endDate   = $request->get('end_date', Carbon::now()->format('Y-m-d'));
         $shopId    = $request->get('shop_id') ? (int) $request->get('shop_id') : null;
         $shop      = $shopId ? Shop::find($shopId) : null;
+        [$technicianId, $status, $technicians, $statuses] = $this->repairFilters($request);
+        $svc = $this->repairService->filteredBy($technicianId, $status);
+        $filterLabels = array_values(array_filter([
+            $technicianId ? 'Technicien : ' . ($technicians->firstWhere('id', $technicianId)?->name ?? '#' . $technicianId) : null,
+            $status ? 'Statut : ' . $statuses[$status] : null,
+        ]));
 
         [
             'totalRepairs'      => $totalRepairs,
@@ -531,18 +565,19 @@ class ReportController extends Controller
             'deliveredCount'    => $deliveredCount,
             'successRate'       => $successRate,
             'averageRepairTime' => $avgRepairTime,
-        ] = $this->repairService->getKpis($startDate, $endDate, $shopId);
+        ] = $svc->getKpis($startDate, $endDate, $shopId);
 
-        $repairsByStatus = $this->repairService->getByStatus($startDate, $endDate, $shopId);
-        $repairsByDevice = $this->repairService->getByDevice($startDate, $endDate, $shopId);
-        $repairsByBrand  = $this->repairService->getByBrand($startDate, $endDate, $shopId);
-        $techPerformance = $this->repairService->getTechnicianPerformancePdf($startDate, $endDate, $shopId);
-        $repairsByDay    = $this->repairService->getByDay($startDate, $endDate, $shopId);
+        $repairsByStatus = $svc->getByStatus($startDate, $endDate, $shopId);
+        $repairsByDevice = $svc->getByDevice($startDate, $endDate, $shopId);
+        $repairsByBrand  = $svc->getByBrand($startDate, $endDate, $shopId);
+        $techPerformance = $svc->getTechnicianPerformancePdf($startDate, $endDate, $shopId);
+        $repairsByDay    = $svc->getByDay($startDate, $endDate, $shopId);
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.reports.repairs-pdf', compact(
             'startDate', 'endDate', 'shop',
             'totalRepairs', 'totalRevenue', 'deliveredCount', 'successRate', 'avgRepairTime',
-            'repairsByStatus', 'repairsByDevice', 'repairsByBrand', 'techPerformance', 'repairsByDay'
+            'repairsByStatus', 'repairsByDevice', 'repairsByBrand', 'techPerformance', 'repairsByDay',
+            'filterLabels'
         ))->setPaper('a4', 'portrait');
 
         return $pdf->download('rapport_reparations_' . $startDate . '_' . $endDate . '.pdf');
@@ -808,7 +843,7 @@ class ReportController extends Controller
 
         return match ($type) {
             'sales'   => $this->exportSales($request, $startDate, $endDate),
-            'repairs' => $this->exportRepairs($startDate, $endDate, $request->integer('shop_id') ?: null),
+            'repairs' => $this->exportRepairs($startDate, $endDate, $request->integer('shop_id') ?: null, ...array_slice($this->repairFilters($request), 0, 2)),
             'stock'   => $this->exportStock($request->integer('shop_id') ?: null, $request->integer('category_id') ?: null),
             'sav'     => $this->exportSav($startDate, $endDate),
             default   => back()->with('error', 'Type d\'export invalide.'),
@@ -864,7 +899,7 @@ class ReportController extends Controller
         return response()->stream($callback, 200, $headers);
     }
 
-    protected function exportRepairs(string $startDate, string $endDate, ?int $shopId = null)
+    protected function exportRepairs(string $startDate, string $endDate, ?int $shopId = null, ?int $technicianId = null, ?string $status = null)
     {
         $filename = 'reparations_' . $startDate . '_' . $endDate . '.csv';
         $headers  = [
@@ -872,7 +907,7 @@ class ReportController extends Controller
             'Content-Disposition' => "attachment; filename=\"$filename\"",
         ];
 
-        $callback = function () use ($startDate, $endDate, $shopId) {
+        $callback = function () use ($startDate, $endDate, $shopId, $technicianId, $status) {
             $file = fopen('php://output', 'w');
             fprintf($file, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
@@ -882,6 +917,8 @@ class ReportController extends Controller
                 ->with(['customer' => fn($q) => $q->withoutGlobalScope('shop'), 'technician', 'creator'])
                 ->whereBetween('created_at', [$startDate, $endDate . ' 23:59:59'])
                 ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
+                ->when($technicianId, fn($q) => $q->where('technician_id', $technicianId))
+                ->when($status, fn($q) => $q->where('status', $status))
                 ->lazyById()
                 ->each(function ($repair) use ($file) {
                     Csv::put($file, [

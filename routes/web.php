@@ -244,6 +244,7 @@ Route::prefix('admin')
         Route::get('/products/{product}/stock-entry', [ProductController::class, 'stockEntry'])->name('products.stock-entry');
         Route::post('/products/{product}/stock-entry', [ProductController::class, 'storeStockEntry'])->name('products.store-stock-entry');
         Route::get('/products-low-stock', [ProductController::class, 'lowStock'])->name('products.low-stock');
+        Route::get('/products-low-stock/pdf', [ProductController::class, 'lowStockPdf'])->name('products.low-stock-pdf');
         Route::post('/products/search', [ProductController::class, 'findBySearch'])->name('products.search');
         Route::get('/products-prices-pdf', [ProductController::class, 'exportPricesPdf'])->name('products.prices-pdf');
 
@@ -283,6 +284,8 @@ Route::prefix('admin')
             Route::get('/create', [\App\Http\Controllers\Admin\StockTransferController::class, 'create'])->name('create');
             Route::post('/', [\App\Http\Controllers\Admin\StockTransferController::class, 'store'])->name('store');
             Route::get('/shop/{shop}/products', [\App\Http\Controllers\Admin\StockTransferController::class, 'getShopProducts'])->name('shop-products');
+            Route::get('/pdf', [\App\Http\Controllers\Admin\StockTransferController::class, 'pdf'])->name('pdf');
+            Route::get('/{stockTransfer}/bon', [\App\Http\Controllers\Admin\StockTransferController::class, 'slip'])->name('slip');
             Route::get('/{stockTransfer}', [\App\Http\Controllers\Admin\StockTransferController::class, 'show'])->name('show');
             Route::post('/{stockTransfer}/validate', [\App\Http\Controllers\Admin\StockTransferController::class, 'validate'])->name('validate');
             Route::post('/{stockTransfer}/receive', [\App\Http\Controllers\Admin\StockTransferController::class, 'confirmReception'])->name('receive');
@@ -297,6 +300,7 @@ Route::prefix('admin')
         Route::get('/resellers/{reseller}/export-statement', [ResellerController::class, 'exportAccountStatement'])->name('resellers.export-statement');
         
         // Fidélité revendeurs
+        Route::get('/resellers-debts-pdf', [ResellerController::class, 'debtsPdf'])->name('resellers.debts-pdf');
         Route::get('/resellers-loyalty', [ResellerController::class, 'loyaltyReport'])->name('resellers.loyalty');
         Route::post('/resellers-loyalty/pay-bonus', [ResellerController::class, 'payBonus'])->name('resellers.pay-bonus');
         Route::post('/resellers-loyalty/pay-all-bonuses', [ResellerController::class, 'payAllBonuses'])->name('resellers.pay-all-bonuses');
@@ -466,6 +470,7 @@ Route::prefix('caisse')
 
         // Créances revendeurs - Consultation (pas besoin de caisse ouverte)
         Route::get('/creances', [ResellerPaymentController::class, 'index'])->name('reseller-payments.index');
+        Route::get('/creances/pdf', [ResellerPaymentController::class, 'debtsPdf'])->name('reseller-payments.debts-pdf');
         Route::get('/creances/{reseller}', [ResellerPaymentController::class, 'show'])->name('reseller-payments.show');
         Route::get('/creances/{reseller}/paiement/{payment}/recu', [ResellerPaymentController::class, 'paymentReceipt'])->name('reseller-payments.receipt');
         Route::get('/creances/{reseller}/paiement/{payment}/annuler', [ResellerPaymentController::class, 'cancelForm'])->name('reseller-payments.cancel-form');
@@ -488,6 +493,8 @@ Route::prefix('caisse')
         Route::post('/transferts/demandes',            [\App\Http\Controllers\Cashier\StockTransferController::class, 'requestStore'])->name('stock-transfers.request.store');
         Route::get('/transferts/boutiques/{shop}/produits', [\App\Http\Controllers\Cashier\StockTransferController::class, 'shopProducts'])->name('stock-transfers.shop-products');
         Route::get('/transferts/mes-produits',         [\App\Http\Controllers\Cashier\StockTransferController::class, 'getMyProducts'])->name('stock-transfers.my-products');
+        Route::get('/transferts/pdf',                  [\App\Http\Controllers\Cashier\StockTransferController::class, 'listPdf'])->name('stock-transfers.pdf');
+        Route::get('/transferts/{stockTransfer}/bon',  [\App\Http\Controllers\Cashier\StockTransferController::class, 'slip'])->name('stock-transfers.slip');
         Route::get('/transferts/{stockTransfer}',      [\App\Http\Controllers\Cashier\StockTransferController::class, 'show'])->name('stock-transfers.show');
         Route::post('/transferts/{stockTransfer}/recevoir', [\App\Http\Controllers\Cashier\StockTransferController::class, 'confirmReception'])->name('stock-transfers.receive');
         // Aliases pour compatibilité ascendante (anciens liens /transferts-entrants)

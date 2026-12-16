@@ -152,4 +152,43 @@ final class RepairReportServiceTest extends TestCase
         $this->assertStringNotContainsString('REP-AILLEURS', $csv);
         $this->assertStringContainsString('En attente de paiement', $csv);
     }
+
+    public function test_technician_and_status_filters_apply_to_screen_pdf_and_csv(): void
+    {
+        Role::firstOrCreate(['name' => 'technicien', 'guard_name' => 'web']);
+        $admin = User::factory()->create(['shop_id' => $this->shop->id, 'is_active' => true]);
+        $admin->assignRole('admin');
+        $this->technician->assignRole('technicien');
+        $other = User::factory()->create(['shop_id' => $this->shop->id, 'name' => 'Autre Tech']);
+        $other->assignRole('technicien');
+
+        $this->makeRepair(['repair_number' => 'REP-MATCH', 'status' => 'delivered', 'labor_cost' => 7_000]);
+        $this->makeRepair(['repair_number' => 'REP-AUTRE-STATUT', 'status' => 'in_repair', 'labor_cost' => 11_000]);
+        $this->makeRepair(['repair_number' => 'REP-AUTRE-TECH', 'status' => 'delivered', 'technician_id' => $other->id, 'labor_cost' => 13_000]);
+
+        $filters = ['start_date' => now()->subDay()->format('Y-m-d'), 'end_date' => now()->format('Y-m-d'),
+                    'technician_id' => $this->technician->id, 'status' => 'delivered'];
+
+        $screen = null;
+        \Illuminate\Support\Facades\View::composer('admin.reports.repairs', function ($v) use (&$screen) { $screen = $v->getData(); });
+        $page = $this->actingAs($admin)->get(route('admin.reports.repairs', $filters))->assertOk();
+        $this->assertSame(1, $screen['totalRepairs']);
+        $this->assertEquals(7_000, $screen['totalRevenue']);
+        $page->assertSee('Autre Tech'); // la liste des techniciens est proposée dans le filtre
+        $html = html_entity_decode($page->getContent());
+        $this->assertMatchesRegularExpression('#reports/repairs/pdf\?[^"]*technician_id=' . $this->technician->id . '[^"]*status=delivered#', $html);
+        $this->assertMatchesRegularExpression('#type=repairs[^"]*technician_id=' . $this->technician->id . '[^"]*status=delivered#', $html);
+
+        $pdf = null;
+        \Illuminate\Support\Facades\View::composer('admin.reports.repairs-pdf', function ($v) use (&$pdf) { $pdf = $v->getData(); });
+        $this->actingAs($admin)->get(route('admin.reports.repairs.pdf', $filters))->assertOk();
+        $this->assertSame(1, $pdf['totalRepairs']);
+        $this->assertEquals(7_000, $pdf['totalRevenue']);
+        $this->assertNotEmpty($pdf['filterLabels']);
+
+        $csv = $this->actingAs($admin)->get(route('admin.reports.export', $filters + ['type' => 'repairs']))->assertOk()->streamedContent();
+        $this->assertStringContainsString('REP-MATCH', $csv);
+        $this->assertStringNotContainsString('REP-AUTRE-STATUT', $csv);
+        $this->assertStringNotContainsString('REP-AUTRE-TECH', $csv);
+    }
 }

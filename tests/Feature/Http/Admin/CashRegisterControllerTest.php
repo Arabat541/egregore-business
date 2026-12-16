@@ -102,4 +102,31 @@ final class CashRegisterControllerTest extends TestCase
         // Caisse ouverte : solde attendu en cours (35 000), pas 0 ; ni solde de fermeture ni écart.
         $this->assertMatchesRegularExpression('/;10000;35000;;;Ouverte;/', $csv);
     }
+    public function test_gap_filter_keeps_only_closed_registers_with_a_difference_on_screen_pdf_and_csv(): void
+    {
+        $base = [
+            'shop_id' => $this->register->shop_id, 'user_id' => $this->register->user_id,
+            'opening_balance' => 0, 'status' => 'closed', 'opened_at' => now(), 'closed_at' => now(),
+        ];
+        $balanced = CashRegister::create($base + ['date' => today()->subDays(1), 'expected_balance' => 7_000, 'closing_balance' => 7_000, 'difference' => 0]);
+        $short    = CashRegister::create($base + ['date' => today()->subDays(2), 'expected_balance' => 8_000, 'closing_balance' => 6_765, 'difference' => -1_235]);
+        $over     = CashRegister::create($base + ['date' => today()->subDays(3), 'expected_balance' => 9_000, 'closing_balance' => 9_432, 'difference' => 432]);
+
+        $data = null;
+        \Illuminate\Support\Facades\View::composer('admin.cash-registers.pdf', function ($v) use (&$data) { $data = $v->getData(); });
+
+        $screen = $this->actingAs($this->admin)->get(route('admin.cash-registers.index', ['with_gap' => 1]))->assertOk();
+        $ids = $screen->viewData('cashRegisters')->pluck('id')->sort()->values()->all();
+        $this->assertSame(collect([$short->id, $over->id])->sort()->values()->all(), $ids);
+        $this->assertSame(-803.0, $screen->viewData('stats')['total_difference']);
+
+        $this->get(route('admin.cash-registers.export-pdf', ['with_gap' => 1]))->assertOk();
+        $this->assertSame(collect([$short->id, $over->id])->sort()->values()->all(), $data['cashRegisters']->pluck('id')->sort()->values()->all());
+
+        $csv = $this->get(route('admin.cash-registers.export', ['with_gap' => 1]))->streamedContent();
+        $this->assertStringContainsString(';-1235;', $csv);
+        $this->assertStringContainsString(';432;', $csv);
+        $this->assertStringNotContainsString(';7000;', $csv);
+        $this->assertStringNotContainsString('Ouverte', $csv);
+    }
 }

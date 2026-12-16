@@ -17,6 +17,9 @@
     <h1 class="h3"><i class="bi bi-person-badge"></i> Gestion des réparateurs</h1>
     <div class="d-flex gap-2">
         @if(auth()->user()->hasRole('admin'))
+        <a href="{{ route('admin.resellers.debts-pdf', request()->only(['search', 'status', 'shop_id'])) }}" class="btn btn-danger" target="_blank">
+            <i class="bi bi-file-pdf"></i> État des créances
+        </a>
         <a href="{{ route('admin.resellers.merge') }}" class="btn btn-outline-warning">
             <i class="bi bi-scissors"></i> Fusionner des doublons
         </a>
@@ -43,6 +46,16 @@
                     <option value="with_debt" {{ request('status') == 'with_debt' ? 'selected' : '' }}>Avec dette</option>
                 </select>
             </div>
+            @if($shops->isNotEmpty())
+            <div class="col-md-3">
+                <select class="form-select" name="shop_id" aria-label="Boutique">
+                    <option value="">Toutes les boutiques</option>
+                    @foreach($shops as $shop)
+                        <option value="{{ $shop->id }}" @selected(request('shop_id') == $shop->id)>{{ $shop->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            @endif
             <div class="col-md-2">
                 <button type="submit" class="btn btn-primary w-100">
                     <i class="bi bi-search"></i> Filtrer

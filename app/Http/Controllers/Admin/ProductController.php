@@ -23,10 +23,11 @@ class ProductController extends Controller
         private readonly ProductService $productService,
     ) {}
 
-    public function index(Request $request)
+    /** Filtres de la liste des produits, partagés par l'écran et le PDF des prix. */
+    private function filteredQuery(Request $request): \Illuminate\Database\Eloquent\Builder
     {
         // Admin voit tous les produits, peut filtrer par boutique
-        $query = Product::withoutGlobalScope('shop')->with(['category', 'shop', 'supplierPrices.supplier']);
+        $query = Product::withoutGlobalScope('shop');
 
         if ($request->filled('search')) {
             $query->search($request->search);
@@ -68,6 +69,13 @@ class ProductController extends Controller
                 });
             }
         }
+
+        return $query;
+    }
+
+    public function index(Request $request)
+    {
+        $query = $this->filteredQuery($request)->with(['category', 'shop', 'supplierPrices.supplier']);
 
         $products = $query->latest()->paginate(20);
         $categories = Category::active()->ordered()->get();
@@ -207,22 +215,56 @@ class ProductController extends Controller
     }
 
     /**
-     * Liste des produits en stock faible
+     * Produits en alerte de stock, avec les filtres boutique, catégorie et niveau (écran et PDF).
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<Product>
      */
-    public function lowStock()
+    private function lowStockQuery(Request $request): \Illuminate\Database\Eloquent\Builder
     {
-        $products = Product::lowStock()
+        return Product::lowStock()
+            ->when($request->filled('shop_id'), fn($q) => $q->where('shop_id', $request->get('shop_id')))
+            ->when($request->filled('category'), fn($q) => $q->where('category_id', $request->get('category')))
+            ->when($request->get('level') === 'out', fn($q) => $q->where('quantity_in_stock', '<=', 0))
+            ->when($request->get('level') === 'low', fn($q) => $q->where('quantity_in_stock', '>', 0))
             ->with(['category', 'shop'])
             ->orderBy('shop_id')
             ->orderBy('quantity_in_stock')
-            ->get();
+            ->orderBy('name');
+    }
+
+    public function lowStock(Request $request)
+    {
+        $products = $this->lowStockQuery($request)->get();
 
         // Grouper par boutique
         $productsByShop = $products->groupBy(function ($product) {
             return $product->shop ? $product->shop->name : 'Sans boutique';
         });
+        $shops      = Shop::active()->orderBy('name')->get();
+        $categories = Category::active()->ordered()->get();
 
-        return view('admin.products.low-stock', compact('productsByShop'));
+        return view('admin.products.low-stock', compact('productsByShop', 'shops', 'categories'));
+    }
+
+    /** Liste à commander : mêmes filtres que l'écran « Stock faible ». */
+    public function lowStockPdf(Request $request)
+    {
+        $products = $this->lowStockQuery($request)->get();
+        $productsByShop = $products->groupBy(fn($p) => $p->shop?->name ?? 'Sans boutique');
+
+        $filterLabels = array_values(array_filter([
+            $request->filled('shop_id') ? 'Boutique : ' . (Shop::find($request->get('shop_id'))?->name ?? '?') : 'Toutes boutiques',
+            $request->filled('category') ? 'Catégorie : ' . (Category::find($request->get('category'))?->name ?? '?') : null,
+            match ($request->get('level')) {
+                'out'   => 'Ruptures seulement',
+                'low'   => 'Stock faible seulement (hors ruptures)',
+                default => null,
+            },
+        ]));
+
+        return \PDF::loadView('admin.products.low-stock-pdf', compact('products', 'productsByShop', 'filterLabels'))
+            ->setPaper('a4', 'portrait')
+            ->download('liste-a-commander-' . date('Y-m-d') . '.pdf');
     }
 
     /**
@@ -286,14 +328,11 @@ class ProductController extends Controller
      */
     public function exportPricesPdf(Request $request)
     {
+        // Mêmes filtres que la liste des produits
+        $query = $this->filteredQuery($request)->with(['category', 'shop'])->orderBy('name');
         $shopId = $request->get('shop_id');
-        
-        $query = Product::withoutGlobalScope('shop')
-            ->with(['category', 'shop'])
-            ->orderBy('name');
-        
+
         if ($shopId) {
-            $query->where('shop_id', $shopId);
             $shop = Shop::find($shopId);
             $title = 'Liste des Prix - ' . ($shop->name ?? 'Boutique');
             $filename = 'prix-' . ($shop->code ?? 'boutique') . '-' . date('Y-m-d') . '.pdf';
@@ -302,12 +341,27 @@ class ProductController extends Controller
             $title = 'Liste des Prix - Toutes les Boutiques';
             $filename = 'prix-toutes-boutiques-' . date('Y-m-d') . '.pdf';
         }
-        
+
+        $supplierId = $request->get('supplier_id');
+        $filterLabels = array_values(array_filter([
+            $request->filled('search') ? 'Recherche : « ' . $request->get('search') . ' »' : null,
+            $request->filled('category') ? 'Catégorie : ' . (Category::find($request->get('category'))?->name ?? '?') : null,
+            $request->filled('type') ? 'Type : ' . $request->get('type') : null,
+            match ($request->get('stock_status')) {
+                'low', 'low_stock'     => 'Stock : faible',
+                'out', 'out_of_stock'  => 'Stock : rupture',
+                'in_stock'             => 'Stock : en stock',
+                default                => null,
+            },
+            $supplierId === 'none' ? 'Sans fournisseur'
+                : ($supplierId ? 'Fournisseur : ' . (\App\Models\Supplier::withoutGlobalScopes()->find((int) $supplierId)?->name ?? '?') : null),
+        ]));
+
         $products = $query->get();
         $productsByShop = $products->groupBy('shop_id');
         $shops = Shop::all()->keyBy('id');
         
-        $pdf = \PDF::loadView('admin.products.prices-pdf', compact('products', 'productsByShop', 'shops', 'shop', 'title'));
+        $pdf = \PDF::loadView('admin.products.prices-pdf', compact('products', 'productsByShop', 'shops', 'shop', 'title', 'filterLabels'));
         $pdf->setPaper('a4', 'portrait');
         $pdf->setOption('margin-top', 15);
         $pdf->setOption('margin-bottom', 15);

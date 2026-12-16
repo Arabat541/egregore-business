@@ -50,6 +50,7 @@ tfoot td.num { text-align: right; }
     <div class="header-right">
         <div class="badge">{{ \Carbon\Carbon::parse($startDate)->format('d/m/Y') }} — {{ \Carbon\Carbon::parse($endDate)->format('d/m/Y') }}</div><br>
         @if($shop)<div class="badge">Boutique : {{ $shop->name }}</div><br>@else<div class="badge">Toutes boutiques</div><br>@endif
+        @foreach($filterLabels as $label)<div class="badge">{{ $label }}</div><br>@endforeach
         <div class="badge">Généré le {{ now()->format('d/m/Y à H:i') }}</div>
     </div>
 </div>

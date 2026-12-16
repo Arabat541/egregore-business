@@ -805,4 +805,28 @@ final class SaleControllerTest extends TestCase
         $this->assertStringContainsString('Annulée', $text);
         $this->assertStringNotContainsString('Annulé ', $text);
     }
+    public function test_history_and_pdf_filter_by_payment_method(): void
+    {
+        foreach (['FAC-ESPECES' => 'cash', 'FAC-MOMO' => 'mobile_money', 'FAC-CARTE' => 'card'] as $invoice => $method) {
+            Sale::create([
+                'shop_id' => $this->shop->id, 'user_id' => $this->cashier->id, 'invoice_number' => $invoice,
+                'client_type' => 'customer', 'subtotal' => 1_000, 'discount_amount' => 0, 'tax_amount' => 0,
+                'total_amount' => 1_000, 'amount_paid' => 1_000, 'amount_given' => 1_000, 'amount_due' => 0,
+                'payment_status' => 'paid', 'payment_method' => $method,
+            ]);
+        }
+
+        $this->actingAs($this->cashier)->get(route('cashier.sales.index', ['payment_method' => 'mobile_money']))->assertOk()
+            ->assertSee('FAC-MOMO')->assertDontSee('FAC-ESPECES')->assertDontSee('FAC-CARTE')
+            ->assertSee('<option value="mobile_money" selected', false)
+            ->assertSee('payment_method=mobile_money');
+
+        // Valeur inconnue : filtre ignoré, pas d'erreur.
+        $this->get(route('cashier.sales.index', ['payment_method' => 'bitcoin']))->assertOk()->assertSee('FAC-ESPECES')->assertSee('FAC-CARTE');
+
+        $data = null;
+        \Illuminate\Support\Facades\View::composer('cashier.sales.pdf', function ($view) use (&$data) { $data = $view->getData(); });
+        $this->get(route('cashier.sales.export-pdf', ['payment_method' => 'card']))->assertOk();
+        $this->assertSame(['FAC-CARTE'], $data['sales']->pluck('invoice_number')->all());
+    }
 }

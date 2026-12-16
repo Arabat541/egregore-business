@@ -9,6 +9,9 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3"><i class="bi bi-credit-card"></i> Créances réparateurs</h1>
+    <a href="{{ route('cashier.reseller-payments.debts-pdf', request()->only(['search'])) }}" class="btn btn-danger" target="_blank">
+        <i class="bi bi-file-pdf"></i> État des créances (PDF)
+    </a>
 </div>
 
 <div class="row g-4 mb-4">

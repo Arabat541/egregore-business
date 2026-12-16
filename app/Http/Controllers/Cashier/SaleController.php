@@ -60,6 +60,10 @@ class SaleController extends Controller
             $query->where('payment_status', $request->payment_status);
         }
 
+        if (in_array($request->input('payment_method'), ['cash', 'mobile_money', 'card'], true)) {
+            $query->where('payment_method', $request->input('payment_method'));
+        }
+
         if ($request->filled('date_from')) {
             $query->whereDate('created_at', '>=', $request->date_from);
         }

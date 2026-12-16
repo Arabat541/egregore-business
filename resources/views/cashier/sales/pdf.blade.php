@@ -56,6 +56,8 @@ tfoot td.num { text-align: right; }
         @else
         <div class="badge">Toutes les dates</div><br>
         @endif
+        @php $pm = ['cash' => 'Espèces', 'mobile_money' => 'Mobile Money', 'card' => 'Carte'][request('payment_method')] ?? null; @endphp
+        @if($pm)<div class="badge">Paiement : {{ $pm }}</div><br>@endif
         <div class="badge">{{ $activeCount }} vente(s) active(s){{ $cancelledCount > 0 ? ' · ' . $cancelledCount . ' annulée(s)' : '' }}</div><br>
         <div class="badge">Généré le {{ now()->format('d/m/Y à H:i') }}</div>
     </div>

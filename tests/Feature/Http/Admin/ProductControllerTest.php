@@ -385,4 +385,66 @@ final class ProductControllerTest extends TestCase
         $html = $this->actingAs($this->admin)->get(route('admin.products.edit', $product))->getContent();
         $this->assertDoesNotMatchRegularExpression('#name="is_active" value="1"\s+checked#', $html);
     }
+
+    public function test_prices_pdf_follows_every_filter_of_the_product_list(): void
+    {
+        $other = Category::factory()->create();
+        $make = fn(string $name, int $categoryId, int $qty) => Product::withoutGlobalScopes()->create([
+            'shop_id' => $this->shop->id, 'category_id' => $categoryId, 'name' => $name, 'sku' => 'SKU-' . md5($name),
+            'purchase_price' => 1_000, 'normal_price' => 3_000, 'quantity_in_stock' => $qty, 'is_active' => true,
+        ]);
+        $make('Écran A10', $this->category->id, 10);
+        $make('Écran A20', $this->category->id, 0);   // rupture
+        $make('Écran A30', $other->id, 10);           // autre catégorie
+        $make('Batterie A10', $this->category->id, 10); // autre recherche
+
+        $filters = ['search' => 'Écran', 'category' => $this->category->id, 'stock_status' => 'in_stock', 'shop_id' => $this->shop->id];
+
+        $data = null;
+        \Illuminate\Support\Facades\View::composer('admin.products.prices-pdf', function ($v) use (&$data) { $data = $v->getData(); });
+        $this->actingAs($this->admin)->get(route('admin.products.prices-pdf', $filters))->assertOk();
+
+        $this->assertSame(['Écran A10'], $data['products']->pluck('name')->all());
+        $this->assertNotEmpty($data['filterLabels'], 'Le PDF dit quels filtres sont appliqués');
+
+        // Le bouton de la liste transmet les filtres en cours.
+        $html = html_entity_decode($this->actingAs($this->admin)->get(route('admin.products.index', $filters))->assertOk()->getContent());
+        $this->assertStringContainsString(route('admin.products.prices-pdf', $filters), $html);
+    }
+
+    public function test_reorder_list_screen_and_pdf_follow_shop_category_and_level_filters(): void
+    {
+        $otherShop = Shop::create(['name' => 'Boutique Cocody', 'code' => 'COC', 'is_active' => true]);
+        $otherCat  = Category::factory()->create();
+        $make = fn(string $name, int $shopId, int $categoryId, int $qty) => Product::withoutGlobalScopes()->create([
+            'shop_id' => $shopId, 'category_id' => $categoryId, 'name' => $name, 'sku' => 'SKU-' . md5($name),
+            'purchase_price' => 1_000, 'normal_price' => 3_000, 'quantity_in_stock' => $qty, 'stock_alert_threshold' => 5, 'is_active' => true,
+        ]);
+        $make('Écran rupture', $this->shop->id, $this->category->id, 0);
+        $make('Écran faible', $this->shop->id, $this->category->id, 3);
+        $make('Écran OK', $this->shop->id, $this->category->id, 20);       // pas en alerte
+        $make('Écran autre boutique', $otherShop->id, $this->category->id, 0);
+        $make('Écran autre catégorie', $this->shop->id, $otherCat->id, 0);
+
+        $filters = ['shop_id' => $this->shop->id, 'category' => $this->category->id, 'level' => 'out'];
+
+        $this->actingAs($this->admin)->get(route('admin.products.low-stock', $filters))->assertOk()
+            ->assertSee('Écran rupture')
+            ->assertDontSee('Écran faible')
+            ->assertDontSee('Écran autre boutique')
+            ->assertDontSee('Écran autre catégorie')
+            ->assertSee(route('admin.products.low-stock-pdf', $filters));
+
+        $data = null;
+        \Illuminate\Support\Facades\View::composer('admin.products.low-stock-pdf', function ($v) use (&$data) { $data = $v->getData(); });
+        $res = $this->actingAs($this->admin)->get(route('admin.products.low-stock-pdf', $filters))->assertOk();
+        $this->assertSame('application/pdf', $res->headers->get('content-type'));
+        $this->assertSame(['Écran rupture'], $data['products']->pluck('name')->all());
+
+        // Sans filtre : toutes les alertes (rupture + faible), jamais le produit au-dessus du seuil.
+        $this->actingAs($this->admin)->get(route('admin.products.low-stock-pdf'))->assertOk();
+        $names = $data['products']->pluck('name')->all();
+        $this->assertContains('Écran faible', $names);
+        $this->assertNotContains('Écran OK', $names);
+    }
 }

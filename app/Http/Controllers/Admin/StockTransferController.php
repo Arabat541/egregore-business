@@ -22,7 +22,8 @@ class StockTransferController extends Controller
     /**
      * Liste des transferts de stock
      */
-    public function index(Request $request)
+    /** Filtres de la liste des transferts, partagés par l'écran et le PDF. */
+    private function filteredQuery(Request $request): \Illuminate\Database\Eloquent\Builder
     {
         $query = StockTransfer::with(['fromShop', 'toShop', 'user', 'items'])
             ->orderBy('created_at', 'desc');
@@ -48,6 +49,13 @@ class StockTransferController extends Controller
             $query->whereDate('created_at', '<=', $request->date_to);
         }
         
+        return $query;
+    }
+
+    public function index(Request $request)
+    {
+        $query = $this->filteredQuery($request);
+
         $transfers = $query->paginate(20)->withQueryString();
         $shops = Shop::orderBy('name')->get();
         
@@ -135,6 +143,44 @@ class StockTransferController extends Controller
         } catch (\Exception $e) {
             return back()->withInput()->with('error', $this->handleException($e, 'Erreur lors de la création du transfert'));
         }
+    }
+
+    /** Liste des transferts en PDF, avec les filtres de l'écran. */
+    public function pdf(Request $request)
+    {
+        $transfers = $this->filteredQuery($request)->with(['items.product' => fn ($q) => $q->withoutGlobalScope('shop')->withTrashed()])->get();
+        $shops     = Shop::pluck('name', 'id');
+
+        $filterLabels = array_values(array_filter([
+            $request->filled('from_shop_id') ? 'Départ : ' . ($shops[$request->from_shop_id] ?? '?') : null,
+            $request->filled('to_shop_id') ? 'Arrivée : ' . ($shops[$request->to_shop_id] ?? '?') : null,
+            $request->filled('status') ? 'Statut : ' . (new StockTransfer(['status' => $request->status]))->status_label : null,
+            $request->filled('date_from') ? 'Du ' . \Carbon\Carbon::parse($request->date_from)->format('d/m/Y') : null,
+            $request->filled('date_to') ? 'Au ' . \Carbon\Carbon::parse($request->date_to)->format('d/m/Y') : null,
+        ]));
+
+        return \PDF::loadView('stock-transfers.list-pdf', compact('transfers', 'filterLabels') + ['shopId' => null])
+            ->setPaper('a4', 'landscape')
+            ->download('transferts-' . date('Y-m-d') . '.pdf');
+    }
+
+    /** Bon de transfert à imprimer et faire signer à l'expédition et à la réception. */
+    public function slip(StockTransfer $stockTransfer)
+    {
+        return self::slipPdf($stockTransfer);
+    }
+
+    /** Partagé avec la caisse. */
+    public static function slipPdf(StockTransfer $stockTransfer): \Symfony\Component\HttpFoundation\Response
+    {
+        $stockTransfer->load([
+            'fromShop', 'toShop', 'user', 'sentBy', 'receivedBy',
+            'items.product' => fn ($q) => $q->withoutGlobalScope('shop')->withTrashed(),
+        ]);
+
+        return \PDF::loadView('stock-transfers.slip-pdf', ['transfer' => $stockTransfer])
+            ->setPaper('a4', 'portrait')
+            ->download('bon-transfert-' . $stockTransfer->reference . '.pdf');
     }
 
     /**

@@ -23,10 +23,12 @@ class ResellerController extends Controller
         private readonly ResellerMergeService   $mergeService,
     ) {}
 
-    public function index(Request $request)
+    /** Filtres de la liste des revendeurs, partagés par l'écran et l'état des créances. */
+    private function filteredQuery(Request $request, bool $isAdmin): \Illuminate\Database\Eloquent\Builder
     {
-        $isAdmin = auth()->user()->hasRole('admin');
-        $query   = Reseller::query();
+        $query  = Reseller::query();
+        // Filtre boutique : réservé à l'admin (la caisse voit ses propres créances ailleurs).
+        $shopId = $isAdmin && $request->filled('shop_id') ? (int) $request->shop_id : null;
 
         if ($request->filled('search')) {
             $query->search($request->search);
@@ -36,15 +38,53 @@ class ResellerController extends Controller
             match ($request->status) {
                 'active'    => $query->active(),
                 'inactive'  => $query->where('is_active', false),
-                'with_debt' => $query->withDebt(),
+                // Avec une boutique : ceux qui doivent quelque chose dans cette boutique.
+                'with_debt' => $shopId
+                    ? $query->whereHas('sales', fn ($q) => $q->withoutGlobalScope('shop')->where('shop_id', $shopId)
+                        ->where('amount_due', '>', 0)->where('payment_status', '!=', 'cancelled'))
+                    : $query->withDebt(),
                 default     => null,
             };
         }
 
-        $resellers   = $query->withCount('sales')->latest()->paginate(15)->withQueryString();
-        $routePrefix = $isAdmin ? 'admin' : 'cashier';
+        if ($shopId) {
+            $query->whereHas('sales', fn ($q) => $q->withoutGlobalScope('shop')->where('shop_id', $shopId));
+        }
 
-        return view('admin.resellers.index', compact('resellers', 'routePrefix'));
+        return $query;
+    }
+
+    public function index(Request $request)
+    {
+        $isAdmin = auth()->user()->hasRole('admin');
+
+        $resellers   = $this->filteredQuery($request, $isAdmin)->withCount('sales')->latest()->paginate(15)->withQueryString();
+        $routePrefix = $isAdmin ? 'admin' : 'cashier';
+        $shops       = $isAdmin ? \App\Models\Shop::active()->orderBy('name')->get() : collect();
+
+        return view('admin.resellers.index', compact('resellers', 'routePrefix', 'shops'));
+    }
+
+    /** État des créances en PDF, avec les filtres de la liste. */
+    public function debtsPdf(Request $request, \App\Services\ResellerDebtReport $report)
+    {
+        $shopId = $request->filled('shop_id') ? (int) $request->shop_id : null;
+        $rows   = $report->rows($this->filteredQuery($request, true), $shopId);
+
+        $filterLabels = array_values(array_filter([
+            $shopId ? 'Boutique : ' . (\App\Models\Shop::find($shopId)?->name ?? '?') : 'Toutes boutiques',
+            $request->filled('search') ? 'Recherche : « ' . $request->search . ' »' : null,
+            match ($request->status) {
+                'active'    => 'Actifs',
+                'inactive'  => 'Inactifs',
+                'with_debt' => 'Avec dette',
+                default     => null,
+            },
+        ]));
+
+        return \PDF::loadView('resellers.debts-pdf', compact('rows', 'filterLabels', 'shopId'))
+            ->setPaper('a4', 'portrait')
+            ->download('etat-des-creances-' . date('Y-m-d') . '.pdf');
     }
 
     public function create()

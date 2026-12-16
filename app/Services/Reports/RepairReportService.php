@@ -11,6 +11,19 @@ use Illuminate\Support\Facades\DB;
 
 final class RepairReportService
 {
+    private ?int $technicianId = null;
+    private ?string $status = null;
+
+    /** Copie du service dont toutes les requêtes ne gardent que ce technicien et ce statut. */
+    public function filteredBy(?int $technicianId, ?string $status): self
+    {
+        $copy = clone $this;
+        $copy->technicianId = $technicianId ?: null;
+        $copy->status       = $status ?: null;
+
+        return $copy;
+    }
+
     // ──────────────────────────────────────────────────────────────
     //  Query builder partagé
     // ──────────────────────────────────────────────────────────────
@@ -20,6 +33,15 @@ final class RepairReportService
         $q = Repair::withoutGlobalScope('shop')
             ->whereBetween('created_at', [$start, $end . ' 23:59:59']);
         if ($shopId) $q->where('shop_id', $shopId);
+
+        return $this->applyFilters($q);
+    }
+
+    private function applyFilters(\Illuminate\Database\Eloquent\Builder $q): \Illuminate\Database\Eloquent\Builder
+    {
+        if ($this->technicianId) $q->where('technician_id', $this->technicianId);
+        if ($this->status)       $q->where('status', $this->status);
+
         return $q;
     }
 
@@ -172,6 +194,7 @@ final class RepairReportService
         $q = Repair::withoutGlobalScope('shop')
             ->whereBetween('created_at', [$n1Start, $n1End . ' 23:59:59']);
         if ($shopId) $q->where('shop_id', $shopId);
+        $this->applyFilters($q); // même technicien, même statut que la période comparée
 
         $n1Repairs   = (clone $q)->count();
         $n1Revenue   = (float) (clone $q)->where('status', '!=', Repair::STATUS_CANCELLED)->sum('labor_cost');

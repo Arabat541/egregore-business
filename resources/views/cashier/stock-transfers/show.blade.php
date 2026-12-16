@@ -15,9 +15,14 @@
             <span class="badge bg-danger fs-6 ms-1"><i class="bi bi-exclamation-triangle"></i> Écart signalé</span>
         @endif
     </div>
-    <a href="{{ route('cashier.stock-transfers.index') }}" class="btn btn-outline-secondary">
-        <i class="bi bi-arrow-left"></i> Retour
-    </a>
+    <div>
+        <a href="{{ route('cashier.stock-transfers.slip', $stockTransfer) }}" class="btn btn-danger me-2" target="_blank">
+            <i class="bi bi-file-pdf"></i> Bon de transfert
+        </a>
+        <a href="{{ route('cashier.stock-transfers.index') }}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Retour
+        </a>
+    </div>
 </div>
 
 {{-- Demande sortante de la boutique : lecture seule --}}
