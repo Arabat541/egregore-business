@@ -160,7 +160,7 @@
                         <tr>
                             <td class="ps-3">{{ $sale->created_at->format('d/m/Y') }}</td>
                             <td>
-                                <span class="fw-bold">{{ $sale->invoice_number }}</span>
+                                <a href="{{ route('admin.sales.show', $sale) }}"><span class="fw-bold">{{ $sale->invoice_number }}</span></a>
                             </td>
                             <td>
                                 <span class="badge bg-secondary">{{ $sale->shop->name ?? '—' }}</span>
@@ -230,7 +230,7 @@
                         @foreach($payments as $payment)
                         <tr class="{{ $payment->cancelled_at ? 'text-muted' : '' }}">
                             <td class="ps-3">{{ $payment->created_at->format('d/m/Y') }}</td>
-                            <td>{{ $payment->sale->invoice_number ?? '—' }}</td>
+                            <td>@if($payment->sale)<a href="{{ route('admin.sales.show', $payment->sale) }}">{{ $payment->sale->invoice_number }}</a>@else — @endif</td>
                             <td class="text-muted small">{{ $payment->user->name ?? '—' }}</td>
                             <td>
                                 <span class="badge bg-info text-dark">{{ $payment->payment_method ?? 'Espèces' }}</span>

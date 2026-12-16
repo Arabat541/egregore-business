@@ -499,7 +499,7 @@
                         <tbody>
                             @forelse($recentSales as $sale)
                             <tr>
-                                <td><code>{{ $sale->invoice_number }}</code></td>
+                                <td><a href="{{ route('admin.sales.show', $sale) }}"><code>{{ $sale->invoice_number }}</code></a></td>
                                 <td class="text-nowrap small">{{ $sale->created_at->format('d/m H:i') }}</td>
                                 @unless($selectedShopId)
                                 <td><span class="badge bg-dark">{{ $sale->shop->code ?? '-' }}</span></td>

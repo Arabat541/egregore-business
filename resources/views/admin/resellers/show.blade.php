@@ -213,7 +213,7 @@
                     @php($cancelled = $sale->payment_status === 'cancelled')
                     <tr class="{{ $cancelled ? 'text-muted' : '' }}">
                         <td>{{ $sale->created_at->format('d/m/Y') }}</td>
-                        <td><code>{{ $sale->invoice_number }}</code></td>
+                        <td><a href="{{ route('admin.sales.show', $sale) }}"><code>{{ $sale->invoice_number }}</code></a></td>
                         <td><small>{{ $sale->shop->name ?? '-' }}</small></td>
                         <td class="{{ $cancelled ? 'text-decoration-line-through' : '' }}">{{ number_format($sale->total_amount, 0, ',', ' ') }} FCFA</td>
                         <td class="{{ $cancelled ? 'text-decoration-line-through' : '' }}">{{ number_format($sale->amount_paid, 0, ',', ' ') }} FCFA</td>

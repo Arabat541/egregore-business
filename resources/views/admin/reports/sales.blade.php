@@ -341,7 +341,7 @@
                         @forelse($clientPurchases as $sale)
                             <tr>
                                 <td class="text-nowrap">{{ $sale->created_at->format('d/m/Y H:i') }}</td>
-                                <td class="text-nowrap">{{ $sale->invoice_number }}</td>
+                                <td class="text-nowrap"><a href="{{ route('admin.sales.show', $sale) }}">{{ $sale->invoice_number }}</a></td>
                                 <td>{{ $sale->shop?->name }}</td>
                                 <td class="small">
                                     {{ $sale->items->map(fn($i) => ($i->product?->name ?? 'Produit supprimé') . ' ×' . $i->quantity)->implode(', ') }}

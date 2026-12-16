@@ -234,7 +234,7 @@
                                     <td>{{ $ticket->creator?->name ?? 'N/A' }}</td>
                                     <td>
                                         @if($ticket->sale)
-                                            {{ $ticket->sale->invoice_number }}
+                                            <a href="{{ route('admin.sales.show', $ticket->sale) }}">{{ $ticket->sale->invoice_number }}</a>
                                             <br><small class="text-muted">par {{ $ticket->sale->user?->name ?? '?' }}</small>
                                         @else
                                             <span class="text-danger">Aucune</span>

@@ -331,6 +331,9 @@ Route::prefix('admin')
         Route::post('/payment-methods', [SettingController::class, 'storePaymentMethod'])->name('payment-methods.store');
         Route::post('/payment-methods/{paymentMethod}/toggle', [SettingController::class, 'togglePaymentMethod'])->name('payment-methods.toggle');
 
+        // Détail d'une vente (lecture seule)
+        Route::get('/sales/{sale}', [\App\Http\Controllers\Admin\SaleController::class, 'show'])->whereNumber('sale')->name('sales.show');
+
         // Rapports et Analyses
         Route::get('/reports', [ReportController::class, 'index'])->name('reports.index');
         Route::get('/reports/sales', [ReportController::class, 'sales'])->name('reports.sales');

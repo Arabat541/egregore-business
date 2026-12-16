@@ -203,7 +203,7 @@
                                 {{ $sale->created_at->format('d/m/Y') }}
                             </span>
                             {{-- Numéro --}}
-                            <span class="fw-bold font-monospace">{{ $sale->invoice_number }}</span>
+                            <a href="{{ route('admin.sales.show', $sale) }}"><span class="fw-bold font-monospace">{{ $sale->invoice_number }}</span></a>
                             {{-- Nb articles --}}
                             <span class="badge bg-secondary">{{ $sale->items->count() }} article(s)</span>
                             {{-- Remises --}}
