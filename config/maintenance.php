@@ -49,6 +49,12 @@ return [
         // Chemins de mysqldump et mysql (vide : cherchés dans le PATH du serveur)
         'mysqldump_path' => env('MYSQLDUMP_PATH', ''),
         'mysql_path' => env('MYSQL_PATH', ''),
+
+        // Copie hors serveur dans un bucket Backblaze B2 (clé limitée à ce bucket, sans droit de suppression)
+        'b2' => [
+            'key_id'          => env('B2_KEY_ID', ''),
+            'application_key' => env('B2_APPLICATION_KEY', ''),
+        ],
     ],
 
     /*

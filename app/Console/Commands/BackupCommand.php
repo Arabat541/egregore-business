@@ -10,6 +10,9 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\File;
 use Carbon\Carbon;
 use App\Models\ActivityLog;
+use App\Models\Notification;
+use App\Services\NotificationService;
+use App\Support\B2Uploader;
 use App\Support\MysqlClient;
 use ZipArchive;
 
@@ -29,6 +32,7 @@ class BackupCommand extends Command
 
     private string $backupPath;
     private string $timestamp;
+    private string $offServerError = '';
 
     public function handle(): int
     {
@@ -58,8 +62,7 @@ class BackupCommand extends Command
                     // Sans base sauvegardée, la commande DOIT échouer : sinon la sauvegarde
                     // planifiée et la sauvegarde de sécurité d'une restauration semblent
                     // réussies alors qu'il n'existe aucune copie.
-                    Log::error('Backup failed: database dump missing');
-                    return 1;
+                    return $this->failVisibly('Sauvegarde échouée', 'La base de données n\'a pas pu être sauvegardée.');
                 }
                 $backupFiles['database'] = $dbBackup;
             }
@@ -73,32 +76,39 @@ class BackupCommand extends Command
             }
 
             // Compresser si plusieurs fichiers ou si demandé
+            $archive = null;
             if ($type === 'full' && !$this->option('no-compress') && count($backupFiles) > 0) {
-                $this->createFullBackupArchive($backupFiles);
+                $archive = $this->createFullBackupArchive($backupFiles);
             }
+            // Ce qui existe vraiment sur le disque : l'archive a remplacé les fichiers séparés.
+            $produced = $archive ? [$archive] : array_values(array_filter($backupFiles));
 
             // Rotation des anciennes sauvegardes
             $this->rotateBackups($this->backupPath);
 
             if ($backupFiles === []) {
                 // Rien n'a été créé (« fichiers uniquement » sans fichier) : pas de faux succès.
-                $this->error('❌ Aucun fichier à sauvegarder (aucun fichier envoyé, ou sauvegarde des fichiers désactivée).');
-                return 1;
+                return $this->failVisibly('Sauvegarde échouée', 'Aucun fichier à sauvegarder (aucun fichier envoyé, ou sauvegarde des fichiers désactivée).');
             }
 
             // Logger la sauvegarde
             $this->logBackup($backupFiles);
 
             $copied = $this->option('local-only') || $this->copyOffServer();
+            $sent   = $this->option('local-only') || $this->sendToB2($produced);
+
+            // Pas de « Sauvegarde terminée avec succès » si la copie hors serveur a échoué.
+            if (!$copied || !$sent) {
+                return $this->failVisibly('Sauvegarde hors serveur échouée', $this->offServerError);
+            }
 
             $this->displaySummary($startTime, $backupFiles);
 
-            return $copied ? 0 : 1;
+            return 0;
 
         } catch (\Throwable $e) {
-            $this->error('❌ Erreur lors de la sauvegarde : ' . $e->getMessage());
             Log::error('Backup failed', ['error' => $e->getMessage(), 'trace' => $e->getTraceAsString()]);
-            return 1;
+            return $this->failVisibly('Sauvegarde échouée', $e->getMessage());
         }
     }
 
@@ -225,7 +235,7 @@ class BackupCommand extends Command
     /**
      * Crée une archive complète
      */
-    private function createFullBackupArchive(array $backupFiles): void
+    private function createFullBackupArchive(array $backupFiles): ?string
     {
         $this->info('📦 Création de l\'archive complète...');
 
@@ -235,7 +245,7 @@ class BackupCommand extends Command
         $zip = new ZipArchive();
         if ($zip->open($filepath, ZipArchive::CREATE | ZipArchive::OVERWRITE) !== true) {
             $this->error('   ❌ Impossible de créer l\'archive ZIP complète');
-            return;
+            return null;
         }
 
         foreach ($backupFiles as $type => $file) {
@@ -266,6 +276,8 @@ class BackupCommand extends Command
 
         $size = $this->formatBytes(filesize($filepath));
         $this->info("   ✓ Archive complète créée : {$filename} ({$size})");
+
+        return $filepath;
     }
 
     /**
@@ -280,6 +292,9 @@ class BackupCommand extends Command
     {
         $target = (string) config('maintenance.backup.copy_to', '');
         if ($target === '') {
+            if (B2Uploader::isConfigured()) {
+                return true; // la copie hors serveur passe par Backblaze B2
+            }
             $this->warn('⚠️  Aucune copie hors du serveur : renseignez BACKUP_COPY_PATH (autre disque, clé USB, dossier synchronisé).');
             return true;
         }
@@ -301,6 +316,7 @@ class BackupCommand extends Command
 
             return true;
         } catch (\Throwable $e) {
+            $this->offServerError = "Copie vers {$target} impossible : " . $e->getMessage();
             $this->error("❌ Copie vers {$target} impossible : " . $e->getMessage());
             Log::error('Backup copy failed', ['target' => $target, 'error' => $e->getMessage()]);
 
@@ -363,6 +379,57 @@ class BackupCommand extends Command
         }
 
         return round($bytes, 2) . ' ' . $units[$unitIndex];
+    }
+
+    /**
+     * Envoie les fichiers de cette sauvegarde dans le bucket Backblaze B2.
+     * Faux si un envoi échoue (le message est gardé pour la notification).
+     *
+     * @param list<string> $files
+     */
+    private function sendToB2(array $files): bool
+    {
+        if (!B2Uploader::isConfigured()) {
+            return true;
+        }
+
+        try {
+            foreach ($files as $file) {
+                B2Uploader::upload($file);
+                $this->info('☁️  Envoyé vers Backblaze B2 : ' . basename($file));
+            }
+
+            return true;
+        } catch (\Throwable $e) {
+            $this->offServerError = $e->getMessage();
+            $this->error('❌ ' . $e->getMessage());
+            Log::error('Backup B2 upload failed', ['error' => $e->getMessage()]);
+
+            return false;
+        }
+    }
+
+    /**
+     * Échec visible : message à l'écran, notification aux admins, code 1.
+     * Avant, un échec n'allait que dans un journal que personne ne lit.
+     */
+    private function failVisibly(string $title, string $message): int
+    {
+        $this->error("❌ {$title} : {$message}");
+
+        try {
+            app(NotificationService::class)->notifyRole(
+                'admin',
+                Notification::TYPE_SYSTEM,
+                $title,
+                $message,
+                route('admin.maintenance.index')
+            )->each->update(['is_important' => true, 'color' => 'danger', 'icon' => 'bi-cloud-slash']);
+        } catch (\Throwable $e) {
+            Log::error('Backup failure notification failed', ['error' => $e->getMessage()]);
+        }
+
+        return 1;
     }
 
     /**

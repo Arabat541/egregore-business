@@ -4,7 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Console;
 
+use App\Models\Notification;
+use App\Models\User;
+use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Http;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 final class BackupCommandTest extends TestCase
@@ -109,5 +114,132 @@ final class BackupCommandTest extends TestCase
             ->first(fn($f) => $f->getFilename() !== 'database_2026-01-01_02-00-00.sqlite');
         $this->assertNotNull($safety);
         $this->assertSame('BASE ACTUELLE', gzdecode(File::get($safety->getRealPath())));
+    }
+
+    // ==================== Copie hors serveur : Backblaze B2 ====================
+
+    private function configureB2(): void
+    {
+        config([
+            'maintenance.backup.b2.key_id'          => 'key-id',
+            'maintenance.backup.b2.application_key' => 'secret',
+            'maintenance.backup.include_uploads'    => false, // archive full = la base seule
+        ]);
+    }
+
+    /** Réponses B2 : autorisation (clé limitée à un bucket), adresse d'envoi, puis $uploads dans l'ordre. */
+    private function fakeB2(array $uploads, array $buckets = [['id' => 'bucket-1', 'name' => 'egregore']]): void
+    {
+        $sequence = Http::sequence();
+        foreach ($uploads as $status) {
+            $sequence->push($status === 200 ? ['fileId' => 'f1'] : ['code' => 'service_unavailable'], $status);
+        }
+
+        Http::fake([
+            'api.backblazeb2.com/b2api/v3/b2_authorize_account' => Http::response([
+                'authorizationToken' => 'account-token',
+                'apiInfo' => ['storageApi' => [
+                    'apiUrl'  => 'https://api005.backblazeb2.com',
+                    'allowed' => ['buckets' => $buckets],
+                ]],
+            ]),
+            'api005.backblazeb2.com/b2api/v3/b2_get_upload_url' => Http::response([
+                'uploadUrl'          => 'https://pod-000.backblaze.com/b2api/v3/b2_upload_file/bucket-1/x',
+                'authorizationToken' => 'upload-token',
+            ]),
+            'pod-000.backblaze.com/*' => $sequence,
+        ]);
+    }
+
+    private function admin(): User
+    {
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create(['is_active' => true]);
+        $admin->assignRole('admin');
+
+        return $admin;
+    }
+
+    public function test_backup_is_sent_to_b2_with_its_sha1(): void
+    {
+        $this->configureB2();
+        $this->fakeB2([200]);
+
+        $this->artisan('app:backup', ['--type' => 'database'])->assertExitCode(0);
+
+        $archive = collect(File::files("{$this->dir}/local"))->first(fn($f) => str_starts_with($f->getFilename(), 'database_'));
+        $this->assertNotNull($archive, 'La sauvegarde de la base existe');
+        Http::assertSent(fn(Request $r) => str_contains($r->url(), 'b2_upload_file')
+            && $r->header('X-Bz-File-Name')[0] === $archive->getFilename()
+            && $r->header('X-Bz-Content-Sha1')[0] === sha1_file($archive->getRealPath())
+            && $r->header('Authorization')[0] === 'upload-token');
+        Http::assertSentCount(3);
+    }
+
+    public function test_full_backup_sends_the_archive_not_the_deleted_parts(): void
+    {
+        if (!class_exists(\ZipArchive::class)) {
+            $this->markTestSkipped("Extension zip absente (présente sur le serveur).");
+        }
+        $this->configureB2();
+        $this->fakeB2([200]);
+
+        $this->artisan("app:backup", ["--type" => "full"])->assertExitCode(0);
+
+        Http::assertSent(fn(Request $r) => str_contains($r->url(), "b2_upload_file")
+            && str_starts_with($r->header("X-Bz-File-Name")[0], "backup_full_"));
+    }
+
+    public function test_b2_upload_is_retried_once_with_a_new_upload_url(): void
+    {
+        $this->configureB2();
+        $this->fakeB2([503, 200]);
+
+        $this->artisan('app:backup', ['--type' => 'database'])->assertExitCode(0);
+
+        $this->assertCount(2, Http::recorded(fn(Request $r) => str_contains($r->url(), 'b2_get_upload_url')));
+    }
+
+    public function test_b2_failure_fails_the_backup_and_notifies_admins(): void
+    {
+        $admin = $this->admin();
+        $this->configureB2();
+        $this->fakeB2([500, 500]);
+
+        $this->artisan('app:backup', ['--type' => 'database'])->assertExitCode(1);
+
+        $this->assertTrue(Notification::where('user_id', $admin->id)->where('title', 'Sauvegarde hors serveur échouée')->where('is_important', true)->exists());
+    }
+
+    public function test_key_not_limited_to_one_bucket_gives_a_clear_error(): void
+    {
+        $this->configureB2();
+        $this->fakeB2([200], buckets: []);
+
+        $this->artisan('app:backup', ['--type' => 'database'])
+            ->expectsOutputToContain('limitée à un seul bucket')
+            ->assertExitCode(1);
+    }
+
+    public function test_local_only_and_unconfigured_never_call_b2(): void
+    {
+        Http::fake();
+
+        $this->artisan('app:backup', ['--type' => 'database'])->assertExitCode(0); // B2 non configuré
+
+        $this->configureB2();
+        $this->artisan('app:backup', ['--type' => 'database', '--local-only' => true])->assertExitCode(0);
+
+        Http::assertNothingSent();
+    }
+
+    public function test_backup_failure_notifies_admins(): void
+    {
+        $admin = $this->admin();
+        File::delete("{$this->dir}/app.sqlite");
+
+        $this->artisan('app:backup', ['--type' => 'database'])->assertExitCode(1);
+
+        $this->assertTrue(Notification::where('user_id', $admin->id)->where('title', 'Sauvegarde échouée')->exists());
     }
 }
