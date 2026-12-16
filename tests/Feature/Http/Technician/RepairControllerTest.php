@@ -10,6 +10,7 @@ use App\Models\Repair;
 use App\Models\Shop;
 use App\Models\User;
 use Spatie\Permission\Models\Role;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 final class RepairControllerTest extends TestCase
@@ -78,7 +79,7 @@ final class RepairControllerTest extends TestCase
         ];
     }
 
-    /** @dataProvider lockedStatuses */
+    #[DataProvider('lockedStatuses')]
     public function test_locked_repair_status_cannot_be_changed(string $status): void
     {
         $this->repair->update(['status' => $status]);
@@ -90,7 +91,7 @@ final class RepairControllerTest extends TestCase
         $this->assertSame($status, $this->repair->fresh()->status);
     }
 
-    /** @dataProvider lockedStatuses */
+    #[DataProvider('lockedStatuses')]
     public function test_locked_repair_work_and_price_cannot_be_changed(string $status): void
     {
         $this->repair->update(['status' => $status, 'labor_cost' => 5_000, 'final_cost' => 8_000]);

@@ -9,6 +9,7 @@ use App\Models\Reseller;
 use App\Models\Shop;
 use App\Models\User;
 use Spatie\Permission\Models\Role;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -28,7 +29,7 @@ final class ResellerNameEscapingTest extends TestCase
         ];
     }
 
-    /** @dataProvider pages */
+    #[DataProvider('pages')]
     public function test_names_are_escaped_before_being_inserted(string $view): void
     {
         $source = (string) file_get_contents(resource_path("views/{$view}"));

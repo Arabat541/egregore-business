@@ -8,24 +8,23 @@
 
     "require": {
         "php": "^8.2",
-        "barryvdh/laravel-dompdf": "^2.2",
-        "laravel/framework": "^11.0",
+        "barryvdh/laravel-dompdf": "^3.1",
+        "laravel/framework": "^12.0",
         "laravel/tinker": "^2.9",
         "pragmarx/google2fa": "*",
         "simplesoftwareio/simple-qrcode": "^4.2",
-        "spatie/laravel-permission": "^6.0",
-        "symfony/console": "^7.0.3 <7.4"
+        "spatie/laravel-permission": "^6.0"
     },
 
     "require-dev": {
         "fakerphp/faker": "^1.23",
-        "larastan/larastan": "3.0",
+        "larastan/larastan": "^3.0",
         "laravel/pail": "^1.2",
         "laravel/pint": "^1.13",
         "laravel/sail": "^1.25",
         "mockery/mockery": "^1.6",
         "nunomaduro/collision": "^8.0",
-        "phpunit/phpunit": "^10.5"
+        "phpunit/phpunit": "^11.5"
     },
 
     "autoload": {

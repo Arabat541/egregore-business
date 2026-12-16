@@ -7,7 +7,7 @@ parameters:
 			path: app/Console/Commands/BackfillPurchasePriceHistoryCommand.php
 
 		-
-			message: '#^Parameter \#1 \$array \(array\{\}\|array\{database\?\: non\-falsy\-string, files\?\: non\-falsy\-string\}\) to function array_filter does not contain falsy values, the array will always stay the same\.$#'
+			message: '#^Parameter \#1 \$array \(array\{database\?\: non\-falsy\-string, files\?\: non\-falsy\-string\}\) to function array_filter does not contain falsy values, the array will always stay the same\.$#'
 			identifier: arrayFilter.same
 			count: 1
 			path: app/Console/Commands/BackupCommand.php
@@ -52,6 +52,12 @@ parameters:
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
 			count: 3
+			path: app/Http/Controllers/Admin/CashRegisterController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\Relation\<\*, \*, \*\>\:\:morphWith\(\)\.$#'
+			identifier: method.notFound
+			count: 1
 			path: app/Http/Controllers/Admin/CashRegisterController.php
 
 		-
@@ -265,7 +271,7 @@ parameters:
 			path: app/Http/Controllers/Admin/StockMovementController.php
 
 		-
-			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:withTrashed\(\)\.$#'
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<App\\Models\\StockMovement\>\:\:withTrashed\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: app/Http/Controllers/Admin/StockMovementController.php
@@ -279,7 +285,7 @@ parameters:
 		-
 			message: '#^Relation ''product'' is not found in App\\Models\\StockMovement model\.$#'
 			identifier: larastan.relationExistence
-			count: 1
+			count: 2
 			path: app/Http/Controllers/Admin/StockMovementController.php
 
 		-
@@ -291,6 +297,12 @@ parameters:
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/StockTransferController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\Relation\<\*, \*, \*\>\:\:withTrashed\(\)\.$#'
+			identifier: method.notFound
 			count: 1
 			path: app/Http/Controllers/Admin/StockTransferController.php
 
@@ -378,12 +390,6 @@ parameters:
 			count: 1
 			path: app/Http/Controllers/Admin/UserController.php
 
-
-
-
-
-
-
 		-
 			message: '#^Parameter \#1 \$sales of method App\\Services\\CustomerService\:\:buildPaymentHistory\(\) expects Illuminate\\Support\\Collection\<int, App\\Models\\Sale\>, Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\> given\.$#'
 			identifier: argument.type
@@ -409,6 +415,12 @@ parameters:
 			path: app/Http/Controllers/Cashier/CustomerController.php
 
 		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\BelongsTo\:\:withTrashed\(\)\.$#'
+			identifier: method.notFound
+			count: 2
+			path: app/Http/Controllers/Cashier/DashboardController.php
+
+		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
 			count: 2
@@ -419,6 +431,12 @@ parameters:
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/Cashier/PendingSaleController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:onCredit\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Cashier/ResellerPaymentController.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$activity\.$#'
@@ -458,6 +476,12 @@ parameters:
 
 		-
 			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:role\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Cashier/StockTransferController.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\Relation\<\*, \*, \*\>\:\:withTrashed\(\)\.$#'
 			identifier: method.notFound
 			count: 1
 			path: app/Http/Controllers/Cashier/StockTransferController.php
@@ -769,7 +793,7 @@ parameters:
 			path: app/Models/Sale.php
 
 		-
-			message: '#^Match arm comparison between null and '''' is always false\.$#'
+			message: '#^Match arm comparison between \*NEVER\* and '''' is always false\.$#'
 			identifier: match.alwaysFalse
 			count: 1
 			path: app/Models/Sale.php
@@ -1033,6 +1057,12 @@ parameters:
 			path: app/Services/PendingSaleService.php
 
 		-
+			message: '#^Comparison operation "\>" between float\<5\.0E\-324, max\> and 0 is always true\.$#'
+			identifier: greater.alwaysTrue
+			count: 1
+			path: app/Services/PendingSaleService.php
+
+		-
 			message: '#^Parameter \#1 \$product of method App\\Services\\PendingSaleService\:\:gridPrice\(\) expects App\\Models\\Product, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
 			identifier: argument.type
 			count: 1
@@ -1261,7 +1291,7 @@ parameters:
 			path: app/Services/Reports/StockEvolutionService.php
 
 		-
-			message: '#^Method App\\Services\\Reports\\StockEvolutionService\:\:products\(\) should return Illuminate\\Support\\Collection\<int, object\> but returns Illuminate\\Support\\Collection\<int, object\{id\: int, name\: string, sku\: string\|null, category\: mixed, is_active\: bool, stock_start\: int, stock_end\: int, current_stock\: int, avg_monthly_sales\: float, coverage_months\: float\|null, last_paid_price\: float\|null, price_change_pct\: float\|null, price_estimated\: bool\}&stdClass\>\.$#'
+			message: '#^Method App\\Services\\Reports\\StockEvolutionService\:\:products\(\) should return Illuminate\\Support\\Collection\<int, object\> but returns Illuminate\\Support\\Collection\<int, object\{id\: int\<0, max\>, name\: string, sku\: string\|null, category\: mixed, is_active\: bool, stock_start\: int, stock_end\: int, current_stock\: int, avg_monthly_sales\: float, coverage_months\: float\<min, max\>\|null, last_paid_price\: float\|null, price_change_pct\: float\|null, price_estimated\: bool\}&stdClass\>\.$#'
 			identifier: return.type
 			count: 1
 			path: app/Services/Reports/StockEvolutionService.php
