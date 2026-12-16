@@ -23,25 +23,44 @@
         $statuses = \App\Models\OnlineOrder::getStatusLabels();
         $badges = \App\Models\OnlineOrder::getStatusBadgeClass();
         $totalOrders = $statusCounts->sum();
+        // Les onglets gardent la recherche, la boutique et la période.
+        $keep = request()->only(['shop_id', 'date_from', 'date_to', 'search']);
     @endphp
     <div class="d-flex flex-wrap gap-2 mb-4">
-        <a href="{{ route('admin.online-orders.index') }}" class="btn btn-sm {{ !request('status') ? 'btn-primary' : 'btn-outline-secondary' }}">
+        <a href="{{ route('admin.online-orders.index', $keep) }}" class="btn btn-sm {{ !request('status') ? 'btn-primary' : 'btn-outline-secondary' }}">
             Toutes <span class="badge bg-light text-dark ms-1">{{ $totalOrders }}</span>
         </a>
         @foreach($statuses as $key => $label)
-            <a href="{{ route('admin.online-orders.index', ['status' => $key]) }}"
+            <a href="{{ route('admin.online-orders.index', $keep + ['status' => $key]) }}"
                class="btn btn-sm {{ request('status') === $key ? 'btn-'.$badges[$key] : 'btn-outline-secondary' }}">
                 {{ $label }} <span class="badge bg-light text-dark ms-1">{{ $statusCounts[$key] ?? 0 }}</span>
             </a>
         @endforeach
     </div>
 
-    {{-- Search --}}
-    <form class="mb-3" action="{{ route('admin.online-orders.index') }}" method="GET">
+    {{-- Recherche et filtres --}}
+    <form class="row g-2 mb-3 align-items-end" action="{{ route('admin.online-orders.index') }}" method="GET">
         @if(request('status')) <input type="hidden" name="status" value="{{ request('status') }}"> @endif
-        <div class="input-group" style="max-width: 400px;">
-            <input type="text" name="search" class="form-control" placeholder="Rechercher (n° commande, nom, tél)..." value="{{ request('search') }}">
-            <button class="btn btn-primary" type="submit" title="Rechercher" aria-label="Rechercher"><i class="bi bi-search"></i></button>
+        <div class="col-md-4">
+            <input type="text" name="search" class="form-control" placeholder="Rechercher (n° commande, nom, tél)..." value="{{ request('search') }}" aria-label="Rechercher">
+        </div>
+        <div class="col-md-2">
+            <select name="shop_id" class="form-select" aria-label="Boutique">
+                <option value="">Toutes boutiques</option>
+                @foreach($shops as $shop)
+                    <option value="{{ $shop->id }}" {{ request('shop_id') == $shop->id ? 'selected' : '' }}>{{ $shop->name }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div class="col-md-2">
+            <input type="date" name="date_from" class="form-control" value="{{ request('date_from') }}" aria-label="Commandes du" title="Commandes du">
+        </div>
+        <div class="col-md-2">
+            <input type="date" name="date_to" class="form-control" value="{{ request('date_to') }}" aria-label="Commandes au" title="Commandes au">
+        </div>
+        <div class="col-md-2 d-flex gap-2">
+            <button class="btn btn-primary" type="submit" title="Filtrer" aria-label="Filtrer"><i class="bi bi-search"></i></button>
+            <a href="{{ route('admin.online-orders.index') }}" class="btn btn-outline-secondary" title="Réinitialiser" aria-label="Réinitialiser"><i class="bi bi-x-circle"></i></a>
         </div>
     </form>
 

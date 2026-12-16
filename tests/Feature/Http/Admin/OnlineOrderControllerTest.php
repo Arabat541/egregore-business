@@ -299,4 +299,37 @@ final class OnlineOrderControllerTest extends TestCase
         $order->update(['status' => 'confirmed']);
         $this->get(route('admin.online-orders.show', $order))->assertSee('name="status"', false);
     }
+
+    public function test_list_filters_by_shop_and_dates_and_status_tabs_keep_them(): void
+    {
+        $other = Shop::create(['name' => 'Boutique Cocody', 'code' => 'COC', 'is_active' => true]);
+        $make = function (string $name, int $shopId, string $date, string $status = 'pending') {
+            $o = OnlineOrder::create([
+                'shop_id' => $shopId, 'customer_name' => $name, 'customer_phone' => '0700000000',
+                'subtotal' => 10_000, 'shipping_cost' => 0, 'total_amount' => 10_000,
+                'payment_method' => 'cash_on_delivery', 'delivery_method' => 'pickup', 'status' => $status,
+            ]);
+            $o->forceFill(['created_at' => $date])->save();
+        };
+        $make('Client Décembre', $this->shop->id, '2026-12-10 10:00:00');
+        $make('Client Confirmé', $this->shop->id, '2026-12-11 10:00:00', 'confirmed');
+        $make('Client Novembre', $this->shop->id, '2026-11-10 10:00:00');
+        $make('Client Cocody', $other->id, '2026-12-10 10:00:00');
+
+        $filters = ['shop_id' => $this->shop->id, 'date_from' => '2026-12-01', 'date_to' => '2026-12-31'];
+
+        $page = $this->actingAs($this->admin)->get(route('admin.online-orders.index', $filters))->assertOk()
+            ->assertSee('Client Décembre')->assertSee('Client Confirmé')
+            ->assertDontSee('Client Novembre')->assertDontSee('Client Cocody')
+            ->assertSee('<option value="' . $this->shop->id . '" selected', false)
+            ->assertSee('value="2026-12-01"', false);
+        // Les compteurs des onglets suivent la boutique et la période.
+        $this->assertSame(1, (int) $page->viewData('statusCounts')['pending']);
+        $this->assertSame(1, (int) $page->viewData('statusCounts')['confirmed']);
+        // Un onglet de statut garde les autres filtres.
+        $page->assertSee(route('admin.online-orders.index', $filters + ['status' => 'confirmed']));
+
+        $this->get(route('admin.online-orders.index', $filters + ['status' => 'confirmed']))->assertOk()
+            ->assertSee('Client Confirmé')->assertDontSee('Client Décembre');
+    }
 }

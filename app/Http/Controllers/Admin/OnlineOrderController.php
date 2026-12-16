@@ -17,7 +17,13 @@ class OnlineOrderController extends Controller
 
     public function index()
     {
-        $query = OnlineOrder::withoutGlobalScope('shop')->with('shop', 'items')
+        // Boutique et période : appliquées à la liste et aux compteurs des onglets de statut.
+        $scope = OnlineOrder::withoutGlobalScope('shop')
+            ->when(request('shop_id'), fn ($q, $shopId) => $q->where('shop_id', (int) $shopId))
+            ->when(request('date_from'), fn ($q, $from) => $q->whereDate('created_at', '>=', $from))
+            ->when(request('date_to'), fn ($q, $to) => $q->whereDate('created_at', '<=', $to));
+
+        $query = (clone $scope)->with('shop', 'items')
             ->orderByDesc('created_at');
 
         if (request('status')) {
@@ -35,11 +41,12 @@ class OnlineOrderController extends Controller
 
         $orders = $query->paginate(20)->appends(request()->query());
 
-        $statusCounts = OnlineOrder::withoutGlobalScope('shop')->selectRaw('status, count(*) as total')
+        $statusCounts = (clone $scope)->selectRaw('status, count(*) as total')
             ->groupBy('status')
             ->pluck('total', 'status');
+        $shops = \App\Models\Shop::orderBy('name')->get(['id', 'name']);
 
-        return view('admin.online-orders.index', compact('orders', 'statusCounts'));
+        return view('admin.online-orders.index', compact('orders', 'statusCounts', 'shops'));
     }
 
     public function show(OnlineOrder $onlineOrder)
