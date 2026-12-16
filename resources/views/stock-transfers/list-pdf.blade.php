@@ -5,10 +5,11 @@
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
 <title>Transferts de stock</title>
 <style>
-@page { margin: 12mm 0 12mm 0; }
-* { margin: 0; padding: 0; box-sizing: border-box; }
+@page { margin: 12mm; }
+* { box-sizing: border-box; }
+body, div, h1, h2, h3, p, table, th, td { margin: 0; padding: 0; }
 body { font-family: 'DejaVu Sans', sans-serif; font-size: 9px; color: #222; line-height: 1.4; }
-.wrap { padding-left: 12mm; padding-right: 12mm; }
+.wrap { padding: 0; }
 .header { display: table; width: 100%; border-bottom: 2px solid #6f42c1; padding-bottom: 8px; margin-bottom: 12px; }
 .header-left, .header-right { display: table-cell; vertical-align: middle; }
 .header-right { text-align: right; }

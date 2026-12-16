@@ -5,10 +5,11 @@
 <meta http-equiv="Content-Type" content="text/html; charset=utf-8"/>
 <title>Liste à commander</title>
 <style>
-@page { margin: 15mm 0 15mm 0; }
-* { margin: 0; padding: 0; box-sizing: border-box; }
+@page { margin: 15mm; }
+* { box-sizing: border-box; }
+body, div, h1, h2, h3, p, table, th, td { margin: 0; padding: 0; }
 body { font-family: 'DejaVu Sans', sans-serif; font-size: 9px; color: #222; line-height: 1.4; }
-.wrap { padding-left: 15mm; padding-right: 15mm; }
+.wrap { padding: 0; }
 .header { display: table; width: 100%; border-bottom: 2px solid #fd7e14; padding-bottom: 8px; margin-bottom: 12px; }
 .header-left, .header-right { display: table-cell; vertical-align: middle; }
 .header-right { text-align: right; }
