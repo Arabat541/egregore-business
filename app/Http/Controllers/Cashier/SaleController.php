@@ -15,7 +15,7 @@ use App\Models\Setting;
 use App\Http\Requests\Cashier\StoreSaleRequest;
 use App\Services\SaleService;
 use Illuminate\Http\Request;
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
+use App\Support\QrSvg;
 
 /**
  * Gestion des ventes - Caissière uniquement
@@ -223,10 +223,7 @@ class SaleController extends Controller
         
         // Générer le QR code en base64
         $qrCode = base64_encode(
-            (string) QrCode::format('svg')
-                ->size(150)
-                ->margin(1)
-                ->generate($trackingUrl)
+            QrSvg::make($trackingUrl, 150, 1)
         );
         
         return view('cashier.sales.thermal-ticket', compact('sale', 'settings', 'qrCode', 'trackingUrl'));

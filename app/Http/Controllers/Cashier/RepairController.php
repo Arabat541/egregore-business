@@ -348,7 +348,7 @@ class RepairController extends Controller
 
         $qrCode = null;
         try {
-            $svg = \SimpleSoftwareIO\QrCode\Facades\QrCode::format('svg')->size(80)->generate($qrData);
+            $svg = \App\Support\QrSvg::make($qrData, 80);
             $qrCode = 'data:image/svg+xml;base64,' . base64_encode($svg);
         } catch (\Throwable $e) {}
 

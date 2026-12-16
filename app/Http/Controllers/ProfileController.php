@@ -8,7 +8,7 @@ use App\Services\TotpService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
+use App\Support\QrSvg;
 
 /**
  * Gestion du profil utilisateur - Accessible à tous les utilisateurs connectés
@@ -74,7 +74,7 @@ class ProfileController extends Controller
         $request->session()->put('2fa_setup_secret', $secret);
 
         $qrUrl  = $totp->getQrCodeUrl(config('app.name', 'EGREGORE BUSINESS'), $user->email, $secret);
-        $qrCode = base64_encode((string) QrCode::format('svg')->size(200)->margin(1)->generate($qrUrl));
+        $qrCode = base64_encode(QrSvg::make($qrUrl, 200, 1));
 
         return view('profile.2fa-setup', compact('secret', 'qrCode'));
     }

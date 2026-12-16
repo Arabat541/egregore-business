@@ -7,7 +7,7 @@ namespace App\Services;
 use App\Models\Repair;
 use App\Models\Sale;
 use App\Models\Setting;
-use SimpleSoftwareIO\QrCode\Facades\QrCode;
+use App\Support\QrSvg;
 
 /**
  * Service pour la gestion des impressions thermiques
@@ -50,12 +50,7 @@ class ThermalPrinterService
     public function generateQrCode(string $data, int $size = 150): string
     {
         try {
-            $qrCode = QrCode::format('svg')
-                ->size($size)
-                ->margin(1)
-                ->generate($data);
-            
-            return 'data:image/svg+xml;base64,' . base64_encode((string) $qrCode);
+            return 'data:image/svg+xml;base64,' . base64_encode(QrSvg::make($data, $size, 1));
         } catch (\Exception $e) {
             return '';
         }
