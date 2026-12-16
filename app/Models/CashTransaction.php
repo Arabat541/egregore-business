@@ -6,6 +6,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
  * Modèle pour les transactions de caisse
@@ -42,17 +44,17 @@ class CashTransaction extends Model
     ];
 
     // Relations
-    public function cashRegister()
+    public function cashRegister(): BelongsTo
     {
         return $this->belongsTo(CashRegister::class);
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function transactionable()
+    public function transactionable(): MorphTo
     {
         return $this->morphTo();
     }

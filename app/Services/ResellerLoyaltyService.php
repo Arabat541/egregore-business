@@ -91,34 +91,53 @@ final class ResellerLoyaltyService
      */
     public function getLoyaltyData(Reseller $reseller, int $year): array
     {
-        $start = "$year-01-01";
-        $end   = "$year-12-31 23:59:59";
+        return $this->getLoyaltyDataForMany(collect([$reseller]), $year)[$reseller->id];
+    }
 
-        $baseQuery = Sale::withoutGlobalScope('shop')
-            ->where('reseller_id', $reseller->id)
+    /**
+     * Fidélité de l'année pour plusieurs réparateurs en 2 requêtes (page Fidélité).
+     * Avant : 3 requêtes par réparateur.
+     *
+     * @param  Collection<int, Reseller>  $resellers
+     * @return array<int, array{total_purchases:float,total_paid:float,tier:string,rate:int,bonus:float,is_paid:bool}>
+     */
+    public function getLoyaltyDataForMany(Collection $resellers, int $year): array
+    {
+        $ids = $resellers->pluck('id')->all();
+
+        $totals = Sale::withoutGlobalScope('shop')
+            ->whereIn('reseller_id', $ids)
             ->where('payment_status', '!=', 'cancelled')
-            ->whereBetween('created_at', [$start, $end]);
+            ->whereBetween('created_at', ["$year-01-01", "$year-12-31 23:59:59"])
+            ->groupBy('reseller_id')
+            ->selectRaw('reseller_id, SUM(total_amount) AS purchases, SUM(amount_paid) AS paid')
+            ->get()
+            ->keyBy('reseller_id');
 
-        $totalPurchases = (float) (clone $baseQuery)->sum('total_amount');
-        $totalPaid      = (float) (clone $baseQuery)->sum('amount_paid');
-
-        ['tier' => $tier, 'rate' => $rate] = $this->resolveTier($totalPaid);
-
-        $bonus = round($totalPaid * $rate / 100);
-
-        $isPaid = ResellerLoyaltyBonus::where('reseller_id', $reseller->id)
+        $paidIds = ResellerLoyaltyBonus::whereIn('reseller_id', $ids)
             ->where('year', $year)
             ->where('status', 'paid')
-            ->exists();
+            ->pluck('reseller_id')
+            ->flip();
 
-        return [
-            'total_purchases' => $totalPurchases,
-            'total_paid'      => $totalPaid,
-            'tier'            => $tier,
-            'rate'            => $rate,
-            'bonus'           => $bonus,
-            'is_paid'         => $isPaid,
-        ];
+        $data = [];
+        foreach ($ids as $id) {
+            $totalPurchases = (float) ($totals[$id]->purchases ?? 0);
+            $totalPaid      = (float) ($totals[$id]->paid ?? 0);
+
+            ['tier' => $tier, 'rate' => $rate] = $this->resolveTier($totalPaid);
+
+            $data[$id] = [
+                'total_purchases' => $totalPurchases,
+                'total_paid'      => $totalPaid,
+                'tier'            => $tier,
+                'rate'            => $rate,
+                'bonus'           => round($totalPaid * $rate / 100),
+                'is_paid'         => $paidIds->has($id),
+            ];
+        }
+
+        return $data;
     }
 
     /**

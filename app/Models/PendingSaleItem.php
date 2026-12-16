@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Lignes de vente en attente
@@ -49,12 +50,12 @@ class PendingSaleItem extends Model
     }
 
     // Relations
-    public function pendingSale()
+    public function pendingSale(): BelongsTo
     {
         return $this->belongsTo(PendingSale::class);
     }
 
-    public function product()
+    public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
     }

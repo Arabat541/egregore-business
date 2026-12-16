@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Modèle pour les pièces utilisées dans les réparations
@@ -45,12 +46,12 @@ class RepairPart extends Model
     }
 
     // Relations
-    public function repair()
+    public function repair(): BelongsTo
     {
         return $this->belongsTo(Repair::class);
     }
 
-    public function product()
+    public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
     }
@@ -58,7 +59,7 @@ class RepairPart extends Model
     /**
      * Vente associée à cette pièce (pour comptabilité CA)
      */
-    public function sale()
+    public function sale(): BelongsTo
     {
         return $this->belongsTo(Sale::class);
     }

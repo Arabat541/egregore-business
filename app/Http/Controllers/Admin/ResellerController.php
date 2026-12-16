@@ -281,11 +281,7 @@ class ResellerController extends Controller
         }
 
         $resellers    = $query->get();
-        $resellerData = [];
-
-        foreach ($resellers as $reseller) {
-            $resellerData[$reseller->id] = $this->loyaltyService->getLoyaltyData($reseller, $year);
-        }
+        $resellerData = $this->loyaltyService->getLoyaltyDataForMany($resellers, $year);
 
         $stats = [
             'active_resellers'   => $resellers->count(),

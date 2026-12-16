@@ -7,6 +7,8 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Modèle pour les clients particuliers
@@ -40,22 +42,22 @@ class Customer extends Model
     protected $appends = ['full_name'];
 
     // Relations
-    public function shop()
+    public function shop(): BelongsTo
     {
         return $this->belongsTo(Shop::class);
     }
 
-    public function sales()
+    public function sales(): HasMany
     {
         return $this->hasMany(Sale::class);
     }
 
-    public function repairs()
+    public function repairs(): HasMany
     {
         return $this->hasMany(Repair::class);
     }
 
-    public function savTickets()
+    public function savTickets(): HasMany
     {
         return $this->hasMany(SavTicket::class);
     }

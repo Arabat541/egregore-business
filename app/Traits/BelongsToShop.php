@@ -6,6 +6,7 @@ namespace App\Traits;
 
 use App\Models\Shop;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Trait pour ajouter le scope multi-boutique aux modèles
@@ -40,7 +41,7 @@ trait BelongsToShop
     /**
      * Relation avec la boutique
      */
-    public function shop()
+    public function shop(): BelongsTo
     {
         return $this->belongsTo(Shop::class);
     }

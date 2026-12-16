@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Modèle pour les revendeurs
@@ -52,17 +53,17 @@ class Reseller extends Model
     ];
 
     // Relations
-    public function sales()
+    public function sales(): HasMany
     {
         return $this->hasMany(Sale::class);
     }
 
-    public function payments()
+    public function payments(): HasMany
     {
         return $this->hasMany(ResellerPayment::class);
     }
 
-    public function loyaltyBonuses()
+    public function loyaltyBonuses(): HasMany
     {
         return $this->hasMany(ResellerLoyaltyBonus::class);
     }

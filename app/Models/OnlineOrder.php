@@ -8,6 +8,8 @@ use App\Traits\BelongsToShop;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class OnlineOrder extends Model
 {
@@ -159,23 +161,23 @@ class OnlineOrder extends Model
     }
 
     // Relations
-    public function items()
+    public function items(): HasMany
     {
         return $this->hasMany(OnlineOrderItem::class);
     }
 
-    public function shop()
+    public function shop(): BelongsTo
     {
         return $this->belongsTo(Shop::class);
     }
 
     /** Vente créée quand la commande est marquée payée. */
-    public function sale()
+    public function sale(): BelongsTo
     {
         return $this->belongsTo(Sale::class)->withoutGlobalScope('shop');
     }
 
-    public function processedBy()
+    public function processedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'processed_by');
     }

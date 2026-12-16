@@ -6,7 +6,13 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Statuts complétés par une migration en SQL brut, que l'analyse statique ne lit pas :
+ * @property 'pending'|'in_transit'|'received'|'completed'|'cancelled' $status
+ */
 class StockTransfer extends Model
 {
     use HasFactory;
@@ -43,7 +49,7 @@ class StockTransfer extends Model
     /**
      * Boutique source
      */
-    public function fromShop()
+    public function fromShop(): BelongsTo
     {
         return $this->belongsTo(Shop::class, 'from_shop_id');
     }
@@ -51,7 +57,7 @@ class StockTransfer extends Model
     /**
      * Boutique destination
      */
-    public function toShop()
+    public function toShop(): BelongsTo
     {
         return $this->belongsTo(Shop::class, 'to_shop_id');
     }
@@ -59,7 +65,7 @@ class StockTransfer extends Model
     /**
      * Utilisateur qui a créé le transfert
      */
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
@@ -67,17 +73,17 @@ class StockTransfer extends Model
     /**
      * Utilisateur qui a validé/expédié le transfert
      */
-    public function validatedBy()
+    public function validatedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'validated_by');
     }
 
-    public function sentBy()
+    public function sentBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sent_by');
     }
 
-    public function receivedBy()
+    public function receivedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'received_by');
     }
@@ -85,7 +91,7 @@ class StockTransfer extends Model
     /**
      * Articles du transfert
      */
-    public function items()
+    public function items(): HasMany
     {
         return $this->hasMany(StockTransferItem::class);
     }

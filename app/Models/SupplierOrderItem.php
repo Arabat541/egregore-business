@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Modèle pour les lignes de commande fournisseur
@@ -33,12 +34,12 @@ class SupplierOrderItem extends Model
     ];
 
     // Relations
-    public function order()
+    public function order(): BelongsTo
     {
         return $this->belongsTo(SupplierOrder::class, 'supplier_order_id');
     }
 
-    public function product()
+    public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
     }

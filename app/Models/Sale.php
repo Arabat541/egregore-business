@@ -8,10 +8,16 @@ use App\Traits\BelongsToShop;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
  * Modèle pour les ventes
  * Particuliers: paiement comptant | Revendeurs: comptant ou crédit
+ *
+ * 'cancelled' a été ajouté par une migration en SQL brut, que l'analyse statique ne lit pas :
+ * @property 'paid'|'partial'|'credit'|'cancelled' $payment_status
  */
 class Sale extends Model
 {
@@ -83,42 +89,42 @@ class Sale extends Model
     }
 
     // Relations
-    public function shop()
+    public function shop(): BelongsTo
     {
         return $this->belongsTo(Shop::class);
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function customer()
+    public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
     }
 
-    public function reseller()
+    public function reseller(): BelongsTo
     {
         return $this->belongsTo(Reseller::class);
     }
 
-    public function repair()
+    public function repair(): BelongsTo
     {
         return $this->belongsTo(Repair::class);
     }
 
-    public function items()
+    public function items(): HasMany
     {
         return $this->hasMany(SaleItem::class);
     }
 
-    public function stockMovements()
+    public function stockMovements(): MorphMany
     {
         return $this->morphMany(StockMovement::class, 'moveable');
     }
 
-    public function cashTransactions()
+    public function cashTransactions(): MorphMany
     {
         return $this->morphMany(CashTransaction::class, 'transactionable');
     }

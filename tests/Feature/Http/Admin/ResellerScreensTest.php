@@ -215,4 +215,43 @@ final class ResellerScreensTest extends TestCase
         $this->assertStringContainsString('Annulé', $html);
         $this->assertStringContainsString('factures soldées', $html);
     }
+    // Page Fidélité : même nombre de requêtes quel que soit le nombre de réparateurs
+    public function test_loyalty_page_query_count_does_not_grow_with_resellers(): void
+    {
+        $count = function (): int {
+            $queries = 0;
+            \Illuminate\Support\Facades\DB::listen(function () use (&$queries) { $queries++; });
+            $this->actingAs($this->admin)->get(route('admin.resellers.loyalty', ['year' => 2026]))->assertOk();
+            return $queries;
+        };
+
+        $a = $this->reseller('Alpha');
+        $this->sale($a, 1_200_000, 1_200_000, '2026-05-10 10:00:00');
+        $few = $count();
+
+        foreach (['Beta', 'Gamma', 'Delta', 'Epsilon', 'Zeta'] as $name) {
+            $this->sale($this->reseller($name), 100_000, 50_000, '2026-05-10 10:00:00');
+        }
+        $many = $count();
+
+        $this->assertLessThanOrEqual($few + 2, $many, "Requêtes : {$few} pour 1 réparateur, {$many} pour 6");
+    }
+
+    // Page Fidélité : chiffres par réparateur inchangés après le calcul groupé
+    public function test_loyalty_page_figures_per_reseller(): void
+    {
+        $gold   = $this->reseller('Orfèvre');
+        $bronze = $this->reseller('Cuivre');
+        $this->sale($gold, 1_500_000, 1_200_000, '2026-05-10 10:00:00');
+        $this->sale($bronze, 100_000, 80_000, '2026-03-01 10:00:00');
+        $this->sale($bronze, 999_000, 999_000, '2025-12-31 10:00:00'); // autre année : ignorée
+
+        $service = app(ResellerLoyaltyService::class);
+        $batch   = $service->getLoyaltyDataForMany(collect([$gold, $bronze]), 2026);
+
+        $this->assertSame($service->getLoyaltyData($gold, 2026), $batch[$gold->id]);
+        $this->assertSame(1_500_000.0, $batch[$gold->id]['total_purchases']);
+        $this->assertSame(36_000.0, $batch[$gold->id]['bonus']);
+        $this->assertSame(80_000.0, $batch[$bronze->id]['total_paid']);
+    }
 }

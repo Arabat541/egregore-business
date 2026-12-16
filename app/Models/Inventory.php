@@ -9,6 +9,8 @@ use App\Traits\BelongsToShop;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Modèle pour les inventaires
@@ -46,22 +48,22 @@ class Inventory extends Model
     const STATUS_CANCELLED = 'cancelled';
 
     // Relations
-    public function shop()
+    public function shop(): BelongsTo
     {
         return $this->belongsTo(Shop::class);
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function validatedBy()
+    public function validatedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'validated_by');
     }
 
-    public function items()
+    public function items(): HasMany
     {
         return $this->hasMany(InventoryItem::class);
     }

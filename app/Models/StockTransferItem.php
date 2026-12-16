@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class StockTransferItem extends Model
 {
@@ -29,7 +30,7 @@ class StockTransferItem extends Model
     /**
      * Transfert parent
      */
-    public function stockTransfer()
+    public function stockTransfer(): BelongsTo
     {
         return $this->belongsTo(StockTransfer::class);
     }
@@ -37,7 +38,7 @@ class StockTransferItem extends Model
     /**
      * Produit
      */
-    public function product()
+    public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
     }

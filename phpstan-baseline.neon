@@ -1,45 +1,63 @@
 parameters:
 	ignoreErrors:
 		-
-			message: '#^Access to an undefined property App\\Models\\Repair\:\:\$customer\.$#'
+			message: '#^Using nullsafe property access "\?\-\>created_at" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Console/Commands/BackfillPurchasePriceHistoryCommand.php
+
+		-
+			message: '#^Parameter \#1 \$array \(array\{\}\|array\{database\?\: non\-falsy\-string, files\?\: non\-falsy\-string\}\) to function array_filter does not contain falsy values, the array will always stay the same\.$#'
+			identifier: arrayFilter.same
+			count: 1
+			path: app/Console/Commands/BackupCommand.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$full_name\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Console/Commands/CheckStaleRepairsCommand.php
 
 		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Repair model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Access to an undefined property App\\Models\\CashTransaction\:\:\$card_income\.$#'
+			identifier: property.notFound
 			count: 1
-			path: app/Console/Commands/CheckStaleRepairsCommand.php
+			path: app/Http/Controllers/Admin/CashRegisterController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\CashRegister\:\:\$transactions\.$#'
+			message: '#^Access to an undefined property App\\Models\\CashTransaction\:\:\$cash_income\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/CashRegisterController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CashTransaction\:\:\$mobile_money_income\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/CashRegisterController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CashTransaction\:\:\$total_expense\.$#'
 			identifier: property.notFound
 			count: 2
+			path: app/Http/Controllers/Admin/CashRegisterController.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\CashTransaction\:\:\$total_income\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Admin/CashRegisterController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 3
 			path: app/Http/Controllers/Admin/CashRegisterController.php
 
 		-
 			message: '#^Expression on left side of \?\? is not nullable\.$#'
 			identifier: nullCoalesce.expr
 			count: 1
-			path: app/Http/Controllers/Admin/CashRegisterController.php
-
-		-
-			message: '#^Relation ''shop'' is not found in App\\Models\\CashRegister model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/Admin/CashRegisterController.php
-
-		-
-			message: '#^Relation ''transactions'' is not found in App\\Models\\CashRegister model\.$#'
-			identifier: larastan.relationExistence
-			count: 3
-			path: app/Http/Controllers/Admin/CashRegisterController.php
-
-		-
-			message: '#^Relation ''user'' is not found in App\\Models\\CashRegister model\.$#'
-			identifier: larastan.relationExistence
-			count: 3
 			path: app/Http/Controllers/Admin/CashRegisterController.php
 
 		-
@@ -51,242 +69,26 @@ parameters:
 		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
-			count: 2
+			count: 3
 			path: app/Http/Controllers/Admin/CashRegisterController.php
 
 		-
-			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Http/Controllers/Admin/CategoryController.php
-
-		-
-			message: '#^Relation ''parent'' is not found in App\\Models\\Category model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/Admin/CategoryController.php
 
 		-
-			message: '#^Relation ''category'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Relations\\HasMany\:\:withTrashed\(\)\.$#'
+			identifier: method.notFound
 			count: 1
-			path: app/Http/Controllers/Admin/DashboardController.php
+			path: app/Http/Controllers/Admin/CategoryController.php
 
 		-
-			message: '#^Relation ''creator'' is not found in App\\Models\\SavTicket model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/DashboardController.php
-
-		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Repair model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/DashboardController.php
-
-		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Sale model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/DashboardController.php
-
-		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\SavTicket model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/DashboardController.php
-
-		-
-			message: '#^Relation ''reseller'' is not found in App\\Models\\Sale model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/DashboardController.php
-
-		-
-			message: '#^Relation ''shop'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/DashboardController.php
-
-		-
-			message: '#^Relation ''shop'' is not found in App\\Models\\Repair model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/DashboardController.php
-
-		-
-			message: '#^Relation ''shop'' is not found in App\\Models\\Sale model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/DashboardController.php
-
-		-
-			message: '#^Relation ''shop'' is not found in App\\Models\\SavTicket model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/DashboardController.php
-
-		-
-			message: '#^Relation ''technician'' is not found in App\\Models\\Repair model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/DashboardController.php
-
-		-
-			message: '#^Relation ''user'' is not found in App\\Models\\Sale model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/DashboardController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Expense\:\:\$total\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ExpenseController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\ExpenseCategory\:\:\$month_total\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ExpenseController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\User\:\:\$shop\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ExpenseController.php
-
-		-
-			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Expense\>\:\:map\(\) contains unresolvable type\.$#'
-			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Admin/ExpenseController.php
-
-		-
-			message: '#^Relation ''shop'' is not found in App\\Models\\Inventory model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/InventoryController.php
-
-		-
-			message: '#^Relation ''user'' is not found in App\\Models\\Inventory model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/InventoryController.php
-
-		-
-			message: '#^Relation ''validatedBy'' is not found in App\\Models\\Inventory model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/InventoryController.php
-
-		-
-			message: '#^Parameter \#1 \$bytes of method App\\Http\\Controllers\\Admin\\MaintenanceController\:\:formatBytes\(\) expects int, float\|false given\.$#'
-			identifier: argument.type
-			count: 2
-			path: app/Http/Controllers/Admin/MaintenanceController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\OnlineOrder\:\:\$items\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/OnlineOrderController.php
-
-		-
-			message: '#^Relation ''shop'' is not found in App\\Models\\OnlineOrder model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/OnlineOrderController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Product\:\:\$shop\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/Admin/ProductController.php
-
-		-
-			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Admin/ProductController.php
-
-		-
-			message: '#^Relation ''category'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
-			count: 3
-			path: app/Http/Controllers/Admin/ProductController.php
-
-		-
-			message: '#^Relation ''shop'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
-			count: 3
-			path: app/Http/Controllers/Admin/ProductController.php
-
-		-
-			message: '#^Relation ''supplierPrices'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/Admin/ProductController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Repair\:\:\$count\.$#'
-			identifier: property.notFound
-			count: 5
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Repair\:\:\$creator\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Repair\:\:\$date\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Repair\:\:\$total\.$#'
-			identifier: property.notFound
-			count: 5
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Sale\:\:\$count\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Sale\:\:\$customer\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Sale\:\:\$date\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Sale\:\:\$items\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Sale\:\:\$reseller\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Sale\:\:\$total\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Http/Controllers/Admin/ReportController.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\SaleItem\:\:\$margin\.$#'
@@ -301,6 +103,12 @@ parameters:
 			path: app/Http/Controllers/Admin/ReportController.php
 
 		-
+			message: '#^Access to an undefined property App\\Models\\SaleItem\:\:\$net_revenue\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
 			message: '#^Access to an undefined property App\\Models\\SaleItem\:\:\$total_cost\.$#'
 			identifier: property.notFound
 			count: 1
@@ -309,242 +117,92 @@ parameters:
 		-
 			message: '#^Access to an undefined property App\\Models\\SaleItem\:\:\$total_revenue\.$#'
 			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$amount_paid\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$client_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$customer\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$invoice_number\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$payment_method\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$reseller\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$total_amount\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/ReportController.php
+
+		-
+			message: '#^Offset ''loyaltyBonuses'' does not exist on array\{costOfGoodsSold\: float, grossProfit\: float, profitMargin\: float, technicianCommission\: float, netProfit\: float, finalNetProfit\: float\}\.$#'
+			identifier: offsetAccess.notFound
 			count: 2
 			path: app/Http/Controllers/Admin/ReportController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\SavTicket\:\:\$alerts\.$#'
-			identifier: property.notFound
+			message: '#^Using nullsafe property access "\?\-\>company_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Controllers/Admin/ReportController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\SavTicket\:\:\$sale\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\SavTicket\:\:\$sav_count\.$#'
-			identifier: property.notFound
+			message: '#^Using nullsafe property access "\?\-\>full_name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Http/Controllers/Admin/ReportController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\SavTicket\:\:\$sav_rate\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\SavTicket\:\:\$total_sales\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\SavTicket\:\:\$user_id\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Parameter \#1 \.\.\.\$values of method Illuminate\\Support\\Collection\<int,App\\Models\\Sale\>\:\:push\(\) expects App\\Models\\Sale, App\\Models\\Repair given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Parameter \#1 \.\.\.\$values of method Illuminate\\Support\\Collection\<int,App\\Models\\Sale\>\:\:push\(\) expects App\\Models\\Sale, object\{client_type\: string, count\: int, total\: float\|int\|string\}&stdClass given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Parameter \#1 \.\.\.\$values of method Illuminate\\Support\\Collection\<int,App\\Models\\Sale\>\:\:push\(\) expects App\\Models\\Sale, object\{payment_method\: string\|null, count\: mixed, total\: mixed\}&stdClass given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Parameter \#1 \.\.\.\$values of method Illuminate\\Support\\Collection\<int,App\\Models\\Sale\>\:\:push\(\) expects App\\Models\\Sale, object\{user_id\: int, user\: mixed, count\: mixed, total\: mixed\}&stdClass given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''assignedUser'' is not found in App\\Models\\SavTicket model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
 			count: 2
 			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''cashRegister'' is not found in App\\Models\\CashTransaction model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''category'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
-			count: 5
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''creator'' is not found in App\\Models\\Repair model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''creator'' is not found in App\\Models\\SavTicket model\.$#'
-			identifier: larastan.relationExistence
-			count: 6
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Repair model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Sale model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\SavTicket model\.$#'
-			identifier: larastan.relationExistence
-			count: 5
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''items'' is not found in App\\Models\\Sale model\.$#'
-			identifier: larastan.relationExistence
-			count: 5
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''product'' is not found in App\\Models\\SaleItem model\.$#'
-			identifier: larastan.relationExistence
-			count: 5
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''product'' is not found in App\\Models\\SavTicket model\.$#'
-			identifier: larastan.relationExistence
-			count: 3
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''product'' is not found in App\\Models\\StockMovement model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''reseller'' is not found in App\\Models\\Sale model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''sale'' is not found in App\\Models\\ResellerPayment model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''sale'' is not found in App\\Models\\SaleItem model\.$#'
-			identifier: larastan.relationExistence
-			count: 4
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''sale'' is not found in App\\Models\\SavTicket model\.$#'
-			identifier: larastan.relationExistence
-			count: 10
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''saleItems'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''sales'' is not found in App\\Models\\Customer model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''technician'' is not found in App\\Models\\Repair model\.$#'
-			identifier: larastan.relationExistence
-			count: 3
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''transactions'' is not found in App\\Models\\CashRegister model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''user'' is not found in App\\Models\\CashRegister model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''user'' is not found in App\\Models\\ResellerPayment model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''user'' is not found in App\\Models\\Sale model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Relation ''user'' is not found in App\\Models\\StockMovement model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/ReportController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Reseller\:\:\$shop\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/ResellerController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\ResellerLoyaltyBonus\:\:\$reseller\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/Admin/ResellerController.php
-
-		-
-			message: '#^Relation ''paidBy'' is not found in App\\Models\\ResellerLoyaltyBonus model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/ResellerController.php
-
-		-
-			message: '#^Relation ''reseller'' is not found in App\\Models\\ResellerLoyaltyBonus model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/ResellerController.php
-
-		-
-			message: '#^Relation ''shop'' is not found in App\\Models\\Reseller model\.$#'
-			identifier: larastan.relationExistence
-			count: 3
-			path: app/Http/Controllers/Admin/ResellerController.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>address" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
@@ -565,43 +223,19 @@ parameters:
 			path: app/Http/Controllers/Admin/ResellerController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\SecurityAlert\:\:\$message\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Admin/SecurityController.php
-
-		-
-			message: '#^Relation ''user'' is not found in App\\Models\\LoginAttempt model\.$#'
-			identifier: larastan.relationExistence
-			count: 3
-			path: app/Http/Controllers/Admin/SecurityController.php
-
-		-
-			message: '#^Relation ''user'' is not found in App\\Models\\SecurityAlert model\.$#'
-			identifier: larastan.relationExistence
-			count: 3
-			path: app/Http/Controllers/Admin/SecurityController.php
-
-		-
-			message: '#^Relation ''user'' is not found in App\\Models\\UserSession model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/Admin/SecurityController.php
-
-		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 3
 			path: app/Http/Controllers/Admin/SecurityController.php
 
 		-
-			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
-			identifier: argument.type
+			message: '#^Access to an undefined property App\\Models\\Shop\:\:\$pending_repairs\.$#'
+			identifier: property.notFound
 			count: 1
-			path: app/Http/Controllers/Admin/SettingController.php
+			path: app/Http/Controllers/Admin/ShopController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Shop\:\:\$pending_repairs\.$#'
+			message: '#^Access to an undefined property App\\Models\\Shop\:\:\$sales_today\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/Admin/ShopController.php
@@ -619,68 +253,44 @@ parameters:
 			path: app/Http/Controllers/Admin/ShopController.php
 
 		-
-			message: '#^Relation ''transactions'' is not found in App\\Models\\CashRegister model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Offset ''sales_today'' does not exist on array\{revenue\: float, profit\: float, pending_repairs\: int\}\.$#'
+			identifier: offsetAccess.notFound
 			count: 1
 			path: app/Http/Controllers/Admin/ShopController.php
 
 		-
-			message: '#^Relation ''user'' is not found in App\\Models\\CashRegister model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
 			count: 1
-			path: app/Http/Controllers/Admin/ShopController.php
+			path: app/Http/Controllers/Admin/StockMovementController.php
 
 		-
-			message: '#^Relation ''category'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:withTrashed\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Http/Controllers/Admin/StockMovementController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Product\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
 			count: 1
 			path: app/Http/Controllers/Admin/StockMovementController.php
 
 		-
 			message: '#^Relation ''product'' is not found in App\\Models\\StockMovement model\.$#'
 			identifier: larastan.relationExistence
-			count: 5
+			count: 1
 			path: app/Http/Controllers/Admin/StockMovementController.php
 
 		-
-			message: '#^Relation ''shop'' is not found in App\\Models\\StockMovement model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
 			path: app/Http/Controllers/Admin/StockMovementController.php
 
 		-
-			message: '#^Relation ''user'' is not found in App\\Models\\StockMovement model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/Admin/StockMovementController.php
-
-		-
-			message: '#^Relation ''category'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/StockTransferController.php
-
-		-
-			message: '#^Relation ''fromShop'' is not found in App\\Models\\StockTransfer model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/StockTransferController.php
-
-		-
-			message: '#^Relation ''toShop'' is not found in App\\Models\\StockTransfer model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/StockTransferController.php
-
-		-
-			message: '#^Relation ''user'' is not found in App\\Models\\StockTransfer model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/StockTransferController.php
-
-		-
-			message: '#^Relation ''validatedBy'' is not found in App\\Models\\StockTransfer model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/Admin/StockTransferController.php
 
@@ -691,62 +301,44 @@ parameters:
 			path: app/Http/Controllers/Admin/SupplierController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Product\:\:\$supplierPrices\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/Admin/SupplierController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\SupplierOrder\:\:\$items\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Shop\>\|Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/Admin/SupplierController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\User\:\:\$shop\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$quantity_in_stock\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/Admin/SupplierController.php
 
 		-
-			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Http/Controllers/Admin/SupplierController.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) expects callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: array\{product\: Illuminate\\Database\\Eloquent\\Model, quantity\: int, current_stock\: mixed\}, Closure\(App\\Models\\SupplierOrderItem\)\: array\{product\: Illuminate\\Database\\Eloquent\\Model, quantity\: int, current_stock\: mixed\} given\.$#'
 			identifier: argument.type
-			count: 2
-			path: app/Http/Controllers/Admin/SupplierController.php
-
-		-
-			message: '#^Relation ''category'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/Admin/SupplierController.php
-
-		-
-			message: '#^Relation ''items'' is not found in App\\Models\\SupplierOrder model\.$#'
-			identifier: larastan.relationExistence
 			count: 1
 			path: app/Http/Controllers/Admin/SupplierController.php
 
 		-
-			message: '#^Relation ''shop'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Parameter \#1 \$supplier of method App\\Http\\Controllers\\Admin\\SupplierController\:\:downloadPurchaseOrder\(\) expects App\\Models\\Supplier, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Admin/SupplierController.php
 
 		-
-			message: '#^Relation ''supplier'' is not found in App\\Models\\SupplierOrder model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Parameter \#6 \$shop of method App\\Http\\Controllers\\Admin\\SupplierController\:\:downloadPurchaseOrder\(\) expects App\\Models\\Shop\|null, Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Shop\>\|Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Admin/SupplierController.php
 
 		-
-			message: '#^Relation ''supplierPrices'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/SupplierController.php
-
-		-
-			message: '#^Relation ''user'' is not found in App\\Models\\SupplierOrder model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Parameter \#6 \$shop of method App\\Http\\Controllers\\Admin\\SupplierController\:\:downloadPurchaseOrder\(\) expects App\\Models\\Shop\|null, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
 			count: 1
 			path: app/Http/Controllers/Admin/SupplierController.php
 
@@ -775,46 +367,22 @@ parameters:
 			path: app/Http/Controllers/Admin/SupplierController.php
 
 		-
+			message: '#^Using nullsafe property access "\?\-\>quantity_in_stock" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Http/Controllers/Admin/SupplierController.php
+
+		-
 			message: '#^Negated boolean expression is always true\.$#'
 			identifier: booleanNot.alwaysTrue
 			count: 1
 			path: app/Http/Controllers/Admin/UserController.php
 
 		-
-			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
-			identifier: argument.type
-			count: 1
-			path: app/Http/Controllers/Admin/UserController.php
-
-		-
-			message: '#^Relation ''shop'' is not found in App\\Models\\User model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Admin/UserController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\User\:\:\$shop\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/Api/AuthController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Product\:\:\$category\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/Api/ProductController.php
-
-		-
-			message: '#^Relation ''category'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Api/ProductController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Repair\:\:\$customer\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/RepairController.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\Repair\:\:\$problem_description\.$#'
@@ -823,465 +391,237 @@ parameters:
 			path: app/Http/Controllers/Api/RepairController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Repair\:\:\$technician\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$full_name\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/Api/RepairController.php
 
 		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Repair model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/Api/RepairController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/Api/RepairController.php
 
 		-
-			message: '#^Relation ''technician'' is not found in App\\Models\\Repair model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$phone\.$#'
+			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/Api/RepairController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\CashRegister\:\:\$transactions\.$#'
-			identifier: property.notFound
-			count: 4
-			path: app/Http/Controllers/Cashier/CashRegisterController.php
-
-		-
-			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
+			message: '#^Parameter \#1 \$sales of method App\\Services\\CustomerService\:\:buildPaymentHistory\(\) expects Illuminate\\Support\\Collection\<int, App\\Models\\Sale\>, Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\> given\.$#'
 			identifier: argument.type
-			count: 2
-			path: app/Http/Controllers/Cashier/CashRegisterController.php
-
-		-
-			message: '#^Relation ''transactions'' is not found in App\\Models\\CashRegister model\.$#'
-			identifier: larastan.relationExistence
 			count: 1
-			path: app/Http/Controllers/Cashier/CashRegisterController.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>closing_balance" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 1
-			path: app/Http/Controllers/Cashier/CashRegisterController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Customer\:\:\$repairs\.$#'
-			identifier: property.notFound
-			count: 3
 			path: app/Http/Controllers/Cashier/CustomerController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Customer\:\:\$sales\.$#'
-			identifier: property.notFound
-			count: 4
+			message: '#^Parameter \#1 \$sales of method App\\Services\\CustomerService\:\:getStats\(\) expects Illuminate\\Support\\Collection\<int, App\\Models\\Sale\>, Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\> given\.$#'
+			identifier: argument.type
+			count: 1
 			path: app/Http/Controllers/Cashier/CustomerController.php
 
 		-
-			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
+			message: '#^Parameter \#2 \$repairs of method App\\Services\\CustomerService\:\:buildPaymentHistory\(\) expects Illuminate\\Support\\Collection\<int, App\\Models\\Repair\>, Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\> given\.$#'
 			identifier: argument.type
-			count: 2
+			count: 1
 			path: app/Http/Controllers/Cashier/CustomerController.php
 
 		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Repair model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/Cashier/DashboardController.php
-
-		-
-			message: '#^Relation ''fromShop'' is not found in App\\Models\\StockTransfer model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Cashier/DashboardController.php
-
-		-
-			message: '#^Relation ''items'' is not found in App\\Models\\Sale model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Cashier/DashboardController.php
-
-		-
-			message: '#^Relation ''items'' is not found in App\\Models\\StockTransfer model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Cashier/DashboardController.php
-
-		-
-			message: '#^Relation ''technician'' is not found in App\\Models\\Repair model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Cashier/DashboardController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\ExpenseCategory\:\:\$month_total\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Cashier/ExpenseController.php
-
-		-
-			message: '#^Variable \$cashRegister in isset\(\) always exists and is not nullable\.$#'
-			identifier: isset.variable
-			count: 1
-			path: app/Http/Controllers/Cashier/ExpenseController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\PendingSale\:\:\$items\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Cashier/PendingSaleController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\PendingSaleItem\:\:\$pendingSale\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Cashier/PendingSaleController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\PendingSaleItem\:\:\$product\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Http/Controllers/Cashier/PendingSaleController.php
-
-		-
-			message: '#^Relation ''items'' is not found in App\\Models\\PendingSale model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/Cashier/PendingSaleController.php
-
-		-
-			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
-			identifier: argument.type
-			count: 3
-			path: app/Http/Controllers/Cashier/RepairController.php
-
-		-
-			message: '#^Relation ''category'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Cashier/RepairController.php
-
-		-
-			message: '#^Relation ''creator'' is not found in App\\Models\\Repair model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Cashier/RepairController.php
-
-		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Repair model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Cashier/RepairController.php
-
-		-
-			message: '#^Relation ''parts'' is not found in App\\Models\\Repair model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Cashier/RepairController.php
-
-		-
-			message: '#^Relation ''technician'' is not found in App\\Models\\Repair model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Cashier/RepairController.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between ''cancelled''\|''delivered''\|''in_diagnosis''\|''in_repair''\|''paid_pending…''\|''pending_payment''\|''ready_for_pickup''\|''repaired''\|''waiting_parts'' and ''unrepairable'' will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 1
-			path: app/Http/Controllers/Cashier/RepairController.php
-
-		-
-			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
+			message: '#^Parameter \#2 \$repairs of method App\\Services\\CustomerService\:\:getStats\(\) expects Illuminate\\Support\\Collection\<int, App\\Models\\Repair\>, Illuminate\\Database\\Eloquent\\Collection\<int, Illuminate\\Database\\Eloquent\\Model\> given\.$#'
 			identifier: argument.type
 			count: 1
-			path: app/Http/Controllers/Cashier/ResellerPaymentController.php
+			path: app/Http/Controllers/Cashier/CustomerController.php
 
 		-
-			message: '#^Relation ''reseller'' is not found in App\\Models\\ResellerPayment model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Cashier/ResellerPaymentController.php
-
-		-
-			message: '#^Relation ''user'' is not found in App\\Models\\ResellerPayment model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Cashier/ResellerPaymentController.php
-
-		-
-			message: '#^Relation ''category'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
 			count: 2
-			path: app/Http/Controllers/Cashier/SaleController.php
+			path: app/Http/Controllers/Cashier/PendingSaleController.php
 
 		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Sale model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/Cashier/SaleController.php
-
-		-
-			message: '#^Relation ''items'' is not found in App\\Models\\Sale model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Cashier/SaleController.php
-
-		-
-			message: '#^Relation ''reseller'' is not found in App\\Models\\Sale model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/Cashier/SaleController.php
-
-		-
-			message: '#^Relation ''user'' is not found in App\\Models\\Sale model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/Cashier/SaleController.php
-
-		-
-			message: '#^Strict comparison using \=\=\= between ''credit''\|''paid''\|''partial'' and ''cancelled'' will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
-			count: 2
-			path: app/Http/Controllers/Cashier/SaleController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\User\:\:\$shop\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$reseller_id\.$#'
 			identifier: property.notFound
 			count: 1
+			path: app/Http/Controllers/Cashier/PendingSaleController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$activity\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Cashier/SaleController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$address\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Cashier/SaleController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$email\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Cashier/SaleController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Cashier/SaleController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$phone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Http/Controllers/Cashier/SaleController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
 			path: app/Http/Controllers/Cashier/StockTransferController.php
 
 		-
-			message: '#^Relation ''category'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:role\(\)\.$#'
+			identifier: method.notFound
 			count: 1
 			path: app/Http/Controllers/Cashier/StockTransferController.php
 
 		-
-			message: '#^Relation ''fromShop'' is not found in App\\Models\\StockTransfer model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/Cashier/StockTransferController.php
-
-		-
-			message: '#^Relation ''toShop'' is not found in App\\Models\\StockTransfer model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/Cashier/StockTransferController.php
-
-		-
-			message: '#^Relation ''user'' is not found in App\\Models\\StockTransfer model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/Cashier/StockTransferController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Repair\:\:\$customer\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$full_name\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/GlobalSearchController.php
 
 		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Repair model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/GlobalSearchController.php
 
 		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Sale model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/GlobalSearchController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Repair\:\:\$customer\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$first_name\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/PublicTrackingController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Repair\:\:\$parts\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$last_name\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/PublicTrackingController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Sale\:\:\$customer\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$quantity\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/PublicTrackingController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Sale\:\:\$items\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$total_price\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/PublicTrackingController.php
 
 		-
-			message: '#^Relation ''items'' is not found in App\\Models\\Sale model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$unit_price\.$#'
+			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/PublicTrackingController.php
 
 		-
-			message: '#^Relation ''parts'' is not found in App\\Models\\Repair model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
 			count: 1
 			path: app/Http/Controllers/PublicTrackingController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Repair\:\:\$customer\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$full_name\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/SavController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Sale\:\:\$customer\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/SavController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Sale\:\:\$items\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$phone\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Http/Controllers/SavController.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$product_id\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/SavController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\SavTicket\:\:\$assignedUser\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$quantity\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Http/Controllers/SavController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\SavTicket\:\:\$product\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/SavController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\SavTicket\:\:\$repair\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/SavController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\SavTicket\:\:\$sale\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/SavController.php
-
-		-
-			message: '#^Relation ''assignedUser'' is not found in App\\Models\\SavTicket model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:search\(\)\.$#'
+			identifier: method.notFound
 			count: 3
 			path: app/Http/Controllers/SavController.php
 
 		-
-			message: '#^Relation ''category'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:parts\(\)\.$#'
+			identifier: method.notFound
 			count: 1
 			path: app/Http/Controllers/SavController.php
 
 		-
-			message: '#^Relation ''creator'' is not found in App\\Models\\SavTicket model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/SavController.php
-
-		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Repair model\.$#'
-			identifier: larastan.relationExistence
-			count: 3
-			path: app/Http/Controllers/SavController.php
-
-		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Sale model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Offset ''cash_refund'' does not exist on array\{total_returned\: int, total_refund\: float, details\: array\<string\>\}\.$#'
+			identifier: offsetAccess.notFound
 			count: 1
 			path: app/Http/Controllers/SavController.php
 
 		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\SavTicket model\.$#'
-			identifier: larastan.relationExistence
-			count: 4
-			path: app/Http/Controllers/SavController.php
-
-		-
-			message: '#^Relation ''items'' is not found in App\\Models\\Sale model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/SavController.php
-
-		-
-			message: '#^Relation ''product'' is not found in App\\Models\\SavTicket model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/SavController.php
-
-		-
-			message: '#^Relation ''shop'' is not found in App\\Models\\SavTicket model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Repair\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
 			count: 1
 			path: app/Http/Controllers/SavController.php
 
 		-
-			message: '#^Relation ''shop'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\Sale\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
 			count: 1
-			path: app/Http/Controllers/Storefront/CartController.php
+			path: app/Http/Controllers/SavController.php
 
 		-
-			message: '#^Relation ''items'' is not found in App\\Models\\OnlineOrder model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/Storefront/CheckoutController.php
-
-		-
-			message: '#^Relation ''shop'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
 			count: 1
-			path: app/Http/Controllers/Storefront/CheckoutController.php
+			path: app/Http/Controllers/SavController.php
 
 		-
-			message: '#^Relation ''category'' is not found in App\\Models\\Product model\.$#'
-			identifier: larastan.relationExistence
-			count: 4
-			path: app/Http/Controllers/Storefront/StorefrontController.php
-
-		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Repair model\.$#'
-			identifier: larastan.relationExistence
-			count: 3
-			path: app/Http/Controllers/Technician/DashboardController.php
-
-		-
-			message: '#^Relation ''savTicket'' is not found in App\\Models\\SavReplacedPart model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Technician/DashboardController.php
-
-		-
-			message: '#^Parameter \#1 \$view of function view expects view\-string\|null, string given\.$#'
-			identifier: argument.type
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\<Illuminate\\Database\\Eloquent\\Model\>\:\:search\(\)\.$#'
+			identifier: method.notFound
 			count: 1
 			path: app/Http/Controllers/Technician/RepairController.php
 
 		-
-			message: '#^Relation ''customer'' is not found in App\\Models\\Repair model\.$#'
-			identifier: larastan.relationExistence
+			message: '#^Anonymous function should return App\\Models\\CashTransaction but returns Illuminate\\Database\\Eloquent\\Model\.$#'
+			identifier: return.type
 			count: 1
-			path: app/Http/Controllers/Technician/RepairController.php
+			path: app/Models/CashRegister.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\User\:\:\$shop\.$#'
-			identifier: property.notFound
+			message: '#^Parameter \#1 \$groupBy of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:groupBy\(\) expects \(callable\(Illuminate\\Database\\Eloquent\\Model, int\)\: string\)\|list\<Closure\|string\>\|string, Closure\(App\\Models\\CashTransaction\)\: string given\.$#'
+			identifier: argument.type
 			count: 1
-			path: app/Http/Middleware/ShopScope.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\CashRegister\:\:\$transactions\.$#'
-			identifier: property.notFound
-			count: 5
 			path: app/Models/CashRegister.php
 
 		-
@@ -1297,7 +637,13 @@ parameters:
 			path: app/Models/CashTransaction.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Category\:\:\$parent\.$#'
+			message: '#^Match arm comparison between ''card'' and ''wave'' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: app/Models/CashTransaction.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$full_path\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Models/Category.php
@@ -1315,7 +661,37 @@ parameters:
 			path: app/Models/Expense.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Inventory\:\:\$items\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$difference\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Models/Inventory.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$difference_value\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Inventory.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$physical_quantity\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Inventory.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Inventory.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$product_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/Inventory.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$theoretical_quantity\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Models/Inventory.php
@@ -1327,16 +703,28 @@ parameters:
 			path: app/Models/Inventory.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\InventoryItem\:\:\$product\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$normal_price\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Models/InventoryItem.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\PendingSale\:\:\$items\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$purchase_price\.$#'
 			identifier: property.notFound
+			count: 2
+			path: app/Models/InventoryItem.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>normal_price" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
 			count: 1
-			path: app/Models/PendingSale.php
+			path: app/Models/InventoryItem.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>purchase_price" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Models/InventoryItem.php
 
 		-
 			message: '#^Strict comparison using \!\=\= between numeric\-string and null will always evaluate to true\.$#'
@@ -1353,24 +741,30 @@ parameters:
 		-
 			message: '#^Match arm comparison between ''cancelled'' and ''cancelled'' is always true\.$#'
 			identifier: match.alwaysTrue
-			count: 2
-			path: app/Models/Repair.php
-
-		-
-			message: '#^Match arm comparison between ''cancelled''\|''delivered''\|''ready_for_pickup'' and ''unrepairable'' is always false\.$#'
-			identifier: match.alwaysFalse
 			count: 1
 			path: app/Models/Repair.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\ResellerLoyaltyBonus\:\:\$payment_type\.$#'
+			message: '#^Match arm comparison between ''unrepairable'' and ''unrepairable'' is always true\.$#'
+			identifier: match.alwaysTrue
+			count: 1
+			path: app/Models/Repair.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$current_debt\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Models/ResellerLoyaltyBonus.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Models/ResellerLoyaltyBonus.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\ResellerLoyaltyBonus\:\:\$reseller\.$#'
-			identifier: property.notFound
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:reduceDebt\(\)\.$#'
+			identifier: method.notFound
 			count: 1
 			path: app/Models/ResellerLoyaltyBonus.php
 
@@ -1381,20 +775,38 @@ parameters:
 			path: app/Models/ResellerLoyaltyBonus.php
 
 		-
+			message: '#^Parameter \#1 \$reseller of static method App\\Models\\ResellerPayment\:\:distributePaymentToSales\(\) expects App\\Models\\Reseller, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Models/ResellerLoyaltyBonus.php
+
+		-
 			message: '#^Match arm comparison between ''card'' and ''card'' is always true\.$#'
 			identifier: match.alwaysTrue
 			count: 1
 			path: app/Models/ResellerPayment.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Sale\:\:\$customer\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$company_name\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Models/Sale.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Sale\:\:\$reseller\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$full_name\.$#'
 			identifier: property.notFound
+			count: 1
+			path: app/Models/Sale.php
+
+		-
+			message: '#^Match arm comparison between null and '''' is always false\.$#'
+			identifier: match.alwaysFalse
+			count: 1
+			path: app/Models/Sale.php
+
+		-
+			message: '#^Match arm comparison between null and null is always true\.$#'
+			identifier: match.alwaysTrue
 			count: 1
 			path: app/Models/Sale.php
 
@@ -1411,8 +823,26 @@ parameters:
 			path: app/Models/Sale.php
 
 		-
-			message: '#^Match arm comparison between ''complaint''\|''other''\|''refund'' and ''repair_warranty'' is always false\.$#'
-			identifier: match.alwaysFalse
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$customer\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/SavTicket.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$full_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/SavTicket.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$phone\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/SavTicket.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$reseller\.$#'
+			identifier: property.notFound
 			count: 1
 			path: app/Models/SavTicket.php
 
@@ -1447,46 +877,34 @@ parameters:
 			path: app/Models/StockMovement.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\StockTransfer\:\:\$items\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$purchase_price\.$#'
 			identifier: property.notFound
-			count: 2
-			path: app/Models/StockTransfer.php
-
-		-
-			message: '#^Match arm comparison between ''cancelled'' and ''cancelled'' is always true\.$#'
-			identifier: match.alwaysTrue
-			count: 2
-			path: app/Models/StockTransfer.php
-
-		-
-			message: '#^Match arm comparison between ''cancelled''\|''completed'' and ''in_transit'' is always false\.$#'
-			identifier: match.alwaysFalse
-			count: 2
-			path: app/Models/StockTransfer.php
-
-		-
-			message: '#^Match arm comparison between ''cancelled''\|''completed'' and ''received'' is always false\.$#'
-			identifier: match.alwaysFalse
-			count: 2
-			path: app/Models/StockTransfer.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\SupplierOrder\:\:\$items\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Models/SupplierOrder.php
-
-		-
-			message: '#^Match arm comparison between ''cancelled'' and ''cancelled'' is always true\.$#'
-			identifier: match.alwaysTrue
-			count: 2
-			path: app/Models/SupplierOrder.php
-
-		-
-			message: '#^Relation ''supplier'' is not found in App\\Models\\SupplierPriceHistory model\.$#'
-			identifier: larastan.relationExistence
 			count: 1
-			path: app/Models/SupplierPriceHistory.php
+			path: app/Models/StockTransfer.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$quantity\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/StockTransfer.php
+
+		-
+			message: '#^Match arm comparison between ''cancelled'' and ''cancelled'' is always true\.$#'
+			identifier: match.alwaysTrue
+			count: 2
+			path: app/Models/StockTransfer.php
+
+		-
+			message: '#^Match arm comparison between ''cancelled'' and ''cancelled'' is always true\.$#'
+			identifier: match.alwaysTrue
+			count: 2
+			path: app/Models/SupplierOrder.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Models/User.php
 
 		-
 			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
@@ -1501,16 +919,28 @@ parameters:
 			path: app/Observers/ProductObserver.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Repair\:\:\$technician\.$#'
-			identifier: property.notFound
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
 			count: 1
-			path: app/Services/NotificationService.php
+			path: app/Services/CheckoutService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$amount\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$shop\.$#'
 			identifier: property.notFound
 			count: 1
-			path: app/Services/NotificationService.php
+			path: app/Services/CustomerService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/CustomerService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ExpenseService.php
 
 		-
 			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
@@ -1519,31 +949,145 @@ parameters:
 			path: app/Services/NotificationService.php
 
 		-
-			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$reseller_id\.$#'
-			identifier: property.notFound
+			message: '#^Parameter \#1 \$user of method App\\Services\\NotificationService\:\:create\(\) expects App\\Models\\User, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
 			count: 1
 			path: app/Services/NotificationService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\PendingSale\:\:\$items\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$invoice_number\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/OnlineOrderService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/OnlineOrderService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$payment_status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/OnlineOrderService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$product_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/OnlineOrderService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$quantity\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Services/OnlineOrderService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$total_price\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/OnlineOrderService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$unit_price\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/OnlineOrderService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$discount\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/PendingSaleService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/PendingSaleService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/Services/PendingSaleService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$product_id\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Services/PendingSaleService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\PendingSale\:\:\$reseller\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$quantity\.$#'
+			identifier: property.notFound
+			count: 6
+			path: app/Services/PendingSaleService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$quantity_in_stock\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Services/PendingSaleService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Repair\:\:\$parts\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$total_price\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/PendingSaleService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$unit_price\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/PendingSaleService.php
+
+		-
+			message: '#^Anonymous function should return App\\Models\\PendingSaleItem but returns Illuminate\\Database\\Eloquent\\Model\|null\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/PendingSaleService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:hasStock\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/PendingSaleService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:isPending\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/PendingSaleService.php
+
+		-
+			message: '#^Parameter \#1 \$product of method App\\Services\\PendingSaleService\:\:gridPrice\(\) expects App\\Models\\Product, Illuminate\\Database\\Eloquent\\Model\|null given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/PendingSaleService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Services/RepairService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\RepairPart\:\:\$product\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$product_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/RepairService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$quantity\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/RepairService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$sale_id\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Services/RepairService.php
@@ -1561,21 +1105,345 @@ parameters:
 			path: app/Services/RepairService.php
 
 		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$avg_repair_hours\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Reports/RepairReportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$color\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Reports/RepairReportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Reports/RepairReportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$diagnosis_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Reports/RepairReportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$label\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Reports/RepairReportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$repaired_at\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/Reports/RepairReportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Reports/RepairReportService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Repair\:\:\$count\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/Services/Reports/SalesReportService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Repair\:\:\$date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Reports/SalesReportService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\Repair\:\:\$total\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/Services/Reports/SalesReportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$client_type\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Reports/SalesReportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$count\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Services/Reports/SalesReportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$date\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Reports/SalesReportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$payment_method\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Reports/SalesReportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$total\.$#'
+			identifier: property.notFound
+			count: 4
+			path: app/Services/Reports/SalesReportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Reports/SalesReportService.php
+
+		-
+			message: '#^Parameter \#1 \.\.\.\$values of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:push\(\) expects Illuminate\\Database\\Eloquent\\Model, object\{client_type\: string, count\: int, total\: float\|int\|string\}&stdClass given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Reports/SalesReportService.php
+
+		-
+			message: '#^Parameter \#1 \.\.\.\$values of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:push\(\) expects Illuminate\\Database\\Eloquent\\Model, object\{payment_method\: string\|null, count\: mixed, total\: mixed\}&stdClass given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Reports/SalesReportService.php
+
+		-
+			message: '#^Parameter \#1 \.\.\.\$values of method Illuminate\\Support\\Collection\<int,Illuminate\\Database\\Eloquent\\Model\>\:\:push\(\) expects Illuminate\\Database\\Eloquent\\Model, object\{user_id\: int, user\: Illuminate\\Database\\Eloquent\\Model\|null, count\: mixed, total\: mixed\}&stdClass given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/Reports/SalesReportService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SavTicket\:\:\$alerts\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Reports/SavReportService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SavTicket\:\:\$sav_count\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Reports/SavReportService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SavTicket\:\:\$sav_rate\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Reports/SavReportService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SavTicket\:\:\$total_sales\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Reports/SavReportService.php
+
+		-
+			message: '#^Access to an undefined property App\\Models\\SavTicket\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Reports/SavReportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$created_at\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Reports/SavReportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$customer_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Reports/SavReportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$reseller_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Reports/SavReportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$user_id\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Reports/SavReportService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:closed\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/Reports/SavReportService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Builder\:\:open\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/Reports/SavReportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/Reports/StockEvolutionService.php
+
+		-
+			message: '#^Method App\\Services\\Reports\\StockEvolutionService\:\:products\(\) should return Illuminate\\Support\\Collection\<int, object\> but returns Illuminate\\Support\\Collection\<int, object\{id\: int, name\: string, sku\: string\|null, category\: mixed, is_active\: bool, stock_start\: int, stock_end\: int, current_stock\: int, avg_monthly_sales\: float, coverage_months\: float\|null, last_paid_price\: float\|null, price_change_pct\: float\|null, price_estimated\: bool\}&stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/Reports/StockEvolutionService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,App\\Models\\Product\>\:\:map\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/Reports/StockEvolutionService.php
+
+		-
+			message: '#^Parameter \#1 \$callback of method Illuminate\\Support\\Collection\<int,object\{id\: int, name\: string, sku\: string\|null, category\: mixed, is_active\: bool, stock_start\: int, stock_end\: int, current_stock\: int, avg_monthly_sales\: float, coverage_months\: float\|null, last_paid_price\: float\|null, price_change_pct\: float\|null, price_estimated\: bool\}&stdClass\>\:\:sortBy\(\) contains unresolvable type\.$#'
+			identifier: argument.unresolvableType
+			count: 1
+			path: app/Services/Reports/StockEvolutionService.php
+
+		-
+			message: '#^Relation ''product'' is not found in App\\Models\\StockMovement model\.$#'
+			identifier: larastan.relationExistence
+			count: 1
+			path: app/Services/Reports/StockReportService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$is_cancelled\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ResellerLoyaltyService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 2
+			path: app/Services/ResellerLoyaltyService.php
+
+		-
+			message: '#^Method App\\Services\\ResellerMergeService\:\:suggestedDuplicates\(\) should return Illuminate\\Support\\Collection\<int, object\{name\: string, resellers\: Illuminate\\Support\\Collection\}\> but returns Illuminate\\Support\\Collection\<int, object\{name\: string, resellers\: Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Reseller\>\}&stdClass\>\.$#'
+			identifier: return.type
+			count: 1
+			path: app/Services/ResellerMergeService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$company_name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ResellerPaymentService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$condition\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ResellerPaymentService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/ResellerPaymentService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$product\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ResellerPaymentService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$quantity\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/ResellerPaymentService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$restock\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ResellerPaymentService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ResellerPaymentService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:addTransaction\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/ResellerPaymentService.php
+
+		-
+			message: '#^Offset ''condition'' does not exist on array\{product_id\: int\<min, \-1\>\|int\<1, max\>, quantity\: int\<min, \-1\>\|int\<1, max\>, unit_price\: float, sale_item_id\?\: int\}\.$#'
+			identifier: offsetAccess.notFound
+			count: 2
+			path: app/Services/ResellerPaymentService.php
+
+		-
+			message: '#^Offset ''restock'' on array\{product_id\: int\<min, \-1\>\|int\<1, max\>, quantity\: int\<min, \-1\>\|int\<1, max\>, unit_price\: float, sale_item_id\?\: int\} in isset\(\) does not exist\.$#'
+			identifier: isset.offset
+			count: 1
+			path: app/Services/ResellerPaymentService.php
+
+		-
+			message: '#^Offset ''sale_id'' on array\{product_id\: int\<min, \-1\>\|int\<1, max\>, quantity\: int\<min, \-1\>\|int\<1, max\>, unit_price\: float, sale_item_id\?\: int\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
+			count: 1
+			path: app/Services/ResellerPaymentService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/ResellerPaymentService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>normal_price" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/ResellerPaymentService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>reseller_price" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/ResellerPaymentService.php
+
+		-
 			message: '#^Using nullsafe property access "\?\-\>type" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
 			identifier: nullsafe.neverNull
 			count: 1
 			path: app/Services/ResellerPaymentService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Sale\:\:\$items\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$product\.$#'
 			identifier: property.notFound
 			count: 2
 			path: app/Services/SaleService.php
 
 		-
-			message: '#^Strict comparison using \=\=\= between ''credit''\|''paid''\|''partial'' and ''cancelled'' will always evaluate to false\.$#'
-			identifier: identical.alwaysFalse
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$product_id\.$#'
+			identifier: property.notFound
 			count: 2
+			path: app/Services/SaleService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$quantity\.$#'
+			identifier: property.notFound
+			count: 7
+			path: app/Services/SaleService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$unit_price\.$#'
+			identifier: property.notFound
+			count: 1
 			path: app/Services/SaleService.php
 
 		-
@@ -1585,67 +1453,121 @@ parameters:
 			path: app/Services/SaleService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\SavTicket\:\:\$repair\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$amount_due\.$#'
 			identifier: property.notFound
-			count: 4
+			count: 2
 			path: app/Services/SavService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\SavTicket\:\:\$sale\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$amount_paid\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/SavService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SavService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$notes\.$#'
 			identifier: property.notFound
 			count: 3
 			path: app/Services/SavService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\StockTransfer\:\:\$items\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$status\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/SavService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$technician_id\.$#'
+			identifier: property.notFound
+			count: 2
+			path: app/Services/SavService.php
+
+		-
+			message: '#^Call to an undefined method Illuminate\\Database\\Eloquent\\Model\:\:parts\(\)\.$#'
+			identifier: method.notFound
+			count: 1
+			path: app/Services/SavService.php
+
+		-
+			message: '#^Parameter \#1 \$sale of method App\\Models\\SaleItem\:\:paidUnitPrice\(\) expects App\\Models\\Sale, Illuminate\\Database\\Eloquent\\Model given\.$#'
+			identifier: argument.type
+			count: 1
+			path: app/Services/SavService.php
+
+		-
+			message: '#^Using nullsafe property access "\?\-\>name" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
+			identifier: nullsafe.neverNull
+			count: 1
+			path: app/Services/SavService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$items\.$#'
+			identifier: property.notFound
+			count: 1
+			path: app/Services/ShopService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$id\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Services/StockTransferService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\StockTransfer\:\:\$toShop\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$name\.$#'
+			identifier: property.notFound
+			count: 5
+			path: app/Services/StockTransferService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$product\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Services/StockTransferService.php
 
 		-
-			message: '#^Strict comparison using \!\=\= between ''cancelled''\|''completed''\|''pending'' and ''in_transit'' will always evaluate to true\.$#'
-			identifier: notIdentical.alwaysTrue
-			count: 1
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$product_id\.$#'
+			identifier: property.notFound
+			count: 6
 			path: app/Services/StockTransferService.php
 
 		-
-			message: '#^Unreachable statement \- code above always terminates\.$#'
-			identifier: deadCode.unreachable
-			count: 1
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$quantity\.$#'
+			identifier: property.notFound
+			count: 13
 			path: app/Services/StockTransferService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\SupplierOrder\:\:\$items\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$company_name\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Services/SupplierOrderService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\SupplierOrder\:\:\$supplier\.$#'
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$product_id\.$#'
+			identifier: property.notFound
+			count: 3
+			path: app/Services/SupplierOrderService.php
+
+		-
+			message: '#^Access to an undefined property Illuminate\\Database\\Eloquent\\Model\:\:\$quantity_ordered\.$#'
 			identifier: property.notFound
 			count: 1
 			path: app/Services/SupplierOrderService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\SupplierOrderItem\:\:\$product\.$#'
-			identifier: property.notFound
+			message: '#^Offset ''reseller_price'' on array\{shop_id\: int, name\: string, sku\?\: string, category_id\: int, purchase_price\: float, normal_price\: float, semi_wholesale_price\?\: float, wholesale_price\?\: float, \.\.\.\} on left side of \?\? does not exist\.$#'
+			identifier: nullCoalesce.offset
 			count: 1
 			path: app/Services/SupplierOrderService.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Repair\:\:\$customer\.$#'
-			identifier: property.notFound
+			message: '#^Ternary operator condition is always false\.$#'
+			identifier: ternary.alwaysFalse
 			count: 1
-			path: app/Services/ThermalPrinterService.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Sale\:\:\$customer\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Services/ThermalPrinterService.php
+			path: app/Services/SupplierOrderService.php

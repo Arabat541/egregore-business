@@ -7,6 +7,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Modèle pour les boutiques (multi-tenant)
@@ -34,52 +35,52 @@ class Shop extends Model
     ];
 
     // Relations
-    public function users()
+    public function users(): HasMany
     {
         return $this->hasMany(User::class);
     }
 
-    public function products()
+    public function products(): HasMany
     {
         return $this->hasMany(Product::class);
     }
 
-    public function customers()
+    public function customers(): HasMany
     {
         return $this->hasMany(Customer::class);
     }
 
-    public function resellers()
+    public function resellers(): HasMany
     {
         return $this->hasMany(Reseller::class);
     }
 
-    public function sales()
+    public function sales(): HasMany
     {
         return $this->hasMany(Sale::class);
     }
 
-    public function repairs()
+    public function repairs(): HasMany
     {
         return $this->hasMany(Repair::class);
     }
 
-    public function cashRegisters()
+    public function cashRegisters(): HasMany
     {
         return $this->hasMany(CashRegister::class);
     }
 
-    public function savTickets()
+    public function savTickets(): HasMany
     {
         return $this->hasMany(SavTicket::class);
     }
 
-    public function stockMovements()
+    public function stockMovements(): HasMany
     {
         return $this->hasMany(StockMovement::class);
     }
 
-    public function categories()
+    public function categories(): HasMany
     {
         return $this->hasMany(Category::class);
     }
@@ -87,7 +88,7 @@ class Shop extends Model
     /**
      * Dépenses de cette boutique
      */
-    public function expenses()
+    public function expenses(): HasMany
     {
         return $this->hasMany(Expense::class);
     }

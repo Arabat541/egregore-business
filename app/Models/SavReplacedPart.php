@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Modèle pour les pièces remplacées lors d'un SAV réparation
@@ -39,32 +40,32 @@ class SavReplacedPart extends Model
     ];
 
     // Relations
-    public function savTicket()
+    public function savTicket(): BelongsTo
     {
         return $this->belongsTo(SavTicket::class);
     }
 
-    public function repair()
+    public function repair(): BelongsTo
     {
         return $this->belongsTo(Repair::class);
     }
 
-    public function defectiveProduct()
+    public function defectiveProduct(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'defective_product_id');
     }
 
-    public function replacementProduct()
+    public function replacementProduct(): BelongsTo
     {
         return $this->belongsTo(Product::class, 'replacement_product_id');
     }
 
-    public function technician()
+    public function technician(): BelongsTo
     {
         return $this->belongsTo(User::class, 'technician_id');
     }
 
-    public function deductedBy()
+    public function deductedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'deducted_by');
     }

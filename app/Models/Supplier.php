@@ -7,6 +7,8 @@ namespace App\Models;
 use App\Traits\BelongsToShop;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * Modèle pour les fournisseurs
@@ -37,7 +39,7 @@ class Supplier extends Model
     ];
 
     // Relations (shop() est définie dans le trait BelongsToShop)
-    public function orders()
+    public function orders(): HasMany
     {
         return $this->hasMany(SupplierOrder::class);
     }
@@ -45,7 +47,7 @@ class Supplier extends Model
     /**
      * Prix des produits chez ce fournisseur
      */
-    public function productPrices()
+    public function productPrices(): HasMany
     {
         return $this->hasMany(SupplierProductPrice::class);
     }
@@ -53,7 +55,7 @@ class Supplier extends Model
     /**
      * Produits fournis par ce fournisseur
      */
-    public function products()
+    public function products(): BelongsToMany
     {
         return $this->belongsToMany(Product::class, 'supplier_product_prices')
             ->withPivot('unit_price', 'last_price', 'min_order_quantity', 'lead_time_days', 'price_updated_at')
@@ -63,7 +65,7 @@ class Supplier extends Model
     /**
      * Historique des prix
      */
-    public function priceHistory()
+    public function priceHistory(): HasMany
     {
         return $this->hasMany(SupplierPriceHistory::class);
     }

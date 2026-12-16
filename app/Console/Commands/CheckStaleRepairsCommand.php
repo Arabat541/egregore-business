@@ -66,7 +66,9 @@ class CheckStaleRepairsCommand extends Command
                     ]);
                 }
 
-                Cache::put($cacheKey, true, now()->addHours(24));
+                // 23 h et non 24 : la tâche du lendemain démarre pile à 8 h, quelques secondes
+                // avant l'expiration des 24 h, et sautait la réparation un jour sur deux.
+                Cache::put($cacheKey, true, now()->addHours(23));
             }
 
             $totalCount += $stale->count();

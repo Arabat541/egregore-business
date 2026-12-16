@@ -6,6 +6,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * Modèle pour les bonus de fidélité des revendeurs
@@ -39,12 +40,12 @@ class ResellerLoyaltyBonus extends Model
     ];
 
     // Relations
-    public function reseller()
+    public function reseller(): BelongsTo
     {
         return $this->belongsTo(Reseller::class);
     }
 
-    public function paidBy()
+    public function paidBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'paid_by');
     }

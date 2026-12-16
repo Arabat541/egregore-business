@@ -8,7 +8,14 @@ use App\Traits\BelongsToShop;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * 'repair_warranty' ajouté par une migration en SQL brut, que l'analyse statique ne lit pas :
+ * @property 'return'|'exchange'|'warranty'|'repair_warranty'|'complaint'|'refund'|'other' $type
+ */
 class SavTicket extends Model
 {
     use HasFactory, SoftDeletes, BelongsToShop;
@@ -100,47 +107,47 @@ class SavTicket extends Model
     }
 
     // Relations
-    public function customer()
+    public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
     }
 
-    public function sale()
+    public function sale(): BelongsTo
     {
         return $this->belongsTo(Sale::class);
     }
 
-    public function repair()
+    public function repair(): BelongsTo
     {
         return $this->belongsTo(Repair::class);
     }
 
-    public function product()
+    public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
     }
 
-    public function cashTransactions()
+    public function cashTransactions(): MorphMany
     {
         return $this->morphMany(CashTransaction::class, 'transactionable');
     }
 
-    public function creator()
+    public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    public function assignedUser()
+    public function assignedUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_to');
     }
 
-    public function stockReturnedByUser()
+    public function stockReturnedByUser(): BelongsTo
     {
         return $this->belongsTo(User::class, 'stock_returned_by');
     }
 
-    public function comments()
+    public function comments(): HasMany
     {
         return $this->hasMany(SavTicketComment::class)->orderBy('created_at', 'desc');
     }

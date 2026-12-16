@@ -7,6 +7,8 @@ namespace App\Models;
 use App\Traits\BelongsToShop;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphTo;
 
 /**
  * Modèle pour l'historique des mouvements de stock
@@ -70,12 +72,12 @@ class StockMovement extends Model
         return $this->belongsTo(Product::class)->withTrashed();
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function moveable()
+    public function moveable(): MorphTo
     {
         return $this->morphTo();
     }

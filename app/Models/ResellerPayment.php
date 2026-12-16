@@ -6,6 +6,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Modèle pour les paiements des revendeurs (remboursement de crédit)
@@ -44,7 +46,7 @@ class ResellerPayment extends Model
         'cancelled_at'       => 'datetime',
     ];
 
-    public function cancelledBy()
+    public function cancelledBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'cancelled_by');
     }
@@ -60,27 +62,27 @@ class ResellerPayment extends Model
     }
 
     // Relations
-    public function reseller()
+    public function reseller(): BelongsTo
     {
         return $this->belongsTo(Reseller::class);
     }
 
-    public function user()
+    public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
-    public function sale()
+    public function sale(): BelongsTo
     {
         return $this->belongsTo(Sale::class);
     }
 
-    public function shop()
+    public function shop(): BelongsTo
     {
         return $this->belongsTo(\App\Models\Shop::class);
     }
 
-    public function productReturns()
+    public function productReturns(): HasMany
     {
         return $this->hasMany(ProductReturn::class, 'reseller_payment_id');
     }

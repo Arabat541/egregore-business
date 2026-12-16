@@ -9,10 +9,16 @@ use App\Traits\BelongsToShop;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 /**
  * Modèle pour les réparations
  * Workflow: Création → Paiement → Diagnostic → Réparation → Livraison
+ *
+ * 'unrepairable' ajouté par une migration en SQL brut, que l'analyse statique ne lit pas :
+ * @property 'pending_payment'|'paid_pending_diagnosis'|'in_diagnosis'|'waiting_parts'|'in_repair'|'repaired'|'ready_for_pickup'|'delivered'|'cancelled'|'unrepairable' $status
  */
 class Repair extends Model
 {
@@ -112,22 +118,22 @@ class Repair extends Model
     }
 
     // Relations
-    public function customer()
+    public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
     }
 
-    public function creator()
+    public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
     }
 
-    public function technician()
+    public function technician(): BelongsTo
     {
         return $this->belongsTo(User::class, 'technician_id');
     }
 
-    public function parts()
+    public function parts(): HasMany
     {
         return $this->hasMany(RepairPart::class);
     }
@@ -135,22 +141,22 @@ class Repair extends Model
     /**
      * Vente(s) des pièces de rechange liées à cette réparation
      */
-    public function partsSales()
+    public function partsSales(): HasMany
     {
         return $this->hasMany(Sale::class)->where('is_repair_parts', true);
     }
 
-    public function stockMovements()
+    public function stockMovements(): MorphMany
     {
         return $this->morphMany(StockMovement::class, 'moveable');
     }
 
-    public function cashTransactions()
+    public function cashTransactions(): MorphMany
     {
         return $this->morphMany(CashTransaction::class, 'transactionable');
     }
 
-    public function savTickets()
+    public function savTickets(): HasMany
     {
         return $this->hasMany(SavTicket::class);
     }

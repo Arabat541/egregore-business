@@ -8,6 +8,9 @@ use App\Traits\BelongsToShop;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
  * Modèle pour les produits (téléphones, accessoires, pièces détachées)
@@ -57,27 +60,27 @@ class Product extends Model
     ];
 
     // Relations
-    public function category()
+    public function category(): BelongsTo
     {
         return $this->belongsTo(Category::class);
     }
 
-    public function purchasePriceHistories()
+    public function purchasePriceHistories(): HasMany
     {
         return $this->hasMany(PurchasePriceHistory::class)->orderBy('changed_at')->orderBy('id');
     }
 
-    public function saleItems()
+    public function saleItems(): HasMany
     {
         return $this->hasMany(SaleItem::class);
     }
 
-    public function repairParts()
+    public function repairParts(): HasMany
     {
         return $this->hasMany(RepairPart::class);
     }
 
-    public function stockMovements()
+    public function stockMovements(): HasMany
     {
         return $this->hasMany(StockMovement::class);
     }
@@ -85,7 +88,7 @@ class Product extends Model
     /**
      * Prix de ce produit chez les fournisseurs
      */
-    public function supplierPrices()
+    public function supplierPrices(): HasMany
     {
         return $this->hasMany(SupplierProductPrice::class);
     }
@@ -93,7 +96,7 @@ class Product extends Model
     /**
      * Fournisseurs de ce produit
      */
-    public function suppliers()
+    public function suppliers(): BelongsToMany
     {
         return $this->belongsToMany(Supplier::class, 'supplier_product_prices')
             ->withPivot('unit_price', 'last_price', 'min_order_quantity', 'lead_time_days', 'price_updated_at')
@@ -103,7 +106,7 @@ class Product extends Model
     /**
      * Historique des prix fournisseurs
      */
-    public function priceHistory()
+    public function priceHistory(): HasMany
     {
         return $this->hasMany(SupplierPriceHistory::class);
     }
