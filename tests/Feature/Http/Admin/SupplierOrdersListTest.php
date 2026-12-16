@@ -352,4 +352,43 @@ final class SupplierOrdersListTest extends TestCase
             ->assertSee('value="2026-12-31"', false);
         $this->assertEquals(1, $page->viewData('stats')->received_count);
     }
+
+    public function test_pdf_follows_every_filter_of_the_list(): void
+    {
+        Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
+        $admin = User::factory()->create(['is_active' => true]);
+        $admin->assignRole('admin');
+        $shop  = Shop::create(['name' => 'Boutique Plateau', 'code' => 'B1', 'is_active' => true]);
+        $other = Shop::create(['name' => 'Boutique Cocody', 'code' => 'B2', 'is_active' => true]);
+        $acme  = Supplier::create(['company_name' => 'ACME Pièces', 'phone' => '0700000001', 'is_active' => true]);
+        $autre = Supplier::create(['company_name' => 'Autre Fournisseur', 'phone' => '0700000002', 'is_active' => true]);
+
+        $make = fn(string $ref, array $extra = []) => SupplierOrder::withoutGlobalScopes()->create(array_merge([
+            'shop_id' => $shop->id, 'supplier_id' => $acme->id, 'user_id' => $admin->id, 'reference' => $ref,
+            'status' => 'received', 'order_date' => '2026-12-05', 'total_amount' => 7_250,
+        ], $extra));
+        $match = $make('FF-OK');
+        $make('FF-AUTRE-STATUT', ['status' => 'draft']);
+        $make('FF-AUTRE-FOURNISSEUR', ['supplier_id' => $autre->id]);
+        $make('FF-AUTRE-BOUTIQUE', ['shop_id' => $other->id]);
+        $make('FF-NOVEMBRE', ['order_date' => '2026-11-20']);
+
+        $filters = ['shop_id' => $shop->id, 'supplier_id' => $acme->id, 'status' => 'received', 'date_from' => '2026-12-01', 'date_to' => '2026-12-31'];
+
+        $data = new \ArrayObject();
+        \Illuminate\Support\Facades\View::composer('admin.suppliers.orders-pdf', function ($v) use ($data) { $data->exchangeArray($v->getData()); });
+
+        $res = $this->actingAs($admin)->get(route('admin.suppliers.orders.list-pdf', $filters))->assertOk();
+        $this->assertSame('application/pdf', $res->headers->get('content-type'));
+        $this->assertSame([$match->id], collect($data['orders'])->pluck('id')->all());
+        $this->assertEquals(7_250, $data['totalAmount']);
+
+        $html = view('admin.suppliers.orders-pdf', $data->getArrayCopy())->render();
+        foreach (['FF-OK', 'ACME Pièces', 'Réceptionnée', '7 250', 'Boutique : Boutique Plateau', 'Fournisseur : ACME Pièces', 'Statut : Réceptionnée'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+
+        $this->actingAs($admin)->get(route('admin.suppliers.orders', $filters))->assertOk()
+            ->assertSee(route('admin.suppliers.orders.list-pdf', $filters));
+    }
 }

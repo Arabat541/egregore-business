@@ -27,21 +27,23 @@ class SavController extends Controller
      * Liste des tickets SAV
      * Admin voit toutes les boutiques, autres voient leur boutique
      */
-    public function index(Request $request)
+    /**
+     * Tickets selon les filtres de la liste (écran et PDF). L'admin voit toutes les boutiques,
+     * la caissière seulement la sienne (le filtre boutique est ignoré pour elle).
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<SavTicket>
+     */
+    private function filteredTickets(Request $request, bool $isAdmin)
     {
-        /** @var \App\Models\User $user */
-        $user = Auth::user();
-        $isAdmin = $user->hasRole('admin');
         $shopId = $request->input('shop_id');
-        
-        // Admin peut voir toutes les boutiques
+
         if ($isAdmin) {
-            $query = SavTicket::withoutGlobalScope('shop')->with(['customer', 'sale.reseller', 'repair.customer', 'product', 'creator', 'assignedUser', 'shop']);
+            $query = SavTicket::withoutGlobalScope('shop');
             if ($shopId) {
                 $query->where('shop_id', $shopId);
             }
         } else {
-            $query = SavTicket::with(['customer', 'sale.reseller', 'repair.customer', 'product', 'creator', 'assignedUser']);
+            $query = SavTicket::query();
         }
 
         // Filtres
@@ -71,6 +73,19 @@ class SavController extends Controller
             });
         }
 
+        return $query;
+    }
+
+    public function index(Request $request)
+    {
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        $isAdmin = $user->hasRole('admin');
+        $shopId = $request->input('shop_id');
+
+        $query = $this->filteredTickets($request, $isAdmin)
+            ->with(array_merge(['customer', 'sale.reseller', 'repair.customer', 'product', 'creator', 'assignedUser'], $isAdmin ? ['shop'] : []));
+
         // Statistiques (avec filtre boutique pour admin)
         $statsQuery = $isAdmin ? SavTicket::withoutGlobalScope('shop') : SavTicket::query();
         if ($isAdmin && $shopId) {
@@ -89,6 +104,46 @@ class SavController extends Controller
         $tickets = $query->latest()->paginate(20)->withQueryString();
 
         return view('sav.index', compact('tickets', 'stats', 'shops'));
+    }
+
+    /** Liste des tickets SAV en PDF, selon les filtres de la liste. */
+    public function listPdf(Request $request)
+    {
+        /** @var \App\Models\User $user */
+        $user    = Auth::user();
+        $isAdmin = $user->hasRole('admin');
+
+        $query      = $this->filteredTickets($request, $isAdmin);
+        $totalCount = (clone $query)->count();
+        $tickets    = $query->with(['customer', 'sale.reseller', 'repair.customer', 'product', 'assignedUser', 'shop'])
+            ->latest()->limit(500)->get();
+
+        $shopId = $isAdmin ? $request->input('shop_id') : $user->shop_id;
+        $shop   = $shopId ? Shop::find($shopId) : null;
+        $sample = new SavTicket();
+        $label  = function (string $field, string $accessor) use ($request, $sample) {
+            if (! $request->filled($field)) {
+                return null;
+            }
+            $sample->setAttribute($field, $request->input($field));
+
+            return $sample->getAttribute($accessor);
+        };
+
+        $filterLabels = array_values(array_filter([
+            $shop ? 'Boutique : ' . $shop->name : 'Toutes boutiques',
+            ($s = $label('status', 'status_name')) ? 'Statut : ' . $s : null,
+            ($t = $label('type', 'type_name')) ? 'Type : ' . $t : null,
+            ($p = $label('priority', 'priority_name')) ? 'Priorité : ' . $p : null,
+            $request->filled('search') ? 'Recherche : « ' . $request->search . ' »' : null,
+        ]));
+        $showShop = $shop === null;
+        $dateFrom = $request->date_from;
+        $dateTo   = $request->date_to;
+
+        return \Barryvdh\DomPDF\Facade\Pdf::loadView('sav.list-pdf', compact('tickets', 'totalCount', 'filterLabels', 'showShop', 'dateFrom', 'dateTo'))
+            ->setPaper('a4', 'landscape')
+            ->download('sav-' . now()->format('Y-m-d') . '.pdf');
     }
 
     /**

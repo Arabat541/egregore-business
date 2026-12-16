@@ -362,10 +362,14 @@ class SupplierController extends Controller
     /**
      * Liste des commandes
      */
-    public function orders(Request $request)
+    /**
+     * Factures fournisseurs selon les filtres de la liste (écran et PDF).
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<SupplierOrder>
+     */
+    private function filteredOrders(Request $request)
     {
-        $query = SupplierOrder::withoutGlobalScope('shop')
-            ->with(['supplier', 'user', 'shop']);
+        $query = SupplierOrder::withoutGlobalScope('shop');
 
         if ($request->filled('shop_id')) {
             $query->where('shop_id', $request->shop_id);
@@ -387,6 +391,13 @@ class SupplierController extends Controller
             $query->whereDate('order_date', '<=', $request->date_to);
         }
 
+        return $query;
+    }
+
+    public function orders(Request $request)
+    {
+        $query = $this->filteredOrders($request)->with(['supplier', 'user', 'shop']);
+
         // Cartes du haut : toutes les factures filtrées, pas seulement la page affichée.
         $stats = (clone $query)->toBase()->selectRaw("
             SUM(CASE WHEN status = 'draft' THEN 1 ELSE 0 END) AS draft_count,
@@ -401,6 +412,35 @@ class SupplierController extends Controller
         $shops     = Shop::orderBy('name')->get();
 
         return view('admin.suppliers.orders', compact('orders', 'suppliers', 'shops', 'stats'));
+    }
+
+    /** Liste des factures fournisseurs en PDF, selon les filtres de la liste. */
+    public function ordersPdf(Request $request)
+    {
+        $query       = $this->filteredOrders($request);
+        $totalCount  = (clone $query)->count();
+        $totalAmount = (float) (clone $query)->where('status', '!=', 'cancelled')->sum('total_amount');
+        $orders      = $query->with(['supplier', 'user', 'shop'])->withCount('items')
+            ->latest('order_date')->latest('id')->limit(500)->get();
+
+        $shop     = $request->filled('shop_id') ? Shop::find($request->shop_id) : null;
+        $supplier = $request->filled('supplier_id') ? Supplier::withoutGlobalScopes()->find((int) $request->supplier_id) : null;
+        // Mêmes mots que la liste à l'écran.
+        $statusLabels = ['draft' => 'Brouillon', 'sent' => 'Envoyée', 'confirmed' => 'Confirmée', 'received' => 'Réceptionnée', 'cancelled' => 'Annulée'];
+        $status   = $statusLabels[(string) $request->input('status')] ?? null;
+
+        $filterLabels = array_values(array_filter([
+            $shop ? 'Boutique : ' . $shop->name : 'Toutes boutiques',
+            $supplier ? 'Fournisseur : ' . $supplier->company_name : null,
+            $status ? 'Statut : ' . $status : null,
+        ]));
+        $showShop = $shop === null;
+        $dateFrom = $request->date_from;
+        $dateTo   = $request->date_to;
+
+        return \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.suppliers.orders-pdf', compact(
+            'orders', 'totalCount', 'totalAmount', 'filterLabels', 'showShop', 'dateFrom', 'dateTo', 'statusLabels'
+        ))->setPaper('a4', 'landscape')->download('factures-fournisseurs-' . now()->format('Y-m-d') . '.pdf');
     }
 
     /**

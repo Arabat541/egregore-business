@@ -9,9 +9,14 @@
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3"><i class="bi bi-file-earmark-text"></i> Factures Fournisseurs</h1>
-    <a href="{{ route('admin.suppliers.orders.create') }}" class="btn btn-primary">
-        <i class="bi bi-plus-lg"></i> Nouvelle facture
-    </a>
+    <div class="d-flex gap-2">
+        <a href="{{ route('admin.suppliers.orders.list-pdf', request()->only(['shop_id', 'supplier_id', 'status', 'date_from', 'date_to'])) }}" class="btn btn-outline-danger" target="_blank">
+            <i class="bi bi-file-earmark-pdf"></i> PDF
+        </a>
+        <a href="{{ route('admin.suppliers.orders.create') }}" class="btn btn-primary">
+            <i class="bi bi-plus-lg"></i> Nouvelle facture
+        </a>
+    </div>
 </div>
 
 <!-- Filtres -->

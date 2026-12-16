@@ -175,6 +175,7 @@ Route::prefix('sav')
         // Consultation (pas besoin de caisse ouverte)
         Route::get('/', [SavController::class, 'index'])->name('index');
         Route::get('/dashboard', [SavController::class, 'dashboard'])->name('dashboard');
+        Route::get('/pdf', [SavController::class, 'listPdf'])->name('pdf');
         Route::get('/search-sale', [SavController::class, 'searchSale'])->name('search-sale');
         Route::get('/search-repair', [SavController::class, 'searchRepair'])->name('search-repair');
         
@@ -316,6 +317,7 @@ Route::prefix('admin')
         Route::get('/products/{product}/supplier-prices', [\App\Http\Controllers\Admin\SupplierController::class, 'productPrices'])->name('products.supplier-prices');
         Route::get('/supplier-orders', [\App\Http\Controllers\Admin\SupplierController::class, 'orders'])->name('suppliers.orders');
         Route::get('/supplier-orders/create', [\App\Http\Controllers\Admin\SupplierController::class, 'createOrder'])->name('suppliers.orders.create');
+        Route::get('/supplier-orders/list-pdf', [\App\Http\Controllers\Admin\SupplierController::class, 'ordersPdf'])->name('suppliers.orders.list-pdf');
         Route::post('/supplier-orders', [\App\Http\Controllers\Admin\SupplierController::class, 'storeOrder'])->name('suppliers.orders.store');
         Route::get('/supplier-orders/{order}', [\App\Http\Controllers\Admin\SupplierController::class, 'showOrder'])->name('suppliers.orders.show');
         Route::post('/supplier-orders/{order}/mark-sent', [\App\Http\Controllers\Admin\SupplierController::class, 'markOrderSent'])->name('suppliers.orders.mark-sent');

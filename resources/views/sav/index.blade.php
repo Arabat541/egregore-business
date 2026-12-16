@@ -21,6 +21,9 @@
             <small class="text-muted">Gestion des retours, échanges et réclamations</small>
         </div>
         <div>
+            <a href="{{ route('sav.pdf', request()->only(['shop_id', 'status', 'type', 'priority', 'search', 'date_from', 'date_to'])) }}" class="btn btn-outline-danger me-2" target="_blank">
+                <i class="bi bi-file-earmark-pdf me-2"></i>PDF
+            </a>
             <a href="{{ route('sav.dashboard') }}" class="btn btn-outline-primary me-2">
                 <i class="bi bi-speedometer2 me-2"></i>Dashboard SAV
             </a>
