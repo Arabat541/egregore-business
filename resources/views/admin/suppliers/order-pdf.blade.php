@@ -14,6 +14,10 @@
             padding: 0;
             box-sizing: border-box;
         }
+        /* dompdf applique les marges de @page à <html> : la règle * ci-dessus les remettait à zéro */
+        html {
+            margin: 15mm 15mm 20mm 15mm;
+        }
         body {
             font-family: 'DejaVu Sans', sans-serif;
             font-size: 10px;
@@ -250,7 +254,7 @@
     <!-- Notes -->
     @if($notes)
     <div class="notes-section">
-        <h4>📝 NOTES / INSTRUCTIONS SPÉCIALES:</h4>
+        <h4>NOTES / INSTRUCTIONS SPÉCIALES:</h4>
         <p>{{ $notes }}</p>
     </div>
     @endif
