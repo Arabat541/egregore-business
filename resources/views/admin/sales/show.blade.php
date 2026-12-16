@@ -195,8 +195,11 @@
                         <div class="fw-bold"><a href="{{ route('admin.resellers.show', $sale->reseller) }}">{{ $sale->reseller->company_name }}</a></div>
                         <div class="small text-muted">Revendeur · {{ $sale->reseller->phone }}</div>
                     @elseif($sale->customer)
-                        <div class="fw-bold"><a href="{{ route('admin.customers.show', $sale->customer) }}">{{ $sale->customer->full_name }}</a></div>
+                        <div class="fw-bold">{{ $sale->customer->full_name }}</div>
                         <div class="small text-muted">Client enregistré · {{ $sale->customer->phone }}</div>
+                        <a href="{{ route('admin.reports.sales', ['client_filter' => 'c_' . $sale->customer->id]) }}" class="small">
+                            <i class="bi bi-bag me-1"></i>Voir tous ses achats
+                        </a>
                     @else
                         <div class="fw-bold">Client comptoir</div>
                     @endif

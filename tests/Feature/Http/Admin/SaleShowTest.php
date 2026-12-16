@@ -70,6 +70,23 @@ final class SaleShowTest extends TestCase
             ->assertSee(route('admin.resellers.show', $this->reseller), false);
     }
 
+    public function test_customer_sale_links_to_all_purchases_of_that_customer(): void
+    {
+        $customer = \App\Models\Customer::factory()->create(['shop_id' => $this->shop->id, 'first_name' => 'Koffi', 'last_name' => 'Yao']);
+        $sale = $this->sale(['client_type' => 'customer', 'reseller_id' => null, 'customer_id' => $customer->id]);
+
+        $this->actingAs($this->admin)->get(route('admin.sales.show', $sale))->assertOk()
+            ->assertSee('Koffi Yao')
+            ->assertSee(route('admin.reports.sales', ['client_filter' => 'c_' . $customer->id]), false);
+    }
+
+    public function test_walk_in_sale_page_opens(): void
+    {
+        $sale = $this->sale(['client_type' => 'customer', 'reseller_id' => null, 'customer_id' => null]);
+
+        $this->actingAs($this->admin)->get(route('admin.sales.show', $sale))->assertOk()->assertSee('Client comptoir');
+    }
+
     public function test_cashier_cannot_open_the_admin_sale_page(): void
     {
         $sale = $this->sale();
