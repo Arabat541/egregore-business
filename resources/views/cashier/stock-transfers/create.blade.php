@@ -1,6 +1,7 @@
 @extends('layouts.app')
 
-@section('title', 'Initier un transfert de stock')
+@php $isRequest = $isRequest ?? false; @endphp
+@section('title', $isRequest ? 'Demander des pièces' : 'Envoyer des pièces')
 
 @section('sidebar')
     @include('cashier.partials.sidebar')
@@ -8,7 +9,13 @@
 
 @section('content')
 <div class="d-flex justify-content-between align-items-center mb-4">
-    <h1 class="h3"><i class="bi bi-box-arrow-right text-warning me-2"></i> Initier un transfert de stock</h1>
+    <h1 class="h3">
+        @if($isRequest)
+            <i class="bi bi-box-arrow-in-down text-success me-2"></i> Demander des pièces à une autre boutique
+        @else
+            <i class="bi bi-box-arrow-right text-warning me-2"></i> Envoyer des pièces à une autre boutique
+        @endif
+    </h1>
     <a href="{{ route('cashier.stock-transfers.index') }}" class="btn btn-outline-secondary">
         <i class="bi bi-arrow-left"></i> Retour
     </a>
@@ -26,7 +33,7 @@
     </div>
 @endif
 
-<form action="{{ route('cashier.stock-transfers.store') }}" method="POST" id="transferForm">
+<form action="{{ $isRequest ? route('cashier.stock-transfers.request.store') : route('cashier.stock-transfers.store') }}" method="POST" id="transferForm">
     @csrf
 
     <div class="row g-3">
@@ -40,6 +47,30 @@
                 </div>
                 <div class="card-body">
                     <div class="row align-items-end g-3">
+                        @if($isRequest)
+                        <div class="col-md-5">
+                            <label for="from_shop_id" class="form-label">Boutique qui a les pièces <span class="text-danger">*</span></label>
+                            <select name="from_shop_id" id="from_shop_id"
+                                    class="form-select @error('from_shop_id') is-invalid @enderror" required>
+                                <option value="">Sélectionner...</option>
+                                @foreach($shops as $shop)
+                                    <option value="{{ $shop->id }}" {{ old('from_shop_id') == $shop->id ? 'selected' : '' }}>{{ $shop->name }}</option>
+                                @endforeach
+                            </select>
+                            @error('from_shop_id')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+                        <div class="col-md-2 text-center pb-1">
+                            <i class="bi bi-arrow-right fs-2 text-primary"></i>
+                        </div>
+                        <div class="col-md-5">
+                            <label class="form-label">Vers ma boutique</label>
+                            <div class="form-control bg-light fw-semibold text-primary">
+                                <i class="bi bi-shop me-1"></i> {{ Auth::user()->shop->name }}
+                            </div>
+                        </div>
+                        @else
                         <div class="col-md-5">
                             <label class="form-label">Boutique source</label>
                             <div class="form-control bg-light fw-semibold text-primary">
@@ -64,6 +95,7 @@
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -77,8 +109,13 @@
                 </div>
                 <div class="card-body p-0">
                     <div id="productsLoading" class="text-center py-5">
-                        <div class="spinner-border text-primary" role="status"></div>
-                        <p class="mt-2 text-muted">Chargement des produits…</p>
+                        @if($isRequest)
+                            <i class="bi bi-shop fs-2 text-muted"></i>
+                            <p class="mt-2 text-muted">Choisissez la boutique qui a les pièces.</p>
+                        @else
+                            <div class="spinner-border text-primary" role="status"></div>
+                            <p class="mt-2 text-muted">Chargement des produits…</p>
+                        @endif
                     </div>
                     <div id="productsContainer" class="d-none">
                         <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
@@ -146,7 +183,7 @@
 
                     <div class="alert alert-info small py-2 mb-3">
                         <i class="bi bi-info-circle me-1"></i>
-                        La demande sera transmise à l'administrateur pour validation.
+                        La demande sera transmise à l'administrateur, qui valide et expédie{{ $isRequest ? ' depuis l\'autre boutique' : '' }}.
                     </div>
 
                     <button type="submit" class="btn btn-primary w-100 btn-lg" id="submitBtn" disabled>
@@ -173,7 +210,8 @@ function escapeHtml(value) {
     return String(value ?? '').replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
 }
 
-const toShopSelect      = document.getElementById('to_shop_id');
+const isRequest         = @json($isRequest);
+const toShopSelect      = document.getElementById(isRequest ? 'from_shop_id' : 'to_shop_id');
 const productSearch     = document.getElementById('productSearch');
 const productsLoading   = document.getElementById('productsLoading');
 const productsContainer = document.getElementById('productsContainer');
@@ -182,8 +220,13 @@ const submitBtn         = document.getElementById('submitBtn');
 const hiddenInputs      = document.getElementById('hiddenInputs');
 
 /* ── Chargement produits via AJAX ───────────────────────── */
-fetch('{{ route('cashier.stock-transfers.my-products') }}')
-    .then(r => r.json())
+const shopProductsUrl = @json(route('cashier.stock-transfers.shop-products', ['shop' => '__SHOP__']));
+function loadProducts(url) {
+    productsLoading.classList.remove('d-none');
+    productsContainer.classList.add('d-none');
+    productsLoading.innerHTML = '<div class="spinner-border text-primary" role="status"></div><p class="mt-2 text-muted">Chargement des produits…</p>';
+    return fetch(url, { headers: { 'Accept': 'application/json' } })
+    .then(r => { if (!r.ok) throw new Error(); return r.json(); })
     .then(data => {
         products = data;
         oldItems.forEach(old => {
@@ -200,6 +243,14 @@ fetch('{{ route('cashier.stock-transfers.my-products') }}')
     .catch(() => {
         productsLoading.innerHTML = '<div class="text-danger py-3 text-center"><i class="bi bi-exclamation-triangle"></i> Erreur de chargement</div>';
     });
+}
+
+if (isRequest) {
+    // Les pièces proposées sont celles de la boutique choisie : on recharge à chaque changement.
+    if (toShopSelect.value) loadProducts(shopProductsUrl.replace('__SHOP__', toShopSelect.value));
+} else {
+    loadProducts(@json(route('cashier.stock-transfers.my-products')));
+}
 
 /* ── Filtre search ──────────────────────────────────────── */
 productSearch.addEventListener('input', function () {
@@ -332,6 +383,18 @@ function renderSummary() {
 
 /* ── Boutique destination ───────────────────────────────── */
 toShopSelect.addEventListener('change', function () {
+    if (isRequest) {
+        selected = {};
+        oldItems.length = 0;
+        renderSummary();
+        if (this.value) {
+            loadProducts(shopProductsUrl.replace('__SHOP__', this.value));
+        } else {
+            productsContainer.classList.add('d-none');
+            productsLoading.classList.remove('d-none');
+            productsLoading.innerHTML = '<p class="mt-2 text-muted">Choisissez la boutique qui a les pièces.</p>';
+        }
+    }
     submitBtn.disabled = !this.value || Object.keys(selected).length === 0;
 });
 

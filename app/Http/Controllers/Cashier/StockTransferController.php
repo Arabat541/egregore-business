@@ -66,7 +66,15 @@ class StockTransferController extends Controller
             ->paginate(20, ['*'], 'sortants')
             ->withQueryString();
 
-        return view('cashier.stock-transfers.index', compact('transfers', 'pendingCount', 'outgoingTransfers'));
+        // Demandes de pièces faites par cette boutique à une autre (de l'autre boutique vers la sienne).
+        $myRequests = StockTransfer::with(['fromShop', 'items'])
+            ->where('to_shop_id', $shopId)
+            ->whereHas('user', fn ($q) => $q->where('shop_id', $shopId))
+            ->orderBy('created_at', 'desc')
+            ->paginate(10, ['*'], 'demandes')
+            ->withQueryString();
+
+        return view('cashier.stock-transfers.index', compact('transfers', 'pendingCount', 'outgoingTransfers', 'myRequests'));
     }
 
     /**
@@ -113,6 +121,98 @@ class StockTransferController extends Controller
             ]);
 
         return response()->json($products);
+    }
+
+    // ── Demander des pièces à une autre boutique ─────────────────────
+
+    /** Boutiques où une caissière peut demander des pièces : actives, autres que la sienne. */
+    private function sourceShopIds(): array
+    {
+        return Shop::where('is_active', true)
+            ->where('id', '!=', Auth::user()->shop_id)
+            ->pluck('id')
+            ->all();
+    }
+
+    /** Formulaire « Demander des pièces » : même écran que l'envoi, dans l'autre sens. */
+    public function requestCreate()
+    {
+        $shops = Shop::whereIn('id', $this->sourceShopIds())->orderBy('name')->get();
+
+        return view('cashier.stock-transfers.create', ['shops' => $shops, 'isRequest' => true]);
+    }
+
+    /** Pièces en stock d'une autre boutique (JSON), sans prix d'achat. */
+    public function shopProducts(Shop $shop)
+    {
+        abort_unless(in_array($shop->id, $this->sourceShopIds(), true), 404);
+
+        $products = Product::withoutGlobalScope('shop')
+            ->where('shop_id', $shop->id)
+            ->where('is_active', true)
+            ->where('quantity_in_stock', '>', 0)
+            ->with('category')
+            ->orderBy('name')
+            ->get()
+            ->map(fn ($p) => [
+                'id'       => $p->id,
+                'name'     => $p->name,
+                'sku'      => $p->sku,
+                'category' => $p->category->name ?? '-',
+                'quantity' => $p->quantity_in_stock,
+            ]);
+
+        return response()->json($products);
+    }
+
+    /** Enregistre la demande : un transfert en attente de l'autre boutique vers la sienne. */
+    public function requestStore(Request $request, NotificationService $notifications)
+    {
+        $user   = Auth::user();
+        $shopId = $user->shop_id;
+
+        $request->validate([
+            'from_shop_id'       => ['required', 'integer', Rule::in($this->sourceShopIds())],
+            'items'              => 'required|array|min:1',
+            'items.*.product_id' => 'required|integer',
+            'items.*.quantity'   => 'required|integer|min:1',
+            'notes'              => 'nullable|string|max:1000',
+        ], [
+            'from_shop_id.in' => 'Choisissez une autre boutique active.',
+        ]);
+
+        $fromShopId = (int) $request->from_shop_id;
+        $quantities = collect($request->items)->groupBy('product_id')->map(fn ($lines) => (int) $lines->sum('quantity'));
+
+        foreach ($quantities as $productId => $quantity) {
+            $product = Product::withoutGlobalScope('shop')->where('id', $productId)->where('shop_id', $fromShopId)->first();
+            if (! $product) {
+                return back()->withInput()->with('error', "Un produit demandé n'appartient pas à la boutique choisie.");
+            }
+            if ($product->quantity_in_stock < $quantity) {
+                return back()->withInput()->with('error', "Stock insuffisant pour {$product->name} dans cette boutique. Disponible : {$product->quantity_in_stock}");
+            }
+        }
+
+        try {
+            $items = $quantities->map(fn ($q, $id) => ['product_id' => (int) $id, 'quantity' => $q])->values()->all();
+            $transfer = $this->transferService->create($fromShopId, $shopId, $user->id, $items, $request->notes);
+
+            $fromShop = Shop::find($fromShopId);
+            $notifications->notifyRole(
+                'admin',
+                Notification::TYPE_STOCK_TRANSFER_REQUESTED,
+                'Demande de pièces',
+                "{$user->name} ({$user->shop->name}) demande des pièces à {$fromShop->name} ({$transfer->total_items} article(s)).",
+                route('admin.stock-transfers.show', $transfer),
+                $transfer
+            );
+
+            return redirect()->route('cashier.stock-transfers.index')
+                ->with('success', "Demande de pièces {$transfer->reference} envoyée. L'administrateur va valider et expédier depuis {$fromShop->name}.");
+        } catch (\Exception $e) {
+            return back()->withInput()->with('error', $this->handleException($e, 'Erreur lors de la demande de pièces'));
+        }
     }
 
     /**

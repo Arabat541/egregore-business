@@ -481,6 +481,9 @@ Route::prefix('caisse')
         Route::get('/transferts',                      [\App\Http\Controllers\Cashier\StockTransferController::class, 'index'])->name('stock-transfers.index');
         Route::get('/transferts/initier',              [\App\Http\Controllers\Cashier\StockTransferController::class, 'create'])->name('stock-transfers.create');
         Route::post('/transferts',                     [\App\Http\Controllers\Cashier\StockTransferController::class, 'store'])->name('stock-transfers.store');
+        Route::get('/transferts/demander',             [\App\Http\Controllers\Cashier\StockTransferController::class, 'requestCreate'])->name('stock-transfers.request');
+        Route::post('/transferts/demandes',            [\App\Http\Controllers\Cashier\StockTransferController::class, 'requestStore'])->name('stock-transfers.request.store');
+        Route::get('/transferts/boutiques/{shop}/produits', [\App\Http\Controllers\Cashier\StockTransferController::class, 'shopProducts'])->name('stock-transfers.shop-products');
         Route::get('/transferts/mes-produits',         [\App\Http\Controllers\Cashier\StockTransferController::class, 'getMyProducts'])->name('stock-transfers.my-products');
         Route::get('/transferts/{stockTransfer}',      [\App\Http\Controllers\Cashier\StockTransferController::class, 'show'])->name('stock-transfers.show');
         Route::post('/transferts/{stockTransfer}/recevoir', [\App\Http\Controllers\Cashier\StockTransferController::class, 'confirmReception'])->name('stock-transfers.receive');

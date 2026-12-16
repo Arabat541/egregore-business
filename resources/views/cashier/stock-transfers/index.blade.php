@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Transferts entrants')
+@section('title', 'Transferts')
 
 @section('sidebar')
     @include('cashier.partials.sidebar')
@@ -14,10 +14,61 @@
             <span class="badge bg-danger fs-6 ms-1">{{ $pendingCount }} à confirmer</span>
         @endif
     </h1>
-    <a href="{{ route('cashier.stock-transfers.create') }}" class="btn btn-primary">
-        <i class="bi bi-plus-circle me-1"></i> Initier un transfert
-    </a>
+    <div class="btn-group">
+        <a href="{{ route('cashier.stock-transfers.request') }}" class="btn btn-success">
+            <i class="bi bi-box-arrow-in-down me-1"></i> Demander des pièces
+        </a>
+        <a href="{{ route('cashier.stock-transfers.create') }}" class="btn btn-primary">
+            <i class="bi bi-box-arrow-right me-1"></i> Envoyer des pièces
+        </a>
+    </div>
 </div>
+
+{{-- ===== MES DEMANDES DE PIÈCES (à une autre boutique) ===== --}}
+@if($myRequests->isNotEmpty())
+<h4 class="mb-3"><i class="bi bi-box-arrow-in-down text-success me-2"></i>Mes demandes de pièces</h4>
+<div class="card mb-4">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover mb-0">
+                <thead>
+                    <tr>
+                        <th>Référence</th>
+                        <th>Date</th>
+                        <th>Demandé à</th>
+                        <th class="text-center">Articles</th>
+                        <th>Statut</th>
+                        <th class="text-center">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($myRequests as $req)
+                        <tr>
+                            <td><strong>{{ $req->reference }}</strong></td>
+                            <td>{{ $req->created_at->format('d/m/Y H:i') }}</td>
+                            <td><i class="bi bi-shop text-primary"></i> {{ $req->fromShop->name }}</td>
+                            <td class="text-center">{{ $req->total_items }}</td>
+                            <td><span class="badge bg-{{ $req->status_color }}">{{ $req->status_label }}</span></td>
+                            <td class="text-center">
+                                <a href="{{ route('cashier.stock-transfers.show', $req) }}" class="btn btn-sm btn-outline-primary">
+                                    @if($req->status === 'in_transit')
+                                        <i class="bi bi-box-arrow-in-down"></i> Confirmer
+                                    @else
+                                        <i class="bi bi-eye"></i> Voir
+                                    @endif
+                                </a>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        @if($myRequests->hasPages())
+            <div class="d-flex justify-content-center mt-3">{{ $myRequests->links() }}</div>
+        @endif
+    </div>
+</div>
+@endif
 
 <!-- Filtres -->
 <div class="card mb-4">
@@ -117,16 +168,16 @@
 
 {{-- ===== TRANSFERTS SORTANTS (initiés par cette boutique) ===== --}}
 <h4 class="mt-5 mb-3">
-    <i class="bi bi-box-arrow-right text-warning me-2"></i>Mes demandes sortantes
+    <i class="bi bi-box-arrow-right text-warning me-2"></i>Envois depuis ma boutique
 </h4>
 <div class="card">
     <div class="card-body">
         @if($outgoingTransfers->isEmpty())
             <div class="text-center text-muted py-4">
                 <i class="bi bi-inbox display-4"></i>
-                <p class="mt-2">Aucune demande sortante.</p>
+                <p class="mt-2">Aucun envoi depuis votre boutique.</p>
                 <a href="{{ route('cashier.stock-transfers.create') }}" class="btn btn-primary mt-1">
-                    <i class="bi bi-plus-circle me-1"></i> Initier un transfert
+                    <i class="bi bi-box-arrow-right me-1"></i> Envoyer des pièces
                 </a>
             </div>
         @else

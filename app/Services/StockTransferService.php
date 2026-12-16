@@ -39,7 +39,7 @@ final class StockTransferService
             ]);
 
             foreach ($items as $item) {
-                $product = Product::find($item['product_id']);
+                $product = Product::withoutGlobalScope('shop')->where('shop_id', $fromShopId)->find($item['product_id']);
                 StockTransferItem::create([
                     'stock_transfer_id' => $transfer->id,
                     'product_id'        => $item['product_id'],

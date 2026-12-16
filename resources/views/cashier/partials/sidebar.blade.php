@@ -39,7 +39,7 @@
         ->where('status', 'in_transit')->count();
 @endphp
 <a href="{{ route('cashier.stock-transfers.index') }}" class="nav-link {{ request()->routeIs('cashier.stock-transfers.*') ? 'active' : '' }}">
-    <i class="bi bi-box-arrow-in-down"></i> Transferts entrants
+    <i class="bi bi-arrow-left-right"></i> Transferts
     @if($incomingCount > 0)
         <span class="badge bg-danger ms-1">{{ $incomingCount }}</span>
     @endif
