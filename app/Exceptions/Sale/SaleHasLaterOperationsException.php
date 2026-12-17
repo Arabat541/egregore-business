@@ -12,11 +12,11 @@ use App\Exceptions\InvalidStateException;
  */
 final class SaleHasLaterOperationsException extends InvalidStateException
 {
-    public static function returns(): self
+    public static function returns(string $action = 'l\'annuler'): self
     {
         return new self(
-            'Cette vente a déjà eu un retour (SAV ou retour revendeur) : l\'annuler remettrait les articles en stock '
-            . 'et rembourserait le client une seconde fois. Annulez d\'abord le retour.'
+            "Cette vente a déjà eu un retour (SAV ou retour revendeur) : {$action} remettrait les articles en stock "
+            . 'une seconde fois. Annulez d\'abord le retour.'
         );
     }
 

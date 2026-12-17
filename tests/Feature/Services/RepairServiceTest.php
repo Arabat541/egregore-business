@@ -458,7 +458,33 @@ final class RepairServiceTest extends TestCase
         $this->assertSame(0, $repair->parts()->count());
     }
 
+    public function test_added_part_is_paid_by_the_customer_at_delivery(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5, 'normal_price' => 8_000]);
+        $repair  = $this->makeRepair(['final_cost' => 20_000, 'estimated_cost' => 20_000, 'labor_cost' => 15_000]);
+
+        $this->service->addPart($repair, ['product_id' => $product->id, 'quantity' => 1, 'unit_price' => 8_000], $this->user->id);
+
+        $fresh = $repair->fresh();
+        $this->assertSame(28_000.0, (float) $fresh->final_cost);        // le client paie la pièce
+        $this->assertSame(28_000.0, (float) $fresh->estimated_cost);
+        $this->assertSame(15_000.0, (float) $fresh->labor_cost);        // main d'œuvre inchangée
+        $this->assertSame(28_000.0, $fresh->remaining_amount);
+    }
+
     // ── removePart() ─────────────────────────────────────────────────────────
+
+    public function test_removed_part_is_taken_off_the_customer_price(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5, 'normal_price' => 8_000]);
+        $repair  = $this->makeRepair(['final_cost' => 20_000, 'estimated_cost' => 20_000]);
+        $part    = $this->service->addPart($repair, ['product_id' => $product->id, 'quantity' => 1, 'unit_price' => 8_000], $this->user->id);
+
+        $this->service->removePart($repair->fresh(), $part, $this->user->id);
+
+        $this->assertSame(20_000.0, (float) $repair->fresh()->final_cost);
+        $this->assertSame(20_000.0, (float) $repair->fresh()->estimated_cost);
+    }
 
     public function test_remove_part_restores_stock(): void
     {

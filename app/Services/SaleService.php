@@ -320,16 +320,7 @@ final class SaleService
      */
     private function assertNoLaterOperations(Sale $sale): void
     {
-        $itemIds = $sale->items()->pluck('id');
-
-        $hasReturns = (float) ($sale->refund_amount ?? 0) > 0
-            || \App\Models\SavTicket::withoutGlobalScopes()->where('sale_id', $sale->id)->where('stock_returned', true)->exists()
-            || \App\Models\ProductReturn::withoutGlobalScopes()
-                ->where(fn($q) => $q->where('sale_id', $sale->id)->orWhereIn('sale_item_id', $itemIds))
-                ->exists();
-        if ($hasReturns) {
-            throw SaleHasLaterOperationsException::returns();
-        }
+        $this->assertNoReturns($sale, 'l\'annuler');
 
         // Argent réellement encaissé pour CETTE vente (encaissement à la vente, moins
         // un éventuel trop-perçu rendu lors d'une correction).
@@ -340,6 +331,26 @@ final class SaleService
 
         if ((float) $sale->amount_paid > $cashForSale + 0.01) {
             throw SaleHasLaterOperationsException::paidAfterwards();
+        }
+    }
+
+    /**
+     * Retour déjà fait (SAV ou retour revendeur) : les articles sont revenus en stock
+     * et le client a été remboursé. Annuler ou corriger la vente le referait une seconde fois.
+     *
+     * @throws SaleHasLaterOperationsException
+     */
+    private function assertNoReturns(Sale $sale, string $action): void
+    {
+        $itemIds = $sale->items()->pluck('id');
+
+        $hasReturns = (float) ($sale->refund_amount ?? 0) > 0
+            || \App\Models\SavTicket::withoutGlobalScopes()->where('sale_id', $sale->id)->where('stock_returned', true)->exists()
+            || \App\Models\ProductReturn::withoutGlobalScopes()
+                ->where(fn($q) => $q->where('sale_id', $sale->id)->orWhereIn('sale_item_id', $itemIds))
+                ->exists();
+        if ($hasReturns) {
+            throw SaleHasLaterOperationsException::returns($action);
         }
     }
 
@@ -357,6 +368,7 @@ final class SaleService
             if ($sale->payment_status === 'cancelled') {
                 throw new SaleCannotBeModifiedException();
             }
+            $this->assertNoReturns($sale, 'la modifier');
 
             $oldTotal = (float) $sale->total_amount;
             $sale->load(['items.product']);

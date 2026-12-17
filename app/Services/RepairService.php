@@ -432,11 +432,13 @@ final class RepairService
 
             // Maintenir parts_cost : c'est la source du CA « pièces » dans tous
             // les rapports (les ventes is_repair_parts en sont exclues).
-            $totalPartsCost = $repair->fresh()->calculatePartsCost();
-            $repair->update(['parts_cost' => $totalPartsCost]);
-            if ($totalPartsCost > ($repair->estimated_cost ?? 0)) {
-                $repair->update(['estimated_cost' => $totalPartsCost]);
-            }
+            // Le client paie la pièce ajoutée : son prix s'ajoute au prix de la réparation
+            // (sinon le CA la comptait sans qu'elle soit jamais encaissée).
+            $repair->update([
+                'parts_cost'     => $repair->fresh()->calculatePartsCost(),
+                'final_cost'     => (float) ($repair->final_cost ?? $repair->estimated_cost ?? 0) + $totalAmount,
+                'estimated_cost' => (float) ($repair->estimated_cost ?? 0) + $totalAmount,
+            ]);
 
             ActivityLog::log('update', $repair, null, [
                 'part_added' => $partName,
@@ -492,7 +494,12 @@ final class RepairService
             $productName = $part->description ?? $part->product?->name ?? 'Pièce';
             $part->delete();
 
-            $repair->update(['parts_cost' => $repair->fresh()->calculatePartsCost()]);
+            // Symétrique de l'ajout : la pièce retirée sort du prix payé par le client.
+            $repair->update([
+                'parts_cost'     => $repair->fresh()->calculatePartsCost(),
+                'final_cost'     => max(0.0, (float) ($repair->final_cost ?? $repair->estimated_cost ?? 0) - (float) $part->total_cost),
+                'estimated_cost' => max(0.0, (float) ($repair->estimated_cost ?? 0) - (float) $part->total_cost),
+            ]);
 
             ActivityLog::log('update', $repair, null, ['part_removed' => $productName], "Retrait pièce réparation #{$repair->repair_number}");
         });

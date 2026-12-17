@@ -316,6 +316,30 @@ final class SaleControllerTest extends TestCase
         $this->assertSame(0, \App\Models\CashTransaction::where('type', \App\Models\CashTransaction::TYPE_EXPENSE)->count());
     }
 
+    public function test_update_is_refused_after_a_return_so_stock_is_not_restored_twice(): void
+    {
+        $product = Product::factory()->create([
+            'shop_id' => $this->shop->id, 'quantity_in_stock' => 10,
+            'normal_price' => 5_000, 'purchase_price' => 1_000,
+        ]);
+        $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload(
+            ['product_id' => $product->id, 'unit_price' => 5_000, 'quantity' => 4],
+            ['paid_amount' => 20_000]
+        ));
+        $sale = Sale::firstOrFail();
+        // Retour SAV d'un article : déjà remis en stock et remboursé.
+        $product->increment('quantity_in_stock', 1);
+        $sale->update(['refund_amount' => 5_000]);
+
+        $response = $this->actingAs($this->cashier)->put(route('cashier.sales.update', $sale), [
+            'items' => [['product_id' => $product->id, 'quantity' => 3, 'unit_price' => 5_000, 'discount' => 0]],
+        ]);
+
+        $response->assertSessionHas('error');
+        $this->assertSame(7, (int) $product->fresh()->quantity_in_stock);   // 10 − 4 + 1, rien de plus
+        $this->assertSame(20_000.0, (float) $sale->fresh()->total_amount);
+    }
+
     public function test_update_reducing_quantity_refunds_overpaid_amount(): void
     {
         $product = Product::factory()->create([
