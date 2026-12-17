@@ -39,6 +39,22 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // URL et méthode HTTP dans chaque erreur loguée, pour retrouver la page
+        // en cause. Rien en console (cron). Jamais de donnée sensible : url() exclut
+        // la query string (?q= peut contenir un nom ou un téléphone de client), et
+        // les liens à jeton secret sont logués sous leur forme générique (/acces/{token}).
+        $exceptions->context(function (): array {
+            if (app()->runningInConsole() && ! app()->runningUnitTests()) {
+                return [];
+            }
+            $route = request()->route();
+
+            return [
+                'method' => request()->method(),
+                'url' => $route?->hasParameter('token') ? url($route->uri()) : request()->url(),
+            ];
+        });
+
         // Date illisible dans les filtres d'une page (?start_date=abc, adresse modifiée
         // à la main) : la page repart sans filtres au lieu d'une erreur 500. Elle peut
         // être levée dans un contrôleur ou dans une vue (alors enveloppée).
