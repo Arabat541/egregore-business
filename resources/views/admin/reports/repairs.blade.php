@@ -189,6 +189,17 @@
         </div>
     </div>
 
+    <!-- Bénéfice réparations : même carte que le tableau de bord, sur la période choisie -->
+    <div class="row g-4 mb-4">
+        <div class="col-12">
+            @include('admin.partials.repair-profit-card', [
+                'profit' => $repairProfit,
+                'title'  => 'Bénéfice réparations du ' . \Carbon\Carbon::parse($startDate)->format('d/m/Y') . ' au ' . \Carbon\Carbon::parse($endDate)->format('d/m/Y'),
+                'note'   => 'Réparations livrées dans la période (date de livraison), selon la boutique et le technicien choisis ; le filtre de statut ne s\'applique pas ici.',
+            ])
+        </div>
+    </div>
+
     <!-- Graphiques -->
     <div class="row g-4 mb-4">
         <!-- Évolution des réparations -->

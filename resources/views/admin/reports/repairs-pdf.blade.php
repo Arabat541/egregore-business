@@ -78,6 +78,24 @@ tfoot td.num { text-align: right; }
     </div>
 </div>
 
+@php $pf = fn ($v) => number_format((float) $v, 0, ',', ' '); @endphp
+<div class="section-title">Bénéfice réparations — {{ $repairProfit['count'] }} réparations livrées dans la période</div>
+<table>
+    <tbody>
+        <tr><td>Main d'œuvre</td><td class="num">{{ $pf($repairProfit['labor']) }} F</td></tr>
+        <tr><td>Pièces au prix normal</td><td class="num">{{ $pf($repairProfit['parts']) }} F</td></tr>
+        <tr><td>Pièces au prix d'achat</td><td class="num">− {{ $pf($repairProfit['parts_purchase']) }} F</td></tr>
+        <tr><td>Marge sur les pièces</td><td class="num">{{ $pf($repairProfit['parts_margin']) }} F</td></tr>
+        <tr><td><strong>Bénéfice réparations (main d'œuvre + marge sur les pièces)</strong></td><td class="num"><strong>{{ $pf($repairProfit['profit']) }} F</strong></td></tr>
+        <tr><td><strong>Moyenne par réparation</strong></td><td class="num"><strong>{{ $pf($repairProfit['avg']) }} F</strong></td></tr>
+        <tr><td>Part technicien ({{ $repairProfit['tech_share_percent'] }} %, moins SAV déduit)</td><td class="num">− {{ $pf($repairProfit['tech_payout']) }} F</td></tr>
+    </tbody>
+    <tfoot>
+        <tr><td>Après part technicien</td><td class="num">{{ $pf($repairProfit['after_tech']) }} F</td></tr>
+    </tfoot>
+</table>
+<div style="font-size:7.5px;color:#777;margin:-4px 0 8px 0">Réparations livrées dans la période (date de livraison), selon la boutique et le technicien choisis ; le filtre de statut ne s'applique pas ici. Loyer, salaires et autres charges non inclus.</div>
+
 <div class="cols">
 <div class="col">
     <div class="section-title">Par statut</div>

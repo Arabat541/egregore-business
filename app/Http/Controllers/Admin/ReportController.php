@@ -34,6 +34,7 @@ class ReportController extends Controller
         private readonly RepairReportService $repairService,
         private readonly StockReportService $stockService,
         private readonly SavReportService $savService,
+        private readonly \App\Services\Reports\RepairProfitService $repairProfitService,
     ) {}
 
     // ─────────────────────────────────────────────────────────
@@ -215,13 +216,16 @@ class ReportController extends Controller
             'n1RepGrowth' => $n1RepGrowth,
         ] = $svc->getN1($startDate, $endDate, $shopId, $totalRevenue);
 
+        // Même carte que le tableau de bord, sur les réparations livrées de la période.
+        $repairProfit = $this->repairProfitService->forPeriod($startDate, $endDate, $shopId, $technicianId);
+
         return view('admin.reports.repairs', compact(
             'startDate', 'endDate', 'shops', 'shopId',
             'totalRepairs', 'totalRevenue', 'averageRepairTime',
             'repairsByStatus', 'repairsByDay', 'repairsByDevice', 'repairsByBrand',
             'technicianPerformance', 'commonIssues', 'successRate', 'deliveredCount',
             'n1Repairs', 'n1Revenue', 'n1RepGrowth',
-            'technicianId', 'status', 'technicians', 'statuses'
+            'technicianId', 'status', 'technicians', 'statuses', 'repairProfit'
         ));
     }
 
@@ -572,12 +576,13 @@ class ReportController extends Controller
         $repairsByBrand  = $svc->getByBrand($startDate, $endDate, $shopId);
         $techPerformance = $svc->getTechnicianPerformancePdf($startDate, $endDate, $shopId);
         $repairsByDay    = $svc->getByDay($startDate, $endDate, $shopId);
+        $repairProfit    = $this->repairProfitService->forPeriod($startDate, $endDate, $shopId, $technicianId);
 
         $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.reports.repairs-pdf', compact(
             'startDate', 'endDate', 'shop',
             'totalRepairs', 'totalRevenue', 'deliveredCount', 'successRate', 'avgRepairTime',
             'repairsByStatus', 'repairsByDevice', 'repairsByBrand', 'techPerformance', 'repairsByDay',
-            'filterLabels'
+            'filterLabels', 'repairProfit'
         ))->setPaper('a4', 'portrait');
 
         return $pdf->download('rapport_reparations_' . $startDate . '_' . $endDate . '.pdf');
