@@ -48,6 +48,8 @@ class StockTransfer extends Model
 
     /**
      * Boutique source
+     *
+     * @return BelongsTo<Shop, $this>
      */
     public function fromShop(): BelongsTo
     {
@@ -56,6 +58,8 @@ class StockTransfer extends Model
 
     /**
      * Boutique destination
+     *
+     * @return BelongsTo<Shop, $this>
      */
     public function toShop(): BelongsTo
     {

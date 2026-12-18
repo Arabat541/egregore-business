@@ -9,17 +9,17 @@ use App\Models\Product;
 use App\Models\Shop;
 use App\Models\StockTransfer;
 use App\Models\User;
-use App\Services\StockTransferService;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
-/** Une caissière demande des pièces à une autre boutique ; l'admin expédie depuis cette boutique. */
+/** Une caissière demande des pièces à une autre boutique ; la caissière de cette boutique expédie. */
 final class StockTransferRequestTest extends TestCase
 {
     private Shop $shopA;
     private Shop $shopB;
     private User $cashierA;
     private User $admin;
+    private User $cashierB;
 
     protected function setUp(): void
     {
@@ -32,6 +32,8 @@ final class StockTransferRequestTest extends TestCase
         $this->cashierA->assignRole('caissiere');
         $this->admin = User::factory()->create(['shop_id' => null, 'is_active' => true]);
         $this->admin->assignRole('admin');
+        $this->cashierB = User::factory()->create(['shop_id' => $this->shopB->id, 'is_active' => true]);
+        $this->cashierB->assignRole('caissiere');
     }
 
     private function productIn(Shop $shop, int $stock, array $attrs = []): Product
@@ -67,7 +69,7 @@ final class StockTransferRequestTest extends TestCase
         $this->getJson(route('cashier.stock-transfers.shop-products', $closed))->assertNotFound();
     }
 
-    public function test_request_creates_pending_transfer_from_the_other_shop_and_notifies_admins(): void
+    public function test_request_creates_pending_transfer_and_notifies_the_cashiers_holding_the_parts(): void
     {
         $product = $this->productIn($this->shopB, 8);
 
@@ -82,7 +84,8 @@ final class StockTransferRequestTest extends TestCase
             [$t->from_shop_id, $t->to_shop_id, $t->status, $t->user_id]);
         $this->assertSame(3, $t->items->first()->quantity);
         $this->assertSame(8, $product->fresh()->quantity_in_stock, 'Rien ne bouge avant l\'expédition');
-        $this->assertSame(1, Notification::where('user_id', $this->admin->id)->where('type', Notification::TYPE_STOCK_TRANSFER_REQUESTED)->count());
+        $this->assertSame(1, Notification::where('user_id', $this->cashierB->id)->where('type', Notification::TYPE_STOCK_TRANSFER_REQUESTED)->count());
+        $this->assertSame(0, Notification::where('user_id', $this->admin->id)->count());
     }
 
     public function test_request_refuses_product_of_another_shop_and_quantity_above_stock(): void
@@ -114,8 +117,7 @@ final class StockTransferRequestTest extends TestCase
         $this->get(route('cashier.stock-transfers.index'))->assertOk()
             ->assertSeeInOrder(['Mes demandes de pièces', $t->reference, 'Boutique B']);
 
-        $this->actingAs($this->admin);
-        app(StockTransferService::class)->ship($t, $this->admin->id);
+        $this->actingAs($this->cashierB)->post(route('cashier.stock-transfers.ship', $t))->assertSessionHas('success');
         $item = $t->items()->first();
         $this->actingAs($this->cashierA)->post(route('cashier.stock-transfers.receive', $t), [
             'items' => [['item_id' => $item->id, 'quantity_received' => 3]],

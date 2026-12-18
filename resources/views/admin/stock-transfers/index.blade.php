@@ -10,11 +10,8 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3"><i class="bi bi-arrow-left-right"></i> Transferts de stock inter-boutiques</h1>
     <div>
-        <a href="{{ route('admin.stock-transfers.pdf', request()->only(['from_shop_id', 'to_shop_id', 'status', 'date_from', 'date_to'])) }}" class="btn btn-danger me-2" target="_blank">
+        <a href="{{ route('admin.stock-transfers.pdf', request()->only(['from_shop_id', 'to_shop_id', 'status', 'date_from', 'date_to'])) }}" class="btn btn-danger" target="_blank">
             <i class="bi bi-file-pdf"></i> PDF
-        </a>
-        <a href="{{ route('admin.stock-transfers.create') }}" class="btn btn-primary">
-            <i class="bi bi-plus-circle"></i> Nouveau transfert
         </a>
     </div>
 </div>
@@ -83,9 +80,7 @@
             <div class="text-center text-muted py-5">
                 <i class="bi bi-inbox display-1"></i>
                 <p class="mt-3">Aucun transfert trouvé</p>
-                <a href="{{ route('admin.stock-transfers.create') }}" class="btn btn-primary">
-                    <i class="bi bi-plus-circle"></i> Créer un transfert
-                </a>
+                <small>Les caissières envoient et demandent les pièces depuis leur espace.</small>
             </div>
         @else
             <div class="table-responsive">

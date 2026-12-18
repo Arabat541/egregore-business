@@ -11,7 +11,7 @@
     <h1 class="h3">
         <i class="bi bi-arrow-left-right text-primary me-2"></i>Transferts de stock
         @if($pendingCount > 0)
-            <span class="badge bg-danger fs-6 ms-1">{{ $pendingCount }} à confirmer</span>
+            <span class="badge bg-danger fs-6 ms-1">{{ $pendingCount }} à traiter</span>
         @endif
     </h1>
     <div class="btn-group">

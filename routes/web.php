@@ -280,16 +280,12 @@ Route::prefix('admin')
         });
 
         // ==================== TRANSFERTS INTER-BOUTIQUES ====================
+        // Lecture seule + annulation en secours : les caissières envoient, expédient et réceptionnent.
         Route::prefix('stock-transfers')->name('stock-transfers.')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\StockTransferController::class, 'index'])->name('index');
-            Route::get('/create', [\App\Http\Controllers\Admin\StockTransferController::class, 'create'])->name('create');
-            Route::post('/', [\App\Http\Controllers\Admin\StockTransferController::class, 'store'])->name('store');
-            Route::get('/shop/{shop}/products', [\App\Http\Controllers\Admin\StockTransferController::class, 'getShopProducts'])->name('shop-products');
             Route::get('/pdf', [\App\Http\Controllers\Admin\StockTransferController::class, 'pdf'])->name('pdf');
             Route::get('/{stockTransfer}/bon', [\App\Http\Controllers\Admin\StockTransferController::class, 'slip'])->name('slip');
             Route::get('/{stockTransfer}', [\App\Http\Controllers\Admin\StockTransferController::class, 'show'])->name('show');
-            Route::post('/{stockTransfer}/validate', [\App\Http\Controllers\Admin\StockTransferController::class, 'validate'])->name('validate');
-            Route::post('/{stockTransfer}/receive', [\App\Http\Controllers\Admin\StockTransferController::class, 'confirmReception'])->name('receive');
             Route::post('/{stockTransfer}/cancel', [\App\Http\Controllers\Admin\StockTransferController::class, 'cancel'])->name('cancel');
         });
 
@@ -502,6 +498,8 @@ Route::prefix('caisse')
         Route::get('/transferts/{stockTransfer}/bon',  [\App\Http\Controllers\Cashier\StockTransferController::class, 'slip'])->name('stock-transfers.slip');
         Route::get('/transferts/{stockTransfer}',      [\App\Http\Controllers\Cashier\StockTransferController::class, 'show'])->name('stock-transfers.show');
         Route::post('/transferts/{stockTransfer}/recevoir', [\App\Http\Controllers\Cashier\StockTransferController::class, 'confirmReception'])->name('stock-transfers.receive');
+        Route::post('/transferts/{stockTransfer}/expedier', [\App\Http\Controllers\Cashier\StockTransferController::class, 'ship'])->name('stock-transfers.ship');
+        Route::post('/transferts/{stockTransfer}/refuser', [\App\Http\Controllers\Cashier\StockTransferController::class, 'refuse'])->name('stock-transfers.refuse');
         // Aliases pour compatibilité ascendante (anciens liens /transferts-entrants)
         Route::get('/transferts-entrants',             [\App\Http\Controllers\Cashier\StockTransferController::class, 'index']);
         Route::get('/transferts-entrants/{stockTransfer}', [\App\Http\Controllers\Cashier\StockTransferController::class, 'show']);

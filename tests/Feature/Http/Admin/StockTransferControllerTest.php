@@ -29,88 +29,19 @@ final class StockTransferControllerTest extends TestCase
         $this->admin->assignRole('admin');
     }
 
-    public function test_store_creates_pending_transfer_without_touching_stock(): void
+    public function test_admin_only_watches_and_can_cancel_a_pending_transfer(): void
     {
-        $product = Product::factory()->create(['shop_id' => $this->shopA->id, 'quantity_in_stock' => 10]);
+        $transfer = $this->listTransfer('TRF-ATTENTE', StockTransfer::STATUS_PENDING);
 
-        $response = $this->actingAs($this->admin)->post(route('admin.stock-transfers.store'), [
-            'from_shop_id' => $this->shopA->id,
-            'to_shop_id'   => $this->shopB->id,
-            'items'        => [['product_id' => $product->id, 'quantity' => 4]],
-        ]);
+        $this->actingAs($this->admin)->get(route('admin.stock-transfers.show', $transfer))->assertOk()
+            ->assertSee(route('admin.stock-transfers.cancel', $transfer), false)
+            ->assertDontSee('Expédier le transfert')
+            ->assertSee('Boutique A');
 
-        $transfer = StockTransfer::first();
-        $response->assertRedirect(route('admin.stock-transfers.show', $transfer));
-        $this->assertSame(StockTransfer::STATUS_PENDING, $transfer->status);
-        $this->assertSame(10, $product->fresh()->quantity_in_stock);
-        $this->assertSame(1, StockTransferItem::where('stock_transfer_id', $transfer->id)->count());
-    }
-
-    public function test_store_rejects_product_not_belonging_to_source_shop(): void
-    {
-        $product = Product::factory()->create(['shop_id' => $this->shopB->id, 'quantity_in_stock' => 10]);
-
-        $response = $this->actingAs($this->admin)->post(route('admin.stock-transfers.store'), [
-            'from_shop_id' => $this->shopA->id,
-            'to_shop_id'   => $this->shopB->id,
-            'items'        => [['product_id' => $product->id, 'quantity' => 1]],
-        ]);
-
-        $response->assertSessionHas('error');
-        $this->assertSame(0, StockTransfer::count());
-    }
-
-    public function test_store_rejects_insufficient_stock(): void
-    {
-        $product = Product::factory()->create(['shop_id' => $this->shopA->id, 'quantity_in_stock' => 2]);
-
-        $response = $this->actingAs($this->admin)->post(route('admin.stock-transfers.store'), [
-            'from_shop_id' => $this->shopA->id,
-            'to_shop_id'   => $this->shopB->id,
-            'items'        => [['product_id' => $product->id, 'quantity' => 5]],
-        ]);
-
-        $response->assertSessionHas('error');
-        $this->assertSame(0, StockTransfer::count());
-    }
-
-    public function test_validate_ships_transfer_and_deducts_source_stock(): void
-    {
-        $product  = Product::factory()->create(['shop_id' => $this->shopA->id, 'quantity_in_stock' => 10]);
-        $transfer = StockTransfer::create([
-            'reference' => 'TRF-TEST1', 'from_shop_id' => $this->shopA->id, 'to_shop_id' => $this->shopB->id,
-            'user_id' => $this->admin->id, 'status' => StockTransfer::STATUS_PENDING,
-        ]);
-        StockTransferItem::create(['stock_transfer_id' => $transfer->id, 'product_id' => $product->id, 'quantity' => 4]);
-
-        $response = $this->actingAs($this->admin)->post(route('admin.stock-transfers.validate', $transfer));
-
-        $response->assertRedirect(route('admin.stock-transfers.show', $transfer));
-        $this->assertSame(StockTransfer::STATUS_IN_TRANSIT, $transfer->fresh()->status);
-        $this->assertSame(6, $product->fresh()->quantity_in_stock);
-    }
-
-    public function test_confirm_reception_marks_received_and_credits_destination_stock(): void
-    {
-        $product  = Product::factory()->create([
-            'shop_id' => $this->shopA->id, 'quantity_in_stock' => 6,
-        ]);
-        $transfer = StockTransfer::create([
-            'reference' => 'TRF-TEST2', 'from_shop_id' => $this->shopA->id, 'to_shop_id' => $this->shopB->id,
-            'user_id' => $this->admin->id, 'status' => StockTransfer::STATUS_IN_TRANSIT,
-        ]);
-        $item = StockTransferItem::create(['stock_transfer_id' => $transfer->id, 'product_id' => $product->id, 'quantity' => 4]);
-
-        $response = $this->actingAs($this->admin)->post(route('admin.stock-transfers.receive', $transfer), [
-            'items' => [['item_id' => $item->id, 'quantity_received' => 4]],
-        ]);
-
-        $response->assertRedirect(route('admin.stock-transfers.show', $transfer));
-        $this->assertSame(StockTransfer::STATUS_RECEIVED, $transfer->fresh()->status);
-
-        $destProduct = Product::withoutGlobalScope('shop')->where('shop_id', $this->shopB->id)->where('name', $product->name)->first();
-        $this->assertNotNull($destProduct);
-        $this->assertSame(4, $destProduct->quantity_in_stock);
+        $this->actingAs($this->admin)->get(route('admin.stock-transfers.index'))->assertOk()->assertDontSee('Nouveau transfert');
+        foreach (['create', 'store', 'validate', 'receive', 'shop-products'] as $name) {
+            $this->assertFalse(\Illuminate\Support\Facades\Route::has('admin.stock-transfers.' . $name), $name);
+        }
     }
 
     public function test_cancel_pending_transfer_succeeds(): void
@@ -185,7 +116,7 @@ final class StockTransferControllerTest extends TestCase
             'user_id' => $this->admin->id, 'status' => StockTransfer::STATUS_PENDING,
         ]);
         StockTransferItem::create(['stock_transfer_id' => $transfer->id, 'product_id' => $product->id, 'quantity' => 4, 'purchase_price' => 1_000]);
-        $this->actingAs($this->admin)->post(route('admin.stock-transfers.validate', $transfer));
+        app(\App\Services\StockTransferService::class)->ship($transfer, $this->admin->id);
         $this->assertSame(6, (int) $product->fresh()->quantity_in_stock);
         $this->assertSame(StockTransfer::STATUS_IN_TRANSIT, $transfer->fresh()->status);
 
@@ -247,7 +178,9 @@ final class StockTransferControllerTest extends TestCase
 
         $this->actingAs($this->admin)->get(route('admin.stock-transfers.show', $transfer))->assertOk()
             ->assertSee('id="cancelModal"', false)
-            ->assertSee(route('admin.stock-transfers.cancel', $transfer), false);
+            ->assertSee(route('admin.stock-transfers.cancel', $transfer), false)
+            ->assertDontSee('Forcer la réception')
+            ->assertDontSee('id="receiveModal"', false);
     }
 
     public function test_transfer_page_names_a_product_deleted_since(): void
@@ -269,43 +202,4 @@ final class StockTransferControllerTest extends TestCase
         $this->assertMatchesRegularExpression('#<td[^>]*white-space: pre-line[^>]*>Pour la vitrine#', $html);
     }
 
-    public function test_receive_window_does_not_accept_more_than_shipped(): void
-    {
-        [$transfer] = $this->shippedTransfer(); // 4 unités expédiées
-
-        $this->actingAs($this->admin)->get(route('admin.stock-transfers.show', $transfer))->assertOk()
-            ->assertSee('max="4"', false);
-    }
-
-    public function test_store_adds_up_the_same_product_listed_twice_before_checking_stock(): void
-    {
-        $product = Product::factory()->create(['shop_id' => $this->shopA->id, 'quantity_in_stock' => 5]);
-
-        $this->actingAs($this->admin)->from(route('admin.stock-transfers.create'))->post(route('admin.stock-transfers.store'), [
-            'from_shop_id' => $this->shopA->id, 'to_shop_id' => $this->shopB->id,
-            'items' => [['product_id' => $product->id, 'quantity' => 3], ['product_id' => $product->id, 'quantity' => 3]],
-        ])->assertRedirect(route('admin.stock-transfers.create'))->assertSessionHas('error');
-
-        $this->assertSame(0, StockTransfer::count(), '3 + 3 = 6 pour un stock de 5 : refusé');
-    }
-
-    public function test_store_error_keeps_the_chosen_shops(): void
-    {
-        $product = Product::factory()->create(['shop_id' => $this->shopA->id, 'quantity_in_stock' => 1]);
-
-        $this->actingAs($this->admin)->from(route('admin.stock-transfers.create'))->post(route('admin.stock-transfers.store'), [
-            'from_shop_id' => $this->shopA->id, 'to_shop_id' => $this->shopB->id, 'notes' => 'Pour la vitrine',
-            'items' => [['product_id' => $product->id, 'quantity' => 9]],
-        ])->assertSessionHas('error')->assertSessionHasInput('to_shop_id', (string) $this->shopB->id)
-          ->assertSessionHasInput('notes', 'Pour la vitrine');
-    }
-
-    public function test_create_page_escapes_product_names_and_searches_by_reference(): void
-    {
-        $html = $this->actingAs($this->admin)->get(route('admin.stock-transfers.create'))->assertOk()->getContent();
-
-        $this->assertStringContainsString('function escapeHtml', $html);
-        $this->assertStringNotContainsString('<strong>${product.name}</strong>', $html, 'Nom de produit inséré sans échappement');
-        $this->assertStringContainsString('(p.sku || \'\').toLowerCase().includes(filter)', $html);
-    }
 }

@@ -39,9 +39,10 @@ final class StockTransferControllerTest extends TestCase
         $this->cashierFor($this->shopB);
     }
 
-    public function test_store_creates_outgoing_transfer_and_notifies_admins(): void
+    public function test_store_ships_at_once_and_notifies_the_destination_cashiers_not_the_admin(): void
     {
-        $product = Product::factory()->create(['shop_id' => $this->shopA->id, 'quantity_in_stock' => 10]);
+        $product  = Product::factory()->create(['shop_id' => $this->shopA->id, 'quantity_in_stock' => 10]);
+        $cashierB = User::role('caissiere')->where('shop_id', $this->shopB->id)->first();
 
         $response = $this->actingAs($this->cashierA)->post(route('cashier.stock-transfers.store'), [
             'to_shop_id' => $this->shopB->id,
@@ -52,14 +53,12 @@ final class StockTransferControllerTest extends TestCase
         $response->assertRedirect(route('cashier.stock-transfers.index'));
         $this->assertSame($this->shopA->id, $transfer->from_shop_id);
         $this->assertSame($this->shopB->id, $transfer->to_shop_id);
-        $this->assertSame(StockTransfer::STATUS_PENDING, $transfer->status);
+        $this->assertSame(StockTransfer::STATUS_IN_TRANSIT, $transfer->status);
+        $this->assertSame($this->cashierA->id, $transfer->sent_by);
+        $this->assertSame(7, $product->fresh()->quantity_in_stock, 'Le stock part tout de suite, sans validation admin');
 
-        $this->assertSame(
-            1,
-            Notification::where('user_id', $this->adminNoShop->id)
-                ->where('type', Notification::TYPE_STOCK_TRANSFER_REQUESTED)
-                ->count()
-        );
+        $this->assertSame(1, Notification::where('user_id', $cashierB->id)->count());
+        $this->assertSame(0, Notification::where('user_id', $this->adminNoShop->id)->count());
     }
 
     public function test_store_rejects_insufficient_stock(): void
@@ -202,15 +201,66 @@ final class StockTransferControllerTest extends TestCase
         return $transfer;
     }
 
-    public function test_cashier_can_open_her_pending_outgoing_request(): void
+    public function test_cashier_asked_for_parts_sees_ship_and_refuse_buttons(): void
     {
         $transfer = $this->outgoing(StockTransfer::STATUS_PENDING);
 
         $this->actingAs($this->cashierA)->get(route('cashier.stock-transfers.show', $transfer))->assertOk()
             ->assertSee('Écran A10')
-            ->assertSee("En attente de validation par l'administrateur", false)
-            ->assertDontSee('Transfert annulé')
+            ->assertSee(route('cashier.stock-transfers.ship', $transfer), false)
+            ->assertSee(route('cashier.stock-transfers.refuse', $transfer), false)
+            ->assertDontSee("l'administrateur", false)
             ->assertDontSee(route('cashier.stock-transfers.receive', $transfer), false);
+
+        $this->get(route('cashier.stock-transfers.index'))->assertOk()->assertSee('1 à traiter');
+    }
+
+    public function test_cashier_ships_a_request_and_the_requesting_shop_is_notified(): void
+    {
+        $transfer  = $this->outgoing(StockTransfer::STATUS_PENDING);
+        $product   = $transfer->items()->first()->product;
+        $product->update(['quantity_in_stock' => 10]);
+        $requester = User::role('caissiere')->where('shop_id', $this->shopB->id)->first();
+
+        $this->actingAs($this->cashierA)->post(route('cashier.stock-transfers.ship', $transfer))
+            ->assertRedirect(route('cashier.stock-transfers.show', $transfer))->assertSessionHas('success');
+
+        $this->assertSame(StockTransfer::STATUS_IN_TRANSIT, $transfer->fresh()->status);
+        $this->assertSame(7, $product->fresh()->quantity_in_stock);
+        $this->assertSame(1, Notification::where('user_id', $requester->id)->count());
+
+        // Double clic : la seconde expédition est refusée, le stock ne sort pas deux fois.
+        $this->post(route('cashier.stock-transfers.ship', $transfer))->assertSessionHas('error');
+        $this->assertSame(7, $product->fresh()->quantity_in_stock);
+    }
+
+    public function test_cashier_refuses_a_request_with_a_reason(): void
+    {
+        $transfer = $this->outgoing(StockTransfer::STATUS_PENDING);
+
+        $this->actingAs($this->cashierA)->post(route('cashier.stock-transfers.refuse', $transfer), ['reason' => ''])
+            ->assertSessionHasErrors('reason');
+        $this->post(route('cashier.stock-transfers.refuse', $transfer), ['reason' => 'Plus en stock'])
+            ->assertRedirect(route('cashier.stock-transfers.show', $transfer));
+
+        $this->assertSame(StockTransfer::STATUS_CANCELLED, $transfer->fresh()->status);
+        $this->assertStringContainsString('Plus en stock', $transfer->fresh()->notes);
+    }
+
+    public function test_only_the_shop_holding_the_parts_can_ship_or_refuse(): void
+    {
+        $transfer  = $this->outgoing(StockTransfer::STATUS_PENDING);
+        $requester = User::role('caissiere')->where('shop_id', $this->shopB->id)->first();
+
+        $this->actingAs($requester)->post(route('cashier.stock-transfers.ship', $transfer))->assertForbidden();
+        $this->post(route('cashier.stock-transfers.refuse', $transfer), ['reason' => 'x'])->assertForbidden();
+
+        // Un transfert déjà parti ne se refuse plus côté caissière : seul l'admin peut l'annuler.
+        $inTransit = $this->outgoing(StockTransfer::STATUS_IN_TRANSIT, ['reference' => 'TRF-PARTI', 'in_transit_at' => now()]);
+        $this->actingAs($this->cashierA)->post(route('cashier.stock-transfers.refuse', $inTransit), ['reason' => 'x'])->assertSessionHas('error');
+
+        $this->assertSame(StockTransfer::STATUS_PENDING, $transfer->fresh()->status);
+        $this->assertSame(StockTransfer::STATUS_IN_TRANSIT, $inTransit->fresh()->status);
     }
 
     public function test_cashier_sees_her_outgoing_transfer_in_transit_without_the_receive_form(): void

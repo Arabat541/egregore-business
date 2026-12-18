@@ -10,16 +10,19 @@ use App\Models\Notification;
 use App\Models\Product;
 use App\Models\Shop;
 use App\Models\StockTransfer;
+use App\Models\User;
 use App\Services\NotificationService;
 use App\Services\StockTransferService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 /**
  * Gestion des transferts de stock côté caissière.
  * - Consultation + confirmation des transferts entrants
- * - Initiation de transferts sortants (avec notification admin)
+ * - Envoi de pièces (le stock part tout de suite) et demande de pièces à une autre boutique,
+ *   que la caissière de cette boutique expédie ou refuse. L'admin ne fait que consulter (et annuler en secours).
  */
 class StockTransferController extends Controller
 {
@@ -53,8 +56,9 @@ class StockTransferController extends Controller
         }
 
         $transfers    = $inQuery->paginate(20)->withQueryString();
-        $pendingCount = StockTransfer::where('to_shop_id', $shopId)
-                            ->where('status', 'in_transit')
+        // À traiter : réceptions à confirmer + demandes reçues à expédier ou refuser.
+        $pendingCount = StockTransfer::where(fn ($q) => $q->where('to_shop_id', $shopId)->where('status', 'in_transit'))
+                            ->orWhere(fn ($q) => $q->where('from_shop_id', $shopId)->where('status', 'pending'))
                             ->count();
 
         // Transferts sortants (initiés par cette boutique) : paginés à part, mêmes dates que les entrants.
@@ -199,17 +203,11 @@ class StockTransferController extends Controller
             $transfer = $this->transferService->create($fromShopId, $shopId, $user->id, $items, $request->notes);
 
             $fromShop = Shop::find($fromShopId);
-            $notifications->notifyRole(
-                'admin',
-                Notification::TYPE_STOCK_TRANSFER_REQUESTED,
-                'Demande de pièces',
-                "{$user->name} ({$user->shop->name}) demande des pièces à {$fromShop->name} ({$transfer->total_items} article(s)).",
-                route('admin.stock-transfers.show', $transfer),
-                $transfer
-            );
+            $this->notifyShopCashiers($notifications, $fromShopId, $transfer, 'Demande de pièces',
+                "{$user->shop->name} vous demande des pièces ({$transfer->total_items} article(s)). Expédiez ou refusez la demande.");
 
             return redirect()->route('cashier.stock-transfers.index')
-                ->with('success', "Demande de pièces {$transfer->reference} envoyée. L'administrateur va valider et expédier depuis {$fromShop->name}.");
+                ->with('success', "Demande de pièces {$transfer->reference} envoyée. {$fromShop->name} va l'expédier ou la refuser.");
         } catch (\Exception $e) {
             return back()->withInput()->with('error', $this->handleException($e, 'Erreur lors de la demande de pièces'));
         }
@@ -253,31 +251,68 @@ class StockTransferController extends Controller
         }
 
         try {
-            $transfer = $this->transferService->create(
-                $shopId,
-                (int) $request->to_shop_id,
-                $user->id,
-                $request->items,
-                $request->notes,
-            );
+            // Création et expédition ensemble : un stock vendu entre-temps n'y laisse pas de transfert orphelin.
+            $transfer = DB::transaction(function () use ($shopId, $request, $user): StockTransfer {
+                $transfer = $this->transferService->create($shopId, (int) $request->to_shop_id, $user->id, $request->items, $request->notes);
+                $this->transferService->ship($transfer, $user->id);
+
+                return $transfer;
+            });
 
             $toShop = Shop::find($request->to_shop_id);
-            $notifications->notifyRole(
-                'admin',
-                Notification::TYPE_STOCK_TRANSFER_REQUESTED,
-                'Demande de transfert de stock',
-                "{$user->name} ({$user->shop->name}) demande un transfert vers {$toShop->name} ({$transfer->total_items} article(s)).",
-                route('admin.stock-transfers.show', $transfer),
-                $transfer
-            );
+            $this->notifyShopCashiers($notifications, $toShop->id, $transfer, 'Pièces en route',
+                "{$user->shop->name} vous envoie {$transfer->total_items} article(s). Confirmez la réception à leur arrivée.");
 
             return redirect()->route('cashier.stock-transfers.index')
-                ->with('success', "Demande de transfert {$transfer->reference} envoyée. L'administrateur va valider et expédier.");
+                ->with('success', "Transfert {$transfer->reference} envoyé à {$toShop->name}. Le stock a quitté votre boutique ; {$toShop->name} doit confirmer la réception.");
 
+        } catch (HasHttpStatus $e) {
+            throw $e;
         } catch (\Exception $e) {
             // Le détail technique va dans le journal, pas à l'écran de la caissière.
             return back()->withInput()->with('error', $this->handleException($e, 'Erreur lors de la création du transfert'));
         }
+    }
+
+    /** La boutique qui a les pièces expédie une demande : le stock part, l'autre boutique est prévenue. */
+    public function ship(StockTransfer $stockTransfer, NotificationService $notifications)
+    {
+        abort_unless($stockTransfer->from_shop_id === Auth::user()->shop_id, 403, 'Seule la boutique qui a les pièces peut les expédier.');
+
+        $this->transferService->ship($stockTransfer, Auth::id());
+
+        $this->notifyShopCashiers($notifications, $stockTransfer->to_shop_id, $stockTransfer, 'Pièces en route',
+            "{$stockTransfer->fromShop->name} a expédié votre demande {$stockTransfer->reference}. Confirmez la réception à leur arrivée.");
+
+        return redirect()->route('cashier.stock-transfers.show', $stockTransfer)
+            ->with('success', "Pièces expédiées. {$stockTransfer->toShop->name} doit maintenant confirmer la réception.");
+    }
+
+    /** La boutique qui a les pièces refuse une demande encore en attente (le stock n'a pas bougé). */
+    public function refuse(Request $request, StockTransfer $stockTransfer, NotificationService $notifications)
+    {
+        abort_unless($stockTransfer->from_shop_id === Auth::user()->shop_id, 403, 'Seule la boutique qui a les pièces peut refuser la demande.');
+
+        $request->validate(['reason' => 'required|string|max:500'], ['reason.required' => 'Indiquez pourquoi vous refusez.']);
+
+        // Un transfert déjà parti ne s'annule que par l'admin : sinon on rendrait du stock déjà remis en main.
+        if ($stockTransfer->status !== StockTransfer::STATUS_PENDING) {
+            return back()->with('error', 'Ce transfert est déjà parti ou terminé : il ne peut plus être refusé.');
+        }
+
+        $this->transferService->cancel($stockTransfer, 'Refusé par ' . Auth::user()->name . ' : ' . $request->reason, Auth::id());
+
+        $this->notifyShopCashiers($notifications, $stockTransfer->to_shop_id, $stockTransfer, 'Demande de pièces refusée',
+            "{$stockTransfer->fromShop->name} a refusé votre demande {$stockTransfer->reference} : {$request->reason}");
+
+        return redirect()->route('cashier.stock-transfers.show', $stockTransfer)->with('success', 'Demande refusée.');
+    }
+
+    private function notifyShopCashiers(NotificationService $notifications, int $shopId, StockTransfer $transfer, string $title, string $message): void
+    {
+        $cashiers = User::role('caissiere')->where('shop_id', $shopId)->where('is_active', true)->get();
+        $notifications->createForUsers($cashiers, Notification::TYPE_STOCK_TRANSFER_REQUESTED, $title, $message,
+            route('cashier.stock-transfers.show', $transfer), $transfer);
     }
 
     /** Transferts entrants et sortants de la boutique en PDF, avec les filtres de l'écran. */

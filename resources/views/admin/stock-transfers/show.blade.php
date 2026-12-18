@@ -215,18 +215,11 @@
             </div>
             <div class="card-body">
                 @if($stockTransfer->status === 'pending')
-                    <div class="alert alert-warning p-2 mb-3">
-                        <small><i class="bi bi-info-circle me-1"></i>
-                        Expédier déduira le stock de <strong>{{ $stockTransfer->fromShop->name }}</strong>.
-                        La boutique destination devra confirmer la réception.</small>
+                    <div class="text-center py-2 mb-3">
+                        <i class="bi bi-hourglass-split display-4 text-warning"></i>
+                        <p class="mt-2 mb-1 fw-bold">Demande en attente</p>
+                        <small class="text-muted">La caissière de <strong>{{ $stockTransfer->fromShop->name }}</strong> doit expédier ou refuser.</small>
                     </div>
-                    <form action="{{ route('admin.stock-transfers.validate', $stockTransfer) }}" method="POST" class="mb-3">
-                        @csrf
-                        <button type="submit" class="btn btn-success w-100"
-                                data-confirm="Expédier ce transfert ? Le stock de {{ $stockTransfer->fromShop->name }} sera déduit immédiatement." data-confirm-ok="Expédier le transfert" data-confirm-cancel="Revenir">
-                            <i class="bi bi-send"></i> Expédier le transfert
-                        </button>
-                    </form>
                     <button type="button" class="btn btn-outline-danger w-100" data-bs-toggle="modal" data-bs-target="#cancelModal">
                         <i class="bi bi-x-lg"></i> Annuler le transfert
                     </button>
@@ -240,16 +233,7 @@
                             <strong>{{ $stockTransfer->toShop->name }}</strong>
                         </small>
                     </div>
-                    <hr>
-                    <p class="text-muted small text-center mb-2">
-                        <i class="bi bi-info-circle me-1"></i>
-                        La caissière doit confirmer la réception depuis son interface.
-                    </p>
-                    <button type="button" class="btn btn-outline-secondary w-100 btn-sm"
-                            data-bs-toggle="modal" data-bs-target="#receiveModal">
-                        <i class="bi bi-shield-lock me-1"></i>Forcer la réception (admin)
-                    </button>
-                    <button type="button" class="btn btn-outline-danger w-100 btn-sm mt-2"
+                    <button type="button" class="btn btn-outline-danger w-100 btn-sm"
                             data-bs-toggle="modal" data-bs-target="#cancelModal">
                         <i class="bi bi-arrow-counterclockwise me-1"></i>Annuler et rendre le stock à {{ $stockTransfer->fromShop->name }}
                     </button>
@@ -321,82 +305,6 @@
     </div>
 </div>
 
-{{-- Modal: Confirmation de réception --}}
-@if($stockTransfer->status === 'in_transit')
-<div class="modal fade" id="receiveModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <form action="{{ route('admin.stock-transfers.receive', $stockTransfer) }}" method="POST">
-                @csrf
-                <div class="modal-header bg-success text-white">
-                    <h5 class="modal-title"><i class="bi bi-box-arrow-in-down me-2"></i>Confirmer la réception</h5>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Fermer"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="alert alert-info">
-                        <i class="bi bi-info-circle me-1"></i>
-                        Saisissez les quantités <strong>réellement reçues</strong>. Si une quantité diffère, l'écart sera tracé
-                        automatiquement et le stock sera ajusté en conséquence.
-                    </div>
-
-                    <div class="table-responsive mb-3">
-                        <table class="table table-hover">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Produit</th>
-                                    <th class="text-center">Qté expédiée</th>
-                                    <th class="text-center" style="width:140px">Qté reçue</th>
-                                    <th class="text-center">Écart</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                @foreach($stockTransfer->items as $item)
-                                <tr>
-                                    <td>
-                                        <strong>{{ $item->product->name ?? '-' }}</strong>
-                                        @if($item->product?->sku)
-                                            <br><small class="text-muted">{{ $item->product->sku }}</small>
-                                        @endif
-                                        <input type="hidden" name="items[{{ $loop->index }}][item_id]" value="{{ $item->id }}">
-                                    </td>
-                                    <td class="text-center">
-                                        <span class="badge bg-primary">{{ $item->quantity }}</span>
-                                    </td>
-                                    <td>
-                                        <input type="number"
-                                               name="items[{{ $loop->index }}][quantity_received]"
-                                               class="form-control form-control-sm text-center qty-received"
-                                               value="{{ $item->quantity }}"
-                                               min="0"
-                                               max="{{ $item->quantity }}"
-                                               data-expected="{{ $item->quantity }}"
-                                               required>
-                                    </td>
-                                    <td class="text-center ecart-cell" id="ecart-{{ $loop->index }}">—</td>
-                                </tr>
-                                @endforeach
-                            </tbody>
-                        </table>
-                    </div>
-
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Notes de réception <small class="text-muted">(optionnel)</small></label>
-                        <textarea aria-label="Notes de réception (optionnel)" name="reception_notes" class="form-control" rows="2"
-                                  placeholder="Décrivez tout écart, problème ou remarque sur la marchandise reçue..."></textarea>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Annuler</button>
-                    <button type="submit" class="btn btn-success">
-                        <i class="bi bi-check-lg"></i> Valider la réception
-                    </button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-@endif
-
 {{-- Modal: Annulation --}}
 @if(in_array($stockTransfer->status, ['pending', 'in_transit'], true))
 <div class="modal fade" id="cancelModal" tabindex="-1">
@@ -432,26 +340,4 @@
 </div>
 @endif
 
-@push('scripts')
-<script>
-document.querySelectorAll('.qty-received').forEach(function(input, idx) {
-    input.addEventListener('input', function() {
-        const expected = parseInt(this.dataset.expected);
-        const received = parseInt(this.value) || 0;
-        const diff     = received - expected;
-        const cell     = document.getElementById('ecart-' + idx);
-        if (!cell) return;
-        if (diff === 0) {
-            cell.innerHTML = '<span class="text-success"><i class="bi bi-check-circle"></i> OK</span>';
-        } else if (diff < 0) {
-            cell.innerHTML = '<span class="text-danger fw-bold">' + diff + ' manquant(s)</span>';
-        } else {
-            cell.innerHTML = '<span class="text-warning fw-bold">+' + diff + ' en plus</span>';
-        }
-    });
-    // init
-    input.dispatchEvent(new Event('input'));
-});
-</script>
-@endpush
 @endsection

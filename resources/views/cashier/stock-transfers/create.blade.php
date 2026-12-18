@@ -183,11 +183,15 @@
 
                     <div class="alert alert-info small py-2 mb-3">
                         <i class="bi bi-info-circle me-1"></i>
-                        La demande sera transmise à l'administrateur, qui valide et expédie{{ $isRequest ? ' depuis l\'autre boutique' : '' }}.
+                        @if($isRequest)
+                            La boutique choisie reçoit la demande et expédie les pièces (ou refuse).
+                        @else
+                            Les pièces sortent de votre stock dès l'envoi ; la boutique destination confirme la réception.
+                        @endif
                     </div>
 
                     <button type="submit" class="btn btn-primary w-100 btn-lg" id="submitBtn" disabled>
-                        <i class="bi bi-send me-1"></i> Envoyer la demande
+                        <i class="bi bi-send me-1"></i> {{ $isRequest ? 'Envoyer la demande' : 'Envoyer les pièces' }}
                     </button>
                 </div>
             </div>

@@ -25,11 +25,15 @@
     </div>
 </div>
 
-{{-- Demande sortante de la boutique : lecture seule --}}
+{{-- Transfert qui part de la boutique --}}
 @if($isOutgoing)
 <div class="alert alert-info mb-4">
     <i class="bi bi-box-arrow-right me-1"></i>
-    Demande de transfert de votre boutique vers <strong>{{ $stockTransfer->toShop->name }}</strong>.
+    @if($stockTransfer->status === 'pending')
+        <strong>{{ $stockTransfer->toShop->name }}</strong> vous demande ces pièces : expédiez-les ou refusez la demande.
+    @else
+        Transfert de votre boutique vers <strong>{{ $stockTransfer->toShop->name }}</strong>.
+    @endif
 </div>
 @endif
 
@@ -151,11 +155,30 @@
                 <i class="bi bi-lightning"></i> Action
             </div>
             <div class="card-body">
-                @if($stockTransfer->status === 'pending')
+                @if($stockTransfer->status === 'pending' && $isOutgoing)
+                    <form action="{{ route('cashier.stock-transfers.ship', $stockTransfer) }}" method="POST" class="mb-3">
+                        @csrf
+                        <button type="submit" class="btn btn-success w-100 btn-lg"
+                                data-confirm="Expédier ces pièces à {{ $stockTransfer->toShop->name }} ? Elles sortent tout de suite de votre stock." data-confirm-ok="Expédier" data-confirm-cancel="Revenir">
+                            <i class="bi bi-send me-2"></i>Expédier les pièces
+                        </button>
+                    </form>
+                    <form action="{{ route('cashier.stock-transfers.refuse', $stockTransfer) }}" method="POST">
+                        @csrf
+                        <label for="refuse-reason" class="form-label small">Refuser la demande</label>
+                        <textarea id="refuse-reason" name="reason" class="form-control form-control-sm mb-2 @error('reason') is-invalid @enderror" rows="2" required maxlength="500"
+                                  placeholder="Motif (ex. : plus en stock)">{{ old('reason') }}</textarea>
+                        @error('reason')<div class="invalid-feedback d-block mb-2">{{ $message }}</div>@enderror
+                        <button type="submit" class="btn btn-outline-danger w-100 btn-sm">
+                            <i class="bi bi-x-lg me-1"></i>Refuser
+                        </button>
+                    </form>
+
+                @elseif($stockTransfer->status === 'pending')
                     <div class="text-center py-3">
                         <i class="bi bi-hourglass-split display-4 text-warning"></i>
-                        <p class="mt-2 mb-1 fw-bold">En attente de validation par l'administrateur</p>
-                        <small class="text-muted">Le stock n'a pas encore quitté votre boutique.</small>
+                        <p class="mt-2 mb-1 fw-bold">En attente d'expédition par {{ $stockTransfer->fromShop->name }}</p>
+                        <small class="text-muted">Vous serez prévenue dès que les pièces partent.</small>
                     </div>
 
                 @elseif($stockTransfer->status === 'in_transit' && $isOutgoing)
