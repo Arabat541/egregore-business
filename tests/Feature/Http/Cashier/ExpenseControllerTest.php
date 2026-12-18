@@ -98,6 +98,29 @@ final class ExpenseControllerTest extends TestCase
         $this->assertSame(5_000.0, (float) $tx->amount);
     }
 
+    public function test_store_mobile_money_expense_goes_out_of_the_register(): void
+    {
+        $this->openRegister(0);
+
+        $this->actingAs($this->cashier)->post(route('cashier.expenses.store'), $this->payload([
+            'payment_method' => 'mobile_money',
+        ]))->assertRedirect(route('cashier.expenses.index'));
+
+        $tx = CashTransaction::where('category', CashTransaction::CATEGORY_EXPENSE)->firstOrFail();
+        $this->assertSame('mobile_money', $tx->payment_method);
+        $this->assertSame(5_000.0, (float) $tx->amount);
+        $this->assertNotNull(Expense::firstOrFail()->cash_register_id);
+    }
+
+    public function test_store_mobile_money_expense_requires_open_register(): void
+    {
+        $this->actingAs($this->cashier)->post(route('cashier.expenses.store'), $this->payload([
+            'payment_method' => 'mobile_money',
+        ]))->assertSessionHas('error');
+
+        $this->assertSame(0, Expense::count());
+    }
+
     public function test_update_rejects_non_pending_expense(): void
     {
         $expense = Expense::create([

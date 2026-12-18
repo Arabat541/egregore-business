@@ -177,6 +177,29 @@ final class RepairServiceTest extends TestCase
         $this->assertSame(15_000.0, (float) $repair->parts()->firstOrFail()->unit_cost);
     }
 
+    public function test_create_refuses_a_total_price_below_the_parts_price(): void
+    {
+        // Total 5 000 pour une pièce à 8 000 : le CA compterait 8 000 pour 5 000 payés.
+        $part = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5, 'normal_price' => 8_000]);
+
+        try {
+            $this->service->create(
+                $this->validatedBase([
+                    'final_cost' => 5_000,
+                    'parts'      => [['product_id' => $part->id, 'quantity' => 1, 'unit_price' => 8_000]],
+                ]),
+                $this->user,
+                $this->cashRegister,
+            );
+            $this->fail('Un prix total inférieur aux pièces aurait dû être refusé.');
+        } catch (\App\Exceptions\Repair\RepairPriceBelowPartsException $e) {
+            $this->assertStringContainsString('8 000', $e->getMessage());
+        }
+
+        $this->assertSame(0, Repair::count());
+        $this->assertSame(5, (int) $part->fresh()->quantity_in_stock);
+    }
+
     public function test_add_part_from_stock_uses_its_normal_price(): void
     {
         $part   = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5, 'normal_price' => 15_000]);
@@ -470,6 +493,23 @@ final class RepairServiceTest extends TestCase
         $this->assertSame(28_000.0, (float) $fresh->estimated_cost);
         $this->assertSame(15_000.0, (float) $fresh->labor_cost);        // main d'œuvre inchangée
         $this->assertSame(28_000.0, $fresh->remaining_amount);
+    }
+
+    public function test_add_part_is_refused_if_the_repair_was_delivered_meanwhile(): void
+    {
+        // Le technicien a ouvert la fiche, la caissière livre, puis il ajoute la pièce.
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 5]);
+        $repair  = $this->makeRepair();
+        Repair::whereKey($repair->id)->update(['status' => Repair::STATUS_DELIVERED]);
+
+        try {
+            $this->service->addPart($repair, ['product_id' => $product->id, 'quantity' => 1, 'unit_price' => 1_000], $this->user->id);
+            $this->fail('Ajouter une pièce à une réparation livrée aurait dû être refusé.');
+        } catch (\App\Exceptions\Repair\RepairPartsLockedException) {
+        }
+
+        $this->assertSame(5, (int) $product->fresh()->quantity_in_stock);
+        $this->assertSame(0, \App\Models\RepairPart::count());
     }
 
     // ── removePart() ─────────────────────────────────────────────────────────

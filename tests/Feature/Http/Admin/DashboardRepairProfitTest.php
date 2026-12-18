@@ -94,16 +94,16 @@ final class DashboardRepairProfitTest extends TestCase
 
         $s = app(DashboardService::class)->getRepairStats($this->shop->id);
 
-        $this->assertSame(2, $s['month_repair_count']);
+        $this->assertSame(2, $s['month_repair_profit_card']['count']);
         $this->assertSame(16_000.0, $s['month_repair_labor']);
         $this->assertSame(10_000.0, $s['month_repair_parts']);          // 2 × 5 000 au prix normal
-        $this->assertSame(6_000.0, $s['month_repair_parts_purchase']);  // 2 × 3 000 au prix d'achat
-        $this->assertSame(4_000.0, $s['month_repair_parts_margin']);
-        $this->assertSame(20_000.0, $s['month_repair_profit']);         // 16 000 + 4 000
-        $this->assertSame(10_000.0, $s['month_repair_profit_avg']);     // 20 000 / 2
+        $this->assertSame(6_000.0, $s['month_repair_profit_card']['parts_purchase']);  // 2 × 3 000 au prix d'achat
+        $this->assertSame(4_000.0, $s['month_repair_profit_card']['parts_margin']);
+        $this->assertSame(20_000.0, $s['month_repair_profit_card']['profit']);         // 16 000 + 4 000
+        $this->assertSame(10_000.0, $s['month_repair_profit_card']['avg']);     // 20 000 / 2
         // Part versée au technicien : 16 000 × 40 % − 1 000 de SAV déduit = 5 400.
-        $this->assertSame(5_400.0, $s['month_repair_tech_payout']);
-        $this->assertSame(14_600.0, $s['month_repair_profit_after_tech']);
+        $this->assertSame(5_400.0, $s['month_repair_profit_card']['tech_payout']);
+        $this->assertSame(14_600.0, $s['month_repair_profit_card']['after_tech']);
     }
 
     public function test_profit_card_shows_every_detail_for_the_selected_shop(): void
@@ -131,7 +131,7 @@ final class DashboardRepairProfitTest extends TestCase
 
         $s = app(DashboardService::class)->getRepairStats($this->shop->id);
 
-        $this->assertSame(0.0, $s['month_repair_tech_payout']);
-        $this->assertSame(1_000.0, $s['month_repair_profit_after_tech']);
+        $this->assertSame(0.0, $s['month_repair_profit_card']['tech_payout']);
+        $this->assertSame(1_000.0, $s['month_repair_profit_card']['after_tech']);
     }
 }

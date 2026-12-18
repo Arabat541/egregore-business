@@ -19,6 +19,8 @@ use Illuminate\Support\Facades\Storage;
 
 final class ExpenseService
 {
+    private const REGISTER_METHODS = ['cash', 'mobile_money'];
+
     public function create(array $validated, User $user, ?string $receiptPath): Expense
     {
         $category = ExpenseCategory::where('shop_id', $user->shop_id)
@@ -26,15 +28,16 @@ final class ExpenseService
 
         $status = $category->requires_approval ? 'pending' : 'approved';
 
+        // Espèces et Mobile Money sont comptés à la clôture de caisse : la dépense doit en sortir.
         $cashRegister = null;
-        if ($validated['payment_method'] === 'cash') {
+        if (in_array($validated['payment_method'], self::REGISTER_METHODS, true)) {
             $cashRegister = CashRegister::where('shop_id', $user->shop_id)
                 ->where('user_id', $user->id)
                 ->where('status', 'open')
                 ->first();
 
             if (!$cashRegister) {
-                throw new CashRegisterClosedException('Vous devez avoir une caisse ouverte pour les dépenses en espèces.');
+                throw new CashRegisterClosedException('Vous devez avoir une caisse ouverte pour les dépenses en espèces ou en Mobile Money.');
             }
         }
 
@@ -57,20 +60,8 @@ final class ExpenseService
                 'approved_at'          => $status === 'approved' ? now() : null,
             ]);
 
-            if ($validated['payment_method'] === 'cash' && $status === 'approved' && $cashRegister) {
-                // On ne sort pas plus d'espèces que le tiroir n'en contient.
-                $available = $cashRegister->cashOnHand();
-                if ((float) $validated['amount'] > $available + 0.01) {
-                    throw InsufficientCashException::create((float) $validated['amount'], $available);
-                }
-                $cashRegister->addTransaction(
-                    CashTransaction::TYPE_EXPENSE,
-                    CashTransaction::CATEGORY_EXPENSE,
-                    (float) $validated['amount'],
-                    'cash',
-                    $expense,
-                    "Dépense: {$validated['description']}"
-                );
+            if ($status === 'approved' && $cashRegister) {
+                $this->takeOutOfRegister($expense, $cashRegister);
             }
 
             ActivityLog::log('expense', $expense, null, $expense->toArray(), "Dépense enregistrée: {$expense->reference}");
@@ -128,7 +119,7 @@ final class ExpenseService
                 throw new ExpenseNotPendingException('Cette dépense ne peut pas être approuvée.');
             }
 
-            if ($expense->payment_method === 'cash') {
+            if (in_array($expense->payment_method, self::REGISTER_METHODS, true)) {
                 // L'argent sort quand la dépense est approuvée. Une caisse clôturée ne
                 // bouge plus : on prend la caisse ouverte de la caissière qui a fait la demande.
                 $cashRegister = CashRegister::withoutGlobalScope('shop')->find($expense->cash_register_id);
@@ -142,14 +133,7 @@ final class ExpenseService
                 }
 
                 $expense->cash_register_id = $cashRegister->id;
-                $cashRegister->addTransaction(
-                    CashTransaction::TYPE_EXPENSE,
-                    CashTransaction::CATEGORY_EXPENSE,
-                    (float) $expense->amount,
-                    'cash',
-                    $expense,
-                    "Dépense: {$expense->description}"
-                );
+                $this->takeOutOfRegister($expense, $cashRegister);
             }
 
             $expense->approve($user->id);
@@ -176,5 +160,25 @@ final class ExpenseService
 
             ActivityLog::log('expense', $expense, ['status' => 'pending'], ['status' => 'rejected'], "Dépense rejetée: {$expense->reference}");
         });
+    }
+
+    /** On ne sort pas plus d'espèces que le tiroir n'en contient (le solde Mobile Money du compte n'est pas connu). */
+    private function takeOutOfRegister(Expense $expense, CashRegister $cashRegister): void
+    {
+        if ($expense->payment_method === 'cash') {
+            $available = $cashRegister->cashOnHand();
+            if ((float) $expense->amount > $available + 0.01) {
+                throw InsufficientCashException::create((float) $expense->amount, $available);
+            }
+        }
+
+        $cashRegister->addTransaction(
+            CashTransaction::TYPE_EXPENSE,
+            CashTransaction::CATEGORY_EXPENSE,
+            (float) $expense->amount,
+            $expense->payment_method,
+            $expense,
+            "Dépense: {$expense->description}"
+        );
     }
 }

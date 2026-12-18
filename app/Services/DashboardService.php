@@ -14,7 +14,6 @@ use App\Models\Sale;
 use App\Models\SaleItem;
 use App\Models\SavReplacedPart;
 use App\Models\SavTicket;
-use App\Models\Setting;
 use App\Models\Shop;
 use App\Models\User;
 use App\Services\Reports\FinancialReportService;
@@ -85,7 +84,7 @@ final class DashboardService
         foreach ([
             '_today_purchase_cost', '_month_purchase_cost',
             '_today_sav_cost', '_month_sav_cost',
-            '_today_repair_admin_share', '_month_repair_admin_share_calc',
+            '_today_repair_admin_share',
             '_today_repair_parts', '_today_repair_parts_cost',
         ] as $key) {
             unset($stats[$key]);
@@ -188,9 +187,6 @@ final class DashboardService
     /** @return array<string,mixed> */
     public function getRepairStats(?int $shopId): array
     {
-        $techSharePercent  = (int) Setting::get('technician_labor_share', 50, $shopId);
-        $adminSharePercent = 100 - $techSharePercent;
-
         // delivered_at pour le mois comme pour le jour : repaired_at est null pour
         // les appareils livrés sans passer par « réparé » (ex. non réparable).
         $monthDeliveredRepairs = Repair::where('status', Repair::STATUS_DELIVERED)
@@ -229,27 +225,19 @@ final class DashboardService
 
         return [
             'month_repair_profit_card'       => $profit,
-            'month_repair_count'             => $profit['count'],
-            'month_repair_parts_purchase'    => $profit['parts_purchase'],
-            'month_repair_parts_margin'      => $profit['parts_margin'],
-            'month_repair_profit'            => $profit['profit'],
-            'month_repair_profit_avg'        => $profit['avg'],
-            'month_repair_tech_payout'       => $profit['tech_payout'],
-            'month_repair_profit_after_tech' => $profit['after_tech'],
             'pending_repairs'             => Repair::pending()->when($shopId, fn($q) => $q->where('shop_id', $shopId))->count(),
             'today_repairs'               => Repair::today()->when($shopId, fn($q) => $q->where('shop_id', $shopId))->count(),
             'stale_repairs'               => Repair::pending()
                 ->where('updated_at', '<', now()->subDays(7))
                 ->when($shopId, fn($q) => $q->where('shop_id', $shopId))
                 ->count(),
-            'tech_share_percent'          => $techSharePercent,
+            'tech_share_percent'          => $profit['tech_share_percent'],
             'month_repair_labor'          => $monthRepairLaborTotal,
             'month_repair_parts'          => $monthRepairPartsTotal,
-            'month_repair_admin_share'    => $monthRepairLaborTotal * $adminSharePercent / 100,
-            'month_repair_tech_share'     => $monthRepairLaborTotal * $techSharePercent / 100,
+            // Part de la boutique = main d'œuvre − part technicien, au taux de chaque boutique.
+            'month_repair_admin_share'    => $monthRepairLaborTotal - $this->repairProfit->techShareOf($monthDeliveredRepairs),
             'month_sav_repair_deductions' => $monthSavRepairDeductions,
-            '_today_repair_admin_share'      => $todayRepairLaborTotal * $adminSharePercent / 100,
-            '_month_repair_admin_share_calc' => $monthRepairLaborTotal * $adminSharePercent / 100,
+            '_today_repair_admin_share'      => $todayRepairLaborTotal - $this->repairProfit->techShareOf($todayDeliveredRepairs),
             '_today_repair_parts'            => $todayRepairPartsTotal,
             '_today_repair_parts_cost'       => $todayRepairPartsCost,
         ];

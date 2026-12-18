@@ -97,11 +97,11 @@ final class RepairReportProfitTest extends TestCase
 
         $page = $this->actingAs($this->admin)->get(route('admin.reports.repairs', $this->monthFilters()))->assertOk();
         $p = $page->viewData('repairProfit');
-        $this->assertSame($dash['month_repair_count'], $p['count']);
-        $this->assertSame($dash['month_repair_profit'], $p['profit']);
-        $this->assertSame($dash['month_repair_profit_avg'], $p['avg']);
-        $this->assertSame($dash['month_repair_tech_payout'], $p['tech_payout']);
-        $this->assertSame($dash['month_repair_profit_after_tech'], $p['after_tech']);
+        $this->assertSame($dash['month_repair_profit_card']['count'], $p['count']);
+        $this->assertSame($dash['month_repair_profit_card']['profit'], $p['profit']);
+        $this->assertSame($dash['month_repair_profit_card']['avg'], $p['avg']);
+        $this->assertSame($dash['month_repair_profit_card']['tech_payout'], $p['tech_payout']);
+        $this->assertSame($dash['month_repair_profit_card']['after_tech'], $p['after_tech']);
 
         $page->assertSeeInOrder([
             'Bénéfice réparations', '20 000',

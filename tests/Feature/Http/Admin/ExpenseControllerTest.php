@@ -52,7 +52,7 @@ final class ExpenseControllerTest extends TestCase
     {
         $register = CashRegister::create([
             'shop_id' => $this->shop->id, 'user_id' => $this->admin->id, 'date' => today(),
-            'opening_balance' => 0, 'status' => 'open', 'opened_at' => now(),
+            'opening_balance' => 10_000, 'status' => 'open', 'opened_at' => now(),
         ]);
         $expense = Expense::create([
             'shop_id' => $this->shop->id, 'user_id' => $this->admin->id,
@@ -82,7 +82,7 @@ final class ExpenseControllerTest extends TestCase
     {
         return CashRegister::create([
             'shop_id' => $this->shop->id, 'user_id' => $user->id, 'date' => $date,
-            'opening_balance' => 0, 'status' => $status, 'opened_at' => now(),
+            'opening_balance' => 10_000, 'status' => $status, 'opened_at' => now(),
             'closed_at' => $status === 'closed' ? now() : null,
         ]);
     }
@@ -97,7 +97,7 @@ final class ExpenseControllerTest extends TestCase
         $this->actingAs($this->admin)->post(route('admin.expenses.approve', $expense))->assertSessionHasNoErrors();
 
         $this->assertSame(0, $closed->transactions()->count());             // caisse clôturée intacte
-        $this->assertSame(-2_500.0, $today->fresh()->calculated_balance);   // la sortie est ici
+        $this->assertSame(7_500.0, $today->fresh()->calculated_balance);    // la sortie est ici
         $this->assertSame($today->id, $expense->fresh()->cash_register_id);
         $this->assertSame('approved', $expense->fresh()->status);
     }
@@ -112,6 +112,35 @@ final class ExpenseControllerTest extends TestCase
 
         $this->assertSame('pending', $expense->fresh()->status);
         $this->assertSame(0, CashTransaction::count());
+    }
+
+    public function test_approving_a_cash_expense_larger_than_the_drawer_is_refused(): void
+    {
+        $cashier = User::factory()->create(['shop_id' => $this->shop->id, 'is_active' => true]);
+        $open    = $this->registerFor($cashier, 'open', today());      // 10 000 F dans le tiroir
+        $expense = $this->pendingCashExpense($cashier, $open);
+        $expense->update(['amount' => 50_000]);
+
+        $this->actingAs($this->admin)->post(route('admin.expenses.approve', $expense))->assertSessionHasErrors('error');
+
+        $this->assertSame('pending', $expense->fresh()->status);
+        $this->assertSame(0, CashTransaction::count());
+    }
+
+    public function test_approving_a_mobile_money_expense_takes_it_out_of_the_register(): void
+    {
+        $cashier = User::factory()->create(['shop_id' => $this->shop->id, 'is_active' => true]);
+        $open    = $this->registerFor($cashier, 'open', today());
+        $expense = $this->pendingCashExpense($cashier, $open);
+        $expense->update(['payment_method' => 'mobile_money']);
+
+        $this->actingAs($this->admin)->post(route('admin.expenses.approve', $expense))->assertSessionHasNoErrors();
+
+        $tx = CashTransaction::firstOrFail();
+        $this->assertSame(CashTransaction::TYPE_EXPENSE, $tx->type);
+        $this->assertSame('mobile_money', $tx->payment_method);
+        $this->assertSame(2_500.0, (float) $tx->amount);
+        $this->assertSame('approved', $expense->fresh()->status);
     }
 
     public function test_simultaneous_approvals_only_take_the_cash_once(): void

@@ -18,6 +18,10 @@ use Illuminate\Support\Facades\DB;
 
 final class FinancialReportService
 {
+    public function __construct(
+        private readonly RepairProfitService $repairProfit,
+    ) {}
+
     // ──────────────────────────────────────────────────────────────
     //  Revenus
     // ──────────────────────────────────────────────────────────────
@@ -81,6 +85,7 @@ final class FinancialReportService
     }
 
     /** Réparations livrées dans la période : base du CA et de la commission technicien. */
+    /** @return \Illuminate\Database\Eloquent\Builder<Repair> */
     private function deliveredRepairs(string $start, string $end, ?int $shopId): \Illuminate\Database\Eloquent\Builder
     {
         return Repair::withoutGlobalScope('shop')
@@ -173,10 +178,11 @@ final class FinancialReportService
         )->sum(DB::raw('repair_parts.quantity * repair_parts.purchase_cost'));
         $costOfGoodsSold += $repairPartsCost;
 
-        // La main d'œuvre est partagée : le technicien perçoit technician_labor_share %
-        // (les pièces de rechange sont des ventes séparées, non impactées)
-        $techShare            = (int) \App\Models\Setting::get('technician_labor_share', 50, $shopId) / 100;
-        $technicianCommission = round($repairsRevenue * $techShare, 2);
+        // La main d'œuvre est partagée : le technicien perçoit technician_labor_share %,
+        // au taux de la boutique de chaque réparation (les pièces ne sont pas concernées).
+        $technicianCommission = round($this->repairProfit->techShareOf(
+            $this->deliveredRepairs($start, $end, $shopId)->get(['shop_id', 'labor_cost'])
+        ), 2);
 
         // Bonus fidélité versés sur la période (espèces ou déduits de la dette) : une charge
         // réelle. Les revendeurs sont communs à toutes les boutiques, donc un bonus ne se

@@ -4,50 +4,35 @@ declare(strict_types=1);
 
 namespace App\Services;
 
-use App\Models\Repair;
-use App\Models\SavReplacedPart;
-use App\Models\Setting;
 use App\Models\User;
+use App\Services\Reports\RepairProfitService;
 
 final class TechnicianDashboardService
 {
+    public function __construct(
+        private readonly RepairProfitService $repairProfit,
+    ) {}
+
     /**
      * CA du technicien = part sur la main d'œuvre des réparations livrées,
      * net des déductions SAV (pièces défectueuses remplacées à sa charge).
-     * Comptée à la date de livraison, comme sur le tableau de bord admin.
+     * Même calcul que la « Part technicien » du tableau de bord admin (service partagé).
      *
      * @return array<string,mixed>
      */
     public function getStats(User $technician): array
     {
-        $techSharePercent = (int) Setting::get('technician_labor_share', 50);
-        $techShare        = $techSharePercent / 100;
-
-        $laborDayTotal = Repair::forTechnician($technician->id)
-            ->where('status', Repair::STATUS_DELIVERED)
-            ->whereDate('delivered_at', today())
-            ->sum('labor_cost');
-        $caDayBrut = $laborDayTotal * $techShare;
-
-        $savDeductionDay = SavReplacedPart::forTechnicianToday($technician->id)->sum('defective_part_cost');
-
-        $laborMonthTotal = Repair::forTechnician($technician->id)
-            ->where('status', Repair::STATUS_DELIVERED)
-            ->whereMonth('delivered_at', now()->month)
-            ->whereYear('delivered_at', now()->year)
-            ->sum('labor_cost');
-        $caMonthBrut = $laborMonthTotal * $techShare;
-
-        $savDeductionMonth = SavReplacedPart::forTechnicianMonth($technician->id)->sum('defective_part_cost');
+        $day   = $this->repairProfit->forPeriod(today()->toDateString(), today()->toDateString(), null, $technician->id);
+        $month = $this->repairProfit->forPeriod(now()->startOfMonth()->toDateString(), now()->endOfMonth()->toDateString(), null, $technician->id);
 
         return [
-            'ca_day'              => max(0, $caDayBrut - $savDeductionDay),
-            'ca_day_brut'         => $caDayBrut,
-            'sav_deduction_day'   => $savDeductionDay,
-            'ca_month'            => max(0, $caMonthBrut - $savDeductionMonth),
-            'ca_month_brut'       => $caMonthBrut,
-            'sav_deduction_month' => $savDeductionMonth,
-            'tech_share_percent'  => $techSharePercent,
+            'ca_day'              => $day['tech_payout'],
+            'ca_day_brut'         => $day['tech_share'],
+            'sav_deduction_day'   => $day['sav_deducted'],
+            'ca_month'            => $month['tech_payout'],
+            'ca_month_brut'       => $month['tech_share'],
+            'sav_deduction_month' => $month['sav_deducted'],
+            'tech_share_percent'  => $month['tech_share_percent'],
         ];
     }
 }

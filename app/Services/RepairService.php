@@ -10,6 +10,7 @@ use App\Exceptions\CashRegisterClosedException;
 use App\Exceptions\Repair\RepairAlreadyPaidException;
 use App\Exceptions\Repair\RepairNotCancellableException;
 use App\Exceptions\Repair\RepairPartsLockedException;
+use App\Exceptions\Repair\RepairPriceBelowPartsException;
 use App\Models\ActivityLog;
 use App\Models\CashRegister;
 use App\Models\CashTransaction;
@@ -49,6 +50,9 @@ final class RepairService
             $finalCost = (!empty($validated['final_cost']) && $validated['final_cost'] > 0)
                 ? (float) $validated['final_cost']
                 : ($laborCost + $partsCost);
+            if ($finalCost < $partsCost) {
+                throw RepairPriceBelowPartsException::create($partsCost);
+            }
 
             // Le CA rapporté = labor_cost + parts_cost : la main d'œuvre absorbe
             // tout écart entre le final_cost saisi et la somme labor + pièces,
@@ -356,6 +360,14 @@ final class RepairService
         }
 
         return DB::transaction(function () use ($repair, $validated, $userId): RepairPart {
+            // Verrou + relecture, comme le retrait : une livraison faite pendant que le
+            // technicien avait la fiche ouverte ne reçoit plus de pièce (sa vente resterait à crédit).
+            Repair::withoutGlobalScopes()->whereKey($repair->id)->lockForUpdate()->first();
+            $repair->refresh();
+            if (!$repair->canAddParts()) {
+                throw new RepairPartsLockedException();
+            }
+
             $partData = [
                 'repair_id'  => $repair->id,
                 'quantity'   => (int) $validated['quantity'],

@@ -22,7 +22,7 @@
     @if(!$openCashRegister)
         <div class="alert alert-warning">
             <i class="bi bi-exclamation-triangle me-2"></i>
-            <strong>Attention:</strong> Vous n'avez pas de caisse ouverte. Les dépenses en espèces ne pourront pas être enregistrées.
+            <strong>Attention:</strong> Vous n'avez pas de caisse ouverte. Les dépenses en espèces ou en Mobile Money ne pourront pas être enregistrées.
         </div>
     @endif
 
@@ -227,7 +227,7 @@
                             <li>Enregistrez chaque dépense le jour même</li>
                             <li>Gardez une copie des reçus importants</li>
                             <li>Précisez toujours le bénéficiaire</li>
-                            <li>Les dépenses en espèces sont déduites de la caisse</li>
+                            <li>Les dépenses en espèces et en Mobile Money sont déduites de la caisse</li>
                         </ul>
                     </div>
                 </div>

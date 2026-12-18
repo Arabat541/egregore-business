@@ -30,6 +30,11 @@ final class DashboardControllerTest extends TestCase
         $this->customer = Customer::factory()->create(['shop_id' => $this->shop->id]);
     }
 
+    public function test_sav_deductions_page_opens(): void
+    {
+        $this->actingAs($this->technician)->get(route('technician.sav-deductions'))->assertOk();
+    }
+
     public function test_guest_is_redirected_to_login(): void
     {
         $response = $this->get(route('technician.dashboard'));
