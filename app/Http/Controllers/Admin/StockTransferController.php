@@ -4,13 +4,19 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Exceptions\HasHttpStatus;
 use App\Exceptions\StockTransfer\TransferCannotBeCancelledException;
 use App\Http\Controllers\Controller;
 use App\Models\StockTransfer;
 use App\Models\Shop;
+use App\Models\Product;
+use App\Models\Notification;
+use App\Models\User;
+use App\Services\NotificationService;
 use App\Services\StockTransferService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class StockTransferController extends Controller
 {
@@ -58,6 +64,96 @@ class StockTransferController extends Controller
         $shops = Shop::orderBy('name')->get();
         
         return view('admin.stock-transfers.index', compact('transfers', 'shops'));
+    }
+
+    /**
+     * Formulaire de création d'un transfert
+     */
+    public function create()
+    {
+        $shops = Shop::orderBy('name')->get();
+        
+        return view('admin.stock-transfers.create', compact('shops'));
+    }
+
+    /**
+     * Récupérer les produits d'une boutique (API)
+     */
+    public function getShopProducts(Shop $shop)
+    {
+        $products = Product::where('shop_id', $shop->id)
+            ->where('quantity_in_stock', '>', 0)
+            ->with('category')
+            ->orderBy('name')
+            ->get()
+            ->map(function($product) {
+                return [
+                    'id' => $product->id,
+                    'name' => $product->name,
+                    'sku' => $product->sku,
+                    'category' => $product->category->name ?? '-',
+                    'quantity' => $product->quantity_in_stock,
+                    'purchase_price' => $product->purchase_price,
+                    'normal_price' => $product->normal_price,
+                ];
+            });
+        
+        return response()->json($products);
+    }
+
+    /**
+     * Enregistrer un nouveau transfert
+     */
+    public function store(Request $request, NotificationService $notifications)
+    {
+        $request->validate([
+            'from_shop_id'           => 'required|exists:shops,id',
+            'to_shop_id'             => 'required|exists:shops,id|different:from_shop_id',
+            'items'                  => 'required|array|min:1',
+            'items.*.product_id'     => 'required|exists:products,id',
+            'items.*.quantity'       => 'required|integer|min:1',
+            'notes'                  => 'nullable|string|max:1000',
+        ]);
+
+        // Un même produit sur deux lignes : on contrôle le stock sur la quantité cumulée.
+        $quantities = collect($request->items)->groupBy('product_id')->map(fn ($lines) => $lines->sum('quantity'));
+
+        foreach ($quantities as $productId => $quantity) {
+            $product = Product::where('id', $productId)
+                ->where('shop_id', $request->from_shop_id)
+                ->first();
+
+            if (!$product) {
+                return back()->withInput()->with('error', "Un produit sélectionné n'appartient pas à la boutique source.");
+            }
+
+            if ($product->quantity_in_stock < $quantity) {
+                return back()->withInput()->with('error', "Stock insuffisant pour {$product->name}. Disponible: {$product->quantity_in_stock}");
+            }
+        }
+
+        try {
+            // L'admin envoie directement : créé et expédié ensemble, la boutique destination réceptionne.
+            $transfer = DB::transaction(function () use ($request): StockTransfer {
+                $transfer = $this->transferService->create((int) $request->from_shop_id, (int) $request->to_shop_id, Auth::id(), $request->items, $request->notes);
+                $this->transferService->ship($transfer, Auth::id());
+
+                return $transfer;
+            });
+
+            $cashiers = User::role('caissiere')->where('shop_id', $transfer->to_shop_id)->where('is_active', true)->get();
+            $notifications->createForUsers($cashiers, Notification::TYPE_STOCK_TRANSFER_REQUESTED, 'Pièces en route',
+                "L'administration vous envoie {$transfer->total_items} article(s) depuis {$transfer->fromShop->name}. Confirmez la réception à leur arrivée.",
+                route('cashier.stock-transfers.show', $transfer), $transfer);
+
+            return redirect()->route('admin.stock-transfers.show', $transfer)
+                ->with('success', "Transfert {$transfer->reference} envoyé : le stock a quitté {$transfer->fromShop->name}, {$transfer->toShop->name} doit confirmer la réception.");
+
+        } catch (HasHttpStatus $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            return back()->withInput()->with('error', $this->handleException($e, 'Erreur lors de la création du transfert'));
+        }
     }
 
     /** Liste des transferts en PDF, avec les filtres de l'écran. */

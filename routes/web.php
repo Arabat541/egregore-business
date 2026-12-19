@@ -280,9 +280,12 @@ Route::prefix('admin')
         });
 
         // ==================== TRANSFERTS INTER-BOUTIQUES ====================
-        // Lecture seule + annulation en secours : les caissières envoient, expédient et réceptionnent.
+        // Admin : consulte, envoie directement (stock parti tout de suite) et annule en secours ; les caissières expédient et réceptionnent.
         Route::prefix('stock-transfers')->name('stock-transfers.')->group(function () {
             Route::get('/', [\App\Http\Controllers\Admin\StockTransferController::class, 'index'])->name('index');
+            Route::get('/create', [\App\Http\Controllers\Admin\StockTransferController::class, 'create'])->name('create');
+            Route::post('/', [\App\Http\Controllers\Admin\StockTransferController::class, 'store'])->name('store');
+            Route::get('/shop/{shop}/products', [\App\Http\Controllers\Admin\StockTransferController::class, 'getShopProducts'])->name('shop-products');
             Route::get('/pdf', [\App\Http\Controllers\Admin\StockTransferController::class, 'pdf'])->name('pdf');
             Route::get('/{stockTransfer}/bon', [\App\Http\Controllers\Admin\StockTransferController::class, 'slip'])->name('slip');
             Route::get('/{stockTransfer}', [\App\Http\Controllers\Admin\StockTransferController::class, 'show'])->name('show');
