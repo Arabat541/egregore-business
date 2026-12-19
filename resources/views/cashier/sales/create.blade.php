@@ -155,10 +155,6 @@
                             @endforeach
                         </select>
                     </div>
-                    <div class="form-check mb-3 d-none" id="creditSection">
-                        <input class="form-check-input" type="checkbox" name="is_credit" id="isCredit" value="1">
-                        <label class="form-check-label" for="isCredit">Vente à crédit (laisser un reste dû)</label>
-                    </div>
                     <div>
                         <label class="form-label fw-semibold">Notes</label>
                         <textarea aria-label="Notes" class="form-control" name="notes" rows="2" placeholder="Notes optionnelles…"></textarea>
@@ -167,6 +163,13 @@
 
                 {{-- Montant reçu + monnaie --}}
                 <div class="col-md-3">
+                    {{-- Réparateur : à cocher d'un coup d'œil, juste avant de saisir le montant reçu --}}
+                    <div class="form-check form-switch border border-2 border-warning rounded bg-warning-subtle py-2 ps-5 pe-3 mb-3 d-none" id="creditSection">
+                        <input class="form-check-input" type="checkbox" role="switch" name="is_credit" id="isCredit" value="1"
+                               style="width:3em; height:1.5em; cursor:pointer;">
+                        <label class="form-check-label fw-bold fs-5 ms-2" for="isCredit" style="cursor:pointer;">Vente à crédit</label>
+                        <div class="small text-muted ms-2">Laisser un reste dû au réparateur</div>
+                    </div>
                     <label for="paidAmount" class="form-label fw-semibold fs-5">Montant reçu (FCFA)</label>
                     <input type="number" class="form-control form-control-lg" name="paid_amount"
                            id="paidAmount" value="0" min="0" style="font-size:1.3rem;">
