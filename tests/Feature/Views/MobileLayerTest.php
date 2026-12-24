@@ -102,6 +102,17 @@ final class MobileLayerTest extends TestCase
         }
     }
 
+    public function test_every_page_head_shows_the_logo_in_the_browser_tab(): void
+    {
+        $this->assertSame('image/vnd.microsoft.icon', getimagesize(public_path('favicon.ico'))['mime'] ?? null);
+
+        foreach (['layouts/app', 'storefront/layouts/app', 'auth/login', 'auth/two-factor', 'public/repair-tracking',
+            'public/sale-tracking', 'public/reseller-portal/login', 'public/reseller-portal/dashboard'] as $view) {
+            $this->assertStringContainsString('<link rel="icon" href="{{ asset(\'favicon.ico\') }}?v=2">',
+                (string) file_get_contents(resource_path("views/{$view}.blade.php")), $view);
+        }
+    }
+
     public function test_login_page_offers_the_installation(): void
     {
         $this->get(route('login'))->assertOk()
