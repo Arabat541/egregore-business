@@ -54,6 +54,13 @@ final class MobileLayerTest extends TestCase
         $this->assertStringContainsString('.mobile-action-bar', (string) file_get_contents(public_path('css/mobile.css')));
     }
 
+    /** Étape 4 : cartes de chiffres en grille de deux au téléphone ; raccourcis de période visibles hors des filtres repliés. */
+    public function test_mobile_layer_has_kpi_grid_and_keeps_period_shortcuts(): void
+    {
+        $this->assertStringContainsString(':has(> .card, > a > .card)', (string) file_get_contents(public_path('css/mobile.css')));
+        $this->assertStringContainsString('data-mobile-keep', (string) file_get_contents(public_path('js/mobile.js')));
+    }
+
     /** Sous 16 px, Safari iPhone zoome à chaque toucher d'un champ : la règle doit viser aussi les tailles -sm, au téléphone seulement. */
     public function test_mobile_css_prevents_ios_zoom_on_fields(): void
     {

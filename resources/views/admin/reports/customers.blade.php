@@ -35,7 +35,7 @@
     <!-- Filtres de période -->
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body">
-            <form method="GET" class="row g-3 align-items-end">
+            <form data-mobile-filters method="GET" class="row g-3 align-items-end">
                 @if(isset($shops) && $shops->count() > 0)
                 <div class="col-md-2">
                     <label class="form-label">Boutique</label>
@@ -78,7 +78,7 @@
                     </a>
                 </div>
                 <div class="col-md-3 text-end">
-                    <div class="btn-group btn-group-sm">
+                    <div class="btn-group btn-group-sm" data-mobile-keep>
                         <a href="?start_date={{ now()->startOfMonth()->format('Y-m-d') }}&end_date={{ now()->format('Y-m-d') }}{{ isset($shopId) ? '&shop_id='.$shopId : '' }}" class="btn btn-outline-danger">Mois</a>
                         <a href="?start_date={{ now()->startOfQuarter()->format('Y-m-d') }}&end_date={{ now()->format('Y-m-d') }}{{ isset($shopId) ? '&shop_id='.$shopId : '' }}" class="btn btn-outline-danger">Trimestre</a>
                         <a href="?start_date={{ now()->startOfYear()->format('Y-m-d') }}&end_date={{ now()->format('Y-m-d') }}{{ isset($shopId) ? '&shop_id='.$shopId : '' }}" class="btn btn-outline-danger">Année</a>

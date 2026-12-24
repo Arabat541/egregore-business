@@ -38,7 +38,7 @@
     <!-- Filtres de période -->
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body">
-            <form method="GET" class="row g-3 align-items-end">
+            <form data-mobile-filters method="GET" class="row g-3 align-items-end">
                 @if(isset($shops) && $shops->count() > 0)
                 <div class="col-md-2">
                     <label class="form-label">Boutique</label>
@@ -92,7 +92,7 @@
                     </a>
                 </div>
                 <div class="col-12">
-                    <div class="btn-group btn-group-sm">
+                    <div class="btn-group btn-group-sm" data-mobile-keep>
                         <a href="?start_date={{ now()->startOfDay()->format('Y-m-d') }}&end_date={{ now()->format('Y-m-d') }}{{ isset($shopId) ? '&shop_id='.$shopId : '' }}" class="btn btn-outline-primary">Aujourd'hui</a>
                         <a href="?start_date={{ now()->startOfWeek()->format('Y-m-d') }}&end_date={{ now()->format('Y-m-d') }}{{ isset($shopId) ? '&shop_id='.$shopId : '' }}" class="btn btn-outline-primary">Semaine</a>
                         <a href="?start_date={{ now()->startOfMonth()->format('Y-m-d') }}&end_date={{ now()->format('Y-m-d') }}{{ isset($shopId) ? '&shop_id='.$shopId : '' }}" class="btn btn-outline-primary">Mois</a>

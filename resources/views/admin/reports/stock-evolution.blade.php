@@ -28,7 +28,7 @@
 
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body">
-            <form method="GET" class="row g-3 align-items-end">
+            <form data-mobile-filters method="GET" class="row g-3 align-items-end">
                 <div class="col-md-3">
                     <label class="form-label">Boutique</label>
                     <select name="shop_id" class="form-select" aria-label="Boutique">

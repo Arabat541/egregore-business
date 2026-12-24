@@ -112,6 +112,15 @@
         });
         box.parentNode.insertBefore(button, box);
         box.classList.add('mobile-filters');
+        // Raccourcis de période ([data-mobile-keep]) : une copie reste visible au-dessus du bouton.
+        box.querySelectorAll('[data-mobile-keep]').forEach(function (keep) {
+            var copy = keep.cloneNode(true);
+            copy.removeAttribute('data-mobile-keep');
+            var row = document.createElement('div');
+            row.className = 'mobile-scroll-x mb-2 d-md-none';
+            row.appendChild(copy);
+            box.parentNode.insertBefore(row, button);
+        });
     }
 
     /* ── Sections repliables : toucher l'en-tête d'une carte [data-mobile-collapse]. ── */

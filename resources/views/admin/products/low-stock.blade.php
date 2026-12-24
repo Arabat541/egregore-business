@@ -19,7 +19,7 @@
     </div>
 </div>
 
-<form method="GET" class="card card-body mb-4">
+<form data-mobile-filters method="GET" class="card card-body mb-4">
     <div class="row g-2 align-items-end">
         <div class="col-md-4">
             <label class="form-label small" for="f-shop">Boutique</label>

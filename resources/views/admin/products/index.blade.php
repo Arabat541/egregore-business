@@ -44,7 +44,7 @@
 <!-- Filtres -->
 <div class="card mb-4">
     <div class="card-body">
-        <form action="{{ route('admin.products.index') }}" method="GET" class="row g-3">
+        <form data-mobile-filters action="{{ route('admin.products.index') }}" method="GET" class="row g-3">
             <div class="col-md-2">
                 <input type="text" class="form-control" name="search" 
                        placeholder="Rechercher..." value="{{ request('search') }}">

@@ -195,6 +195,22 @@
     /* Petits boutons des pieds de carte et des listes : assez grands pour le doigt. */
     .card-footer .btn-sm, .list-group-item .btn-sm { min-height: 44px; padding: .5rem 1rem; }
 
+    /* Bouton « Filtres » posé dans la carte de filtres : pas de marge en trop sous lui. */
+    .card-body > .mobile-filters-toggle, .card > .mobile-filters-toggle { margin-bottom: 0 !important; }
+    .mobile-filters-toggle + .mobile-filters-open { margin-top: .75rem; }
+
+    /* Petites cartes de chiffres (col-md-3 ou colonnes égales sur ordinateur ; les col-lg-3, plus riches, restent pleine largeur) : deux par ligne au téléphone. */
+    .row:has(> :is(.col, .col-md-3) ~ :is(.col, .col-md-3))
+        > :is(.col, .col-md-3):has(> .card, > a > .card) {
+        flex: 0 0 50%;
+        max-width: 50%;
+    }
+    .row > :is(.col, .col-md-3):has(> .card, > a > .card) .card-body { padding: .75rem; }
+    .row > :is(.col, .col-md-3):has(> .card, > a > .card) h6 { font-size: .78rem; }
+    .row > :is(.col, .col-md-3):has(> .card, > a > .card) :is(h2, h3) { font-size: 1.1rem; }
+    .row > :is(.col, .col-md-3):has(> .card, > a > .card) .rounded-circle { padding: .4rem !important; }
+    .row > :is(.col, .col-md-3):has(> .card, > a > .card) .card-body i:is(.fs-1, .fs-2, .fs-3, .fs-4, [style*="font-size"]) { font-size: 1.1rem !important; }
+
     .mobile-amount { font-size: 2rem !important; font-weight: 700; text-align: center; }
     .stat-card h3 { font-size: 1.25rem; }
 }

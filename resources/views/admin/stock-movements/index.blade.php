@@ -55,7 +55,7 @@
 <!-- Filtres -->
 <div class="card mb-4">
     <div class="card-body">
-        <form action="{{ route('admin.stock-movements.index') }}" method="GET" class="row g-3">
+        <form data-mobile-filters action="{{ route('admin.stock-movements.index') }}" method="GET" class="row g-3">
             <div class="col-md-2">
                 <label class="form-label">Boutique</label>
                 <select aria-label="Boutique" name="shop_id" class="form-select">
