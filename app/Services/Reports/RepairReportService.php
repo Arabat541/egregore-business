@@ -45,8 +45,44 @@ final class RepairReportService
         return $q;
     }
 
-    /** Main-d'œuvre comptée en CA : les réparations annulées ne rapportent rien. */
-    private const REVENUE_SQL = "SUM(CASE WHEN status <> 'cancelled' THEN labor_cost ELSE 0 END)";
+    /**
+     * CA réparations = main d'œuvre des réparations LIVRÉES dans la période (date de livraison),
+     * la même règle que le rapport financier et les tableaux de bord. Les nombres de fiches,
+     * eux, restent comptés à la création (baseQuery).
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<Repair>
+     */
+    private function deliveredQuery(string $start, string $end, ?int $shopId): \Illuminate\Database\Eloquent\Builder
+    {
+        $q = Repair::withoutGlobalScope('shop')
+            ->where('status', Repair::STATUS_DELIVERED)
+            ->whereBetween('delivered_at', [$start, $end . ' 23:59:59']);
+        if ($shopId) $q->where('shop_id', $shopId);
+
+        return $this->applyFilters($q);
+    }
+
+    /**
+     * Ajoute à chaque ligne de $rows (comptée à la création) le CA livré du même groupe ;
+     * un groupe qui n'a que des livraisons (fiche créée avant la période) devient une ligne à 0 fiche.
+     *
+     * @param Collection<int, \Illuminate\Database\Eloquent\Model> $rows
+     * @param Collection<int|string, float> $revenue  CA livré par clé de groupe
+     * @return Collection<int, \Illuminate\Database\Eloquent\Model>
+     */
+    private function withDeliveredRevenue(Collection $rows, string $key, Collection $revenue, string $field, string $countField): Collection
+    {
+        $rows = $rows->keyBy($key);
+        foreach ($revenue as $group => $amount) {
+            if (!$rows->has($group)) {
+                $rows[$group] = new Repair();
+                $rows[$group]->setAttribute($key, $group);
+                $rows[$group]->setAttribute($countField, 0);
+            }
+        }
+
+        return $rows->each(fn ($row, $group) => $row->setAttribute($field, (float) ($revenue[$group] ?? 0)))->values();
+    }
 
     // ──────────────────────────────────────────────────────────────
     //  KPIs
@@ -66,7 +102,7 @@ final class RepairReportService
         $q = $this->baseQuery($start, $end, $shopId);
 
         $totalRepairs    = (clone $q)->count();
-        $totalRevenue    = (float) (clone $q)->where('status', '!=', Repair::STATUS_CANCELLED)->sum('labor_cost');
+        $totalRevenue    = (float) $this->deliveredQuery($start, $end, $shopId)->sum('labor_cost');
         $deliveredCount  = (clone $q)->where('status', 'delivered')->count();
         $successRate     = $totalRepairs > 0 ? round(($deliveredCount / $totalRepairs) * 100, 1) : 0.0;
         // Calcul en PHP plutôt que TIMESTAMPDIFF() (MySQL uniquement, absent de
@@ -99,24 +135,30 @@ final class RepairReportService
 
     public function getByDay(string $start, string $end, ?int $shopId): Collection
     {
-        return $this->baseQuery($start, $end, $shopId)
-            ->select(
-                DB::raw('DATE(created_at) as date'),
-                DB::raw('COUNT(*) as count'),
-                DB::raw(self::REVENUE_SQL . ' as total'),
-            )
+        $counts = $this->baseQuery($start, $end, $shopId)
+            ->select(DB::raw('DATE(created_at) as date'), DB::raw('COUNT(*) as count'))
             ->groupBy('date')
-            ->orderBy('date')
             ->get();
+        $revenue = $this->deliveredQuery($start, $end, $shopId)
+            ->select(DB::raw('DATE(delivered_at) as date'), DB::raw('SUM(labor_cost) as total'))
+            ->groupBy('date')
+            ->pluck('total', 'date');
+
+        return $this->withDeliveredRevenue($counts, 'date', $revenue, 'total', 'count')->sortBy('date')->values();
     }
 
     public function getByDevice(string $start, string $end, ?int $shopId): Collection
     {
-        return $this->baseQuery($start, $end, $shopId)
-            ->select('device_type', DB::raw('COUNT(*) as count'), DB::raw(self::REVENUE_SQL . ' as total'))
+        $counts = $this->baseQuery($start, $end, $shopId)
+            ->select('device_type', DB::raw('COUNT(*) as count'))
             ->groupBy('device_type')
-            ->orderByDesc('count')
             ->get();
+        $revenue = $this->deliveredQuery($start, $end, $shopId)
+            ->select('device_type', DB::raw('SUM(labor_cost) as total'))
+            ->groupBy('device_type')
+            ->pluck('total', 'device_type');
+
+        return $this->withDeliveredRevenue($counts, 'device_type', $revenue, 'total', 'count')->sortByDesc('count')->values();
     }
 
     public function getByBrand(string $start, string $end, ?int $shopId, int $limit = 10): Collection
@@ -197,7 +239,7 @@ final class RepairReportService
         $this->applyFilters($q); // même technicien, même statut que la période comparée
 
         $n1Repairs   = (clone $q)->count();
-        $n1Revenue   = (float) (clone $q)->where('status', '!=', Repair::STATUS_CANCELLED)->sum('labor_cost');
+        $n1Revenue   = (float) $this->deliveredQuery($n1Start, $n1End, $shopId)->sum('labor_cost');
         $n1RepGrowth = $n1Revenue > 0
             ? round((($totalRevenue - $n1Revenue) / $n1Revenue) * 100, 1)
             : null;
@@ -211,16 +253,24 @@ final class RepairReportService
 
     public function getTechnicianPerformancePdf(string $start, string $end, ?int $shopId): Collection
     {
-        return $this->baseQuery($start, $end, $shopId)
+        $counts = $this->baseQuery($start, $end, $shopId)
             ->whereNotNull('technician_id')
-            ->with('technician')
             ->select(
                 'technician_id',
                 DB::raw('COUNT(*) as total_repairs'),
                 DB::raw('SUM(CASE WHEN status = "delivered" THEN 1 ELSE 0 END) as completed'),
-                DB::raw(self::REVENUE_SQL . ' as total_revenue'),
             )
             ->groupBy('technician_id')
             ->get();
+        $revenue = $this->deliveredQuery($start, $end, $shopId)
+            ->whereNotNull('technician_id')
+            ->select('technician_id', DB::raw('SUM(labor_cost) as total'))
+            ->groupBy('technician_id')
+            ->pluck('total', 'technician_id');
+
+        $rows = $this->withDeliveredRevenue($counts, 'technician_id', $revenue, 'total_revenue', 'total_repairs');
+        $rows->each(fn ($row) => $row->setAttribute('completed', $row->completed ?? 0));
+
+        return (new \Illuminate\Database\Eloquent\Collection($rows->all()))->load('technician');
     }
 }

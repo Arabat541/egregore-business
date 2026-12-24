@@ -54,6 +54,10 @@ final class RepairReportServiceTest extends TestCase
         if ($createdAt) {
             $repair->forceFill(['created_at' => $createdAt])->save();
         }
+        // Une réparation livrée a toujours sa date de livraison (base du CA réparations).
+        if ($repair->status === 'delivered' && !$repair->delivered_at) {
+            $repair->forceFill(['delivered_at' => now()])->save();
+        }
 
         return $repair;
     }

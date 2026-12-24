@@ -108,6 +108,11 @@ tfoot td.num { text-align: right; }
             <tr><td>% Marge</td><td class="num">{{ $profitMargin }} %</td></tr>
         </tbody>
         <tfoot>
+            {{-- Du résultat des ventes au bénéfice : chaque terme du calcul, pour que l'addition tombe juste. --}}
+            <tr><td>CA Réparations (MO)</td><td class="num" style="color:#198754">+{{ number_format($repairsRevenue, 0, ',', ' ') }}</td></tr>
+            <tr><td>Part technicien</td><td class="num" style="color:#dc3545">-{{ number_format($technicianCommission, 0, ',', ' ') }}</td></tr>
+            <tr><td>Pertes S.A.V</td><td class="num" style="color:#dc3545">-{{ number_format($savTotalImpact, 0, ',', ' ') }}</td></tr>
+            <tr><td>Dépenses</td><td class="num" style="color:#dc3545">-{{ number_format($totalExpenses, 0, ',', ' ') }}</td></tr>
             @if(($loyaltyBonuses ?? 0) > 0)
                 <tr><td>Bonus fidélité versés</td><td class="num" style="color:#dc3545">-{{ number_format($loyaltyBonuses, 0, ',', ' ') }}</td></tr>
             @endif

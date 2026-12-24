@@ -485,7 +485,7 @@ final class RepairControllerTest extends TestCase
     /** La tuile « CA réparations du jour » ne compte pas les réparations annulées. */
     public function test_revenue_tile_excludes_cancelled_repairs(): void
     {
-        $this->makeRepair();
+        $this->makeRepair(['status' => Repair::STATUS_DELIVERED, 'delivered_at' => now()]);
         $this->makeRepair(['status' => Repair::STATUS_CANCELLED, 'labor_cost' => 7_000]);
 
         $stats = $this->actingAs($this->cashier)->get(route('cashier.repairs.index'))->viewData('stats');

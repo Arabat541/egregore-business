@@ -180,6 +180,13 @@
                                     <i class="bi bi-dash fs-3 text-muted"></i>
                                 </div>
                                 <div>
+                                    <small class="text-muted d-block">Part technicien</small>
+                                    <span class="fw-bold fs-5 text-secondary">{{ number_format($technicianCommission, 0, ',', ' ') }} F</span>
+                                </div>
+                                <div class="align-self-center">
+                                    <i class="bi bi-dash fs-3 text-muted"></i>
+                                </div>
+                                <div>
                                     <small class="text-muted d-block">Pertes S.A.V</small>
                                     <span class="fw-bold fs-5" style="color: #6f42c1;">{{ number_format($savTotalImpact, 0, ',', ' ') }} F</span>
                                 </div>
@@ -217,7 +224,7 @@
                             <span class="fw-bold fs-3 {{ $finalNetProfit >= 0 ? 'text-success' : 'text-danger' }}">
                                 {{ number_format($finalNetProfit, 0, ',', ' ') }} F
                             </span>
-                            <small class="text-muted d-block">(CA − COGS + Réparations − S.A.V − Dépenses − Bonus fidélité)</small>
+                            <small class="text-muted d-block">(Revenus − Coût d'achats − Part technicien − S.A.V − Dépenses − Bonus fidélité)</small>
                         </div>
                     </div>
                 </div>

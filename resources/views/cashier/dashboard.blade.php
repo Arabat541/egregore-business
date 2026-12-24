@@ -60,7 +60,7 @@
                         <i class="bi bi-tools d-none d-md-inline-block" style="font-size: 1.8rem;"></i>
                         <h6 class="text-white-50 mt-1 mb-1">Réparations</h6>
                         <h3 class="mb-0">{{ number_format($stats['today_repairs_amount'], 0, ',', ' ') }} <small class="fs-6">F</small></h3>
-                        <small class="text-white-50">{{ $stats['today_repairs_count'] }} fiche(s)</small>
+                        <small class="text-white-50">{{ $stats['today_repairs_delivered_count'] }} livrée(s) · {{ $stats['today_repairs_count'] }} enregistrée(s)</small>
                     </div>
                 </div>
             </div>

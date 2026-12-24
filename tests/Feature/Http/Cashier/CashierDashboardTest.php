@@ -88,7 +88,7 @@ final class CashierDashboardTest extends TestCase
     /** Une réparation annulée ne compte pas dans le CA du jour. */
     public function test_cancelled_repairs_are_not_counted(): void
     {
-        $this->repair(['labor_cost' => 5_000]);
+        $this->repair(['labor_cost' => 5_000, 'status' => Repair::STATUS_DELIVERED, 'delivered_at' => now()]);
         $this->repair(['labor_cost' => 7_000, 'status' => Repair::STATUS_CANCELLED]);
 
         $stats = app(\App\Services\CashierDashboardService::class)->getStats($this->cashier);

@@ -79,8 +79,8 @@ class RepairController extends Controller
             'ready' => Repair::whereIn('status', ['repaired', 'ready_for_pickup'])->count(),
             'today' => Repair::whereDate('created_at', today())->count(),
             'delivered_today' => Repair::where('status', 'delivered')->whereDate('delivered_at', today())->count(),
-            // CA Réparations = main d'œuvre uniquement
-            'revenue_today' => Repair::whereDate('created_at', today())->where('status', '!=', Repair::STATUS_CANCELLED)->sum('labor_cost'),
+            // CA du jour = main d'œuvre des réparations livrées aujourd'hui (même règle que les rapports)
+            'revenue_today' => Repair::where('status', Repair::STATUS_DELIVERED)->whereDate('delivered_at', today())->sum('labor_cost'),
         ];
 
         // Techniciens pour le filtre (uniquement ceux de la même boutique)

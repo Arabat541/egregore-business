@@ -41,12 +41,18 @@ final class CashierDashboardService
         $stats['today_expenses_amount']  = (float) (clone $expenseQuery)->approved()->sum('amount');
         $stats['today_pending_expenses'] = (clone $expenseQuery)->pending()->count();
 
-        $todayRepairs = Repair::where('created_by', $user->id)->today()
-            ->where('status', '!=', Repair::STATUS_CANCELLED)->get();
-        $stats['today_repairs_count']       = $todayRepairs->count();
-        $stats['today_repairs_labor']       = (float) $todayRepairs->sum('labor_cost');
-        $stats['today_repairs_parts']       = (float) $todayRepairs->sum('parts_cost');
-        $stats['today_repairs_with_parts']  = $todayRepairs->where('parts_cost', '>', 0)->count();
+        // Fiches enregistrées aujourd'hui par la caissière : un nombre, pas un chiffre d'affaires.
+        $stats['today_repairs_count'] = Repair::where('created_by', $user->id)->today()
+            ->where('status', '!=', Repair::STATUS_CANCELLED)->count();
+
+        // CA réparations = réparations LIVRÉES aujourd'hui dans la boutique (même règle que les
+        // rapports). Aucune colonne ne dit qui a livré : on compte toute la boutique.
+        $delivered = Repair::withoutGlobalScope('shop')->where('shop_id', $user->shop_id)
+            ->where('status', Repair::STATUS_DELIVERED)->whereDate('delivered_at', today())->get(['labor_cost', 'parts_cost']);
+        $stats['today_repairs_delivered_count'] = $delivered->count();
+        $stats['today_repairs_labor']           = (float) $delivered->sum('labor_cost');
+        $stats['today_repairs_parts']           = (float) $delivered->sum('parts_cost');
+        $stats['today_repairs_with_parts']      = $delivered->where('parts_cost', '>', 0)->count();
 
         // Pièces → CA ventes ; main d'œuvre → CA réparations
         $stats['today_repairs_amount'] = $stats['today_repairs_labor'];
