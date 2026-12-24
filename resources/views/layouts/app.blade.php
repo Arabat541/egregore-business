@@ -36,6 +36,16 @@
             box-shadow: 2px 0 10px rgba(0,0,0,0.1);
         }
 
+        /* Ordinateur : le menu reste en place quand la page défile ; il défile seul s'il est plus haut que l'écran. */
+        @@media (min-width: 768px) {
+            .sidebar {
+                position: sticky;
+                top: 0;
+                height: 100vh;
+                overflow-y: auto;
+            }
+        }
+
         .cursor-pointer { cursor: pointer; }
 
         /* Écrans tactiles (téléphone, tablette) : cibles d'au moins 44 px pour le
