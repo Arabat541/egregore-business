@@ -23,7 +23,41 @@ class ProductController extends Controller
         private readonly ProductService $productService,
     ) {}
 
-    /** Filtres de la liste des produits, partagés par l'écran et le PDF des prix. */
+    /** Tris proposés, colonnes de l'ORDER BY. */
+    private const SORTS = [
+        'name'       => ['Nom', 'name', 'asc'],
+        'stock_asc'  => ['Stock croissant', 'quantity_in_stock', 'asc'],
+        'stock_desc' => ['Stock décroissant', 'quantity_in_stock', 'desc'],
+        'price_asc'  => ['Prix de vente croissant', 'normal_price', 'asc'],
+        'price_desc' => ['Prix de vente décroissant', 'normal_price', 'desc'],
+        'recent'     => ['Plus récents', 'created_at', 'desc'],
+    ];
+
+    private const STOCK_LABELS = [
+        'in_stock' => 'en stock', 'low' => 'faible', 'low_stock' => 'faible', 'out' => 'rupture',
+        'out_of_stock' => 'rupture', 'to_order' => 'faible ou rupture',
+    ];
+
+    private const PRICE_CHECKS = [
+        'no_purchase'  => "Sans prix d'achat",
+        'no_reseller'  => 'Sans prix réparateur',
+        'no_wholesale' => 'Sans prix de gros ou demi-gros',
+        'loss'         => "Prix de vente sous le prix d'achat",
+    ];
+
+    private const ACTIVITIES = [
+        'active_30' => 'Sortis depuis 30 jours',
+        'idle_30'   => 'Aucune sortie depuis 30 jours',
+        'idle_90'   => 'Aucune sortie depuis 90 jours',
+        'idle_180'  => 'Aucune sortie depuis 180 jours',
+        'never'     => 'Jamais sortis',
+    ];
+
+    /**
+     * Filtres de la liste des produits, partagés par l'écran et les PDF.
+     *
+     * @return \Illuminate\Database\Eloquent\Builder<Product>
+     */
     private function filteredQuery(Request $request): \Illuminate\Database\Eloquent\Builder
     {
         // Admin voit tous les produits, peut filtrer par boutique
@@ -53,9 +87,39 @@ class ProductController extends Controller
                 'out' => $query->outOfStock(),
                 'out_of_stock' => $query->outOfStock(),
                 'in_stock' => $query->inStock(),
+                'to_order' => $query->lowStock(),
                 default => null,
             };
         }
+
+        if ($request->filled('brand')) {
+            $query->where('brand', $request->brand);
+        }
+
+        match ($request->input('status')) {
+            'active'   => $query->where('is_active', true),
+            'inactive' => $query->where('is_active', false),
+            default    => null,
+        };
+
+        if (is_numeric($request->input('price_min'))) {
+            $query->where('normal_price', '>=', (float) $request->input('price_min'));
+        }
+        if (is_numeric($request->input('price_max'))) {
+            $query->where('normal_price', '<=', (float) $request->input('price_max'));
+        }
+
+        // Prix à compléter ou à corriger : un prix à 0 compte comme absent.
+        $missing = fn (string $column) => fn ($q) => $q->whereNull($column)->orWhere($column, '<=', 0);
+        match ($request->input('price_check')) {
+            'no_purchase'  => $query->where($missing('purchase_price')),
+            'no_reseller'  => $query->where($missing('reseller_price')),
+            'no_wholesale' => $query->where(fn ($q) => $q->where($missing('wholesale_price'))->orWhere($missing('semi_wholesale_price'))),
+            'loss'         => $query->whereColumn('normal_price', '<', 'purchase_price'),
+            default        => null,
+        };
+
+        $this->filterActivity($query, (string) $request->input('activity'));
 
         // Filtre par fournisseur
         if ($request->filled('supplier_id')) {
@@ -73,15 +137,92 @@ class ProductController extends Controller
         return $query;
     }
 
+    /**
+     * Sortie = vente ou pièce posée en réparation, hors ventes et réparations annulées.
+     *
+     * @param \Illuminate\Database\Eloquent\Builder<Product> $query
+     */
+    private function filterActivity(\Illuminate\Database\Eloquent\Builder $query, string $activity): void
+    {
+        if (!isset(self::ACTIVITIES[$activity])) {
+            return;
+        }
+
+        $days  = (int) preg_replace('/\D/', '', $activity);
+        $since = $days > 0 ? now()->subDays($days) : null;
+        $sold  = fn ($q) => $q->whereHas('sale', fn ($s) => $s->where('payment_status', '!=', 'cancelled')
+            ->when($since, fn ($x) => $x->where('created_at', '>=', $since)));
+        $used  = fn ($q) => $q->when($since, fn ($x) => $x->where('created_at', '>=', $since))
+            ->whereHas('repair', fn ($r) => $r->where('status', '!=', \App\Models\Repair::STATUS_CANCELLED));
+
+        if ($activity === 'active_30') {
+            $query->where(fn ($q) => $q->whereHas('saleItems', $sold)->orWhereHas('repairParts', $used));
+
+            return;
+        }
+
+        $query->whereDoesntHave('saleItems', $sold)->whereDoesntHave('repairParts', $used)
+            // Un produit créé après cette date n'a pas encore eu le temps de sortir.
+            ->when($since, fn ($q) => $q->where('created_at', '<', $since));
+    }
+
+    /**
+     * Filtres en cours (hors boutique), écrits en clair dans les PDF.
+     *
+     * @return list<string>
+     */
+    private function filterLabels(Request $request): array
+    {
+        $supplierId = $request->input('supplier_id');
+        $price      = fn (string $key) => is_numeric($request->input($key)) ? number_format((float) $request->input($key), 0, ',', ' ') : null;
+        $min        = $price('price_min');
+        $max        = $price('price_max');
+        $stock      = self::STOCK_LABELS[(string) $request->input('stock_status')] ?? null;
+
+        return array_values(array_filter([
+            $request->filled('search') ? 'Recherche : « ' . $request->input('search') . ' »' : null,
+            $request->filled('category') ? 'Catégorie : ' . (Category::find($request->input('category'))?->name ?? '?') : null,
+            $request->filled('type') ? 'Type : ' . $request->input('type') : null,
+            $request->filled('brand') ? 'Marque : ' . $request->input('brand') : null,
+            $stock ? 'Stock : ' . $stock : null,
+            $supplierId === 'none' ? 'Sans fournisseur'
+                : ($supplierId ? 'Fournisseur : ' . (\App\Models\Supplier::withoutGlobalScopes()->find((int) $supplierId)?->name ?? '?') : null),
+            ['active' => 'Produits actifs', 'inactive' => 'Produits inactifs'][(string) $request->input('status')] ?? null,
+            match (true) {
+                $min !== null && $max !== null => "Prix de vente : de {$min} à {$max} F",
+                $min !== null                  => "Prix de vente : à partir de {$min} F",
+                $max !== null                  => "Prix de vente : jusqu'à {$max} F",
+                default                        => null,
+            },
+            self::PRICE_CHECKS[(string) $request->input('price_check')] ?? null,
+            self::ACTIVITIES[(string) $request->input('activity')] ?? null,
+        ]));
+    }
+
+    /** @param \Illuminate\Database\Eloquent\Builder<Product> $query */
+    private function applySort(\Illuminate\Database\Eloquent\Builder $query, Request $request, string $default): void
+    {
+        [, $column, $direction] = self::SORTS[(string) $request->input('sort')] ?? self::SORTS[$default];
+        $query->orderBy($column, $direction)->orderBy('id', $direction);
+    }
+
     public function index(Request $request)
     {
         $query = $this->filteredQuery($request)->with(['category', 'shop', 'supplierPrices.supplier']);
 
-        $products = $query->latest()->paginate(20);
+        $this->applySort($query, $request, 'recent');
+        $products = $query->paginate(20);
         $categories = Category::active()->ordered()->get();
         $shops = Shop::active()->orderBy('name')->get();
 
-        return view('admin.products.index', compact('products', 'categories', 'shops'));
+        $brands = Product::withoutGlobalScope('shop')->whereNotNull('brand')->where('brand', '!=', '')
+            ->distinct()->orderBy('brand')->pluck('brand');
+
+        return view('admin.products.index', compact('products', 'categories', 'shops', 'brands') + [
+            'priceChecks' => self::PRICE_CHECKS,
+            'activities'  => self::ACTIVITIES,
+            'sorts'       => array_map(fn (array $sort) => $sort[0], self::SORTS),
+        ]);
     }
 
     public function create()
@@ -342,20 +483,7 @@ class ProductController extends Controller
             $filename = 'prix-toutes-boutiques-' . date('Y-m-d') . '.pdf';
         }
 
-        $supplierId = $request->get('supplier_id');
-        $filterLabels = array_values(array_filter([
-            $request->filled('search') ? 'Recherche : « ' . $request->get('search') . ' »' : null,
-            $request->filled('category') ? 'Catégorie : ' . (Category::find($request->get('category'))?->name ?? '?') : null,
-            $request->filled('type') ? 'Type : ' . $request->get('type') : null,
-            match ($request->get('stock_status')) {
-                'low', 'low_stock'     => 'Stock : faible',
-                'out', 'out_of_stock'  => 'Stock : rupture',
-                'in_stock'             => 'Stock : en stock',
-                default                => null,
-            },
-            $supplierId === 'none' ? 'Sans fournisseur'
-                : ($supplierId ? 'Fournisseur : ' . (\App\Models\Supplier::withoutGlobalScopes()->find((int) $supplierId)?->name ?? '?') : null),
-        ]));
+        $filterLabels = $this->filterLabels($request);
 
         $products = $query->get();
         $productsByShop = $products->groupBy('shop_id');
@@ -369,5 +497,31 @@ class ProductController extends Controller
         $pdf->setOption('margin-right', 10);
         
         return $pdf->download($filename);
+    }
+
+    /** Catalogue complet : tous les prix, le stock et sa valeur, avec les filtres de la liste. */
+    public function cataloguePdf(Request $request)
+    {
+        $query = $this->filteredQuery($request)->with(['category', 'shop', 'supplierPrices.supplier']);
+        $this->applySort($query, $request, 'name');
+        $products = $query->get();
+
+        $shop         = $request->filled('shop_id') ? Shop::find($request->input('shop_id')) : null;
+        $filterLabels = array_merge([$shop ? 'Boutique : ' . $shop->name : 'Toutes boutiques'], $this->filterLabels($request));
+        if (isset(self::SORTS[(string) $request->input('sort')])) {
+            $filterLabels[] = 'Tri : ' . mb_strtolower(self::SORTS[$request->input('sort')][0]);
+        }
+
+        $totals = [
+            'pieces'   => (int) $products->sum('quantity_in_stock'),
+            'purchase' => (float) $products->sum(fn (Product $p) => $p->quantity_in_stock * (float) $p->purchase_price),
+            'selling'  => (float) $products->sum(fn (Product $p) => $p->quantity_in_stock * (float) $p->normal_price),
+            'out'      => $products->where('quantity_in_stock', '<=', 0)->count(),
+            'low'      => $products->filter(fn (Product $p) => $p->is_low_stock && $p->quantity_in_stock > 0)->count(),
+        ];
+
+        return \PDF::loadView('admin.products.catalogue-pdf', compact('products', 'shop', 'filterLabels', 'totals'))
+            ->setPaper('a4', 'landscape')
+            ->download('produits-' . ($shop->code ?? 'toutes-boutiques') . '-' . date('Y-m-d') . '.pdf');
     }
 }

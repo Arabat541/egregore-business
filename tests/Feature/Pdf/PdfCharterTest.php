@@ -162,7 +162,7 @@ final class PdfCharterTest extends TestCase
             'admin.reports.repairs-pdf', 'admin.reports.sav-pdf', 'admin.reports.stock-pdf',
             'admin.reports.stock-evolution-pdf', 'admin.reports.customers-pdf', 'admin.stock-movements.pdf',
             'admin.cash-registers.pdf', 'admin.cash-registers.show-pdf', 'admin.expenses.pdf',
-            'admin.products.low-stock-pdf', 'admin.products.prices-pdf',
+            'admin.products.low-stock-pdf', 'admin.products.prices-pdf', 'admin.products.catalogue-pdf',
             'admin.customers.statement-pdf', 'admin.resellers.statement-pdf', 'admin.resellers.loyalty-pdf',
             'resellers.debts-pdf', 'admin.suppliers.order-pdf', 'admin.suppliers.order-pdf-detail',
             'admin.suppliers.orders-pdf', 'admin.inventory.print-list', 'stock-transfers.list-pdf',
@@ -190,7 +190,7 @@ final class PdfCharterTest extends TestCase
             'admin.reports.sales.pdf', 'admin.reports.sales.products-pdf', 'admin.reports.repairs.pdf',
             'admin.reports.sav.pdf', 'admin.reports.stock.pdf', 'admin.reports.stock-evolution.pdf',
             'admin.reports.customers.pdf', 'admin.stock-movements.export-pdf', 'admin.cash-registers.export-pdf',
-            'admin.expenses.pdf', 'admin.products.low-stock-pdf', 'admin.products.prices-pdf',
+            'admin.expenses.pdf', 'admin.products.low-stock-pdf', 'admin.products.prices-pdf', 'admin.products.pdf',
         ];
 
         $admin = array_merge($routes, ['admin.resellers.debts-pdf', 'admin.resellers.loyalty-pdf',

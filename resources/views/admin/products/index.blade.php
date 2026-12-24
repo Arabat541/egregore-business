@@ -10,6 +10,10 @@
 <div class="d-flex justify-content-between align-items-center mb-4">
     <h1 class="h3"><i class="bi bi-box-seam"></i> Gestion des produits</h1>
     <div>
+        <a href="{{ route('admin.products.pdf', array_filter(request()->except('page'), 'filled')) }}" class="btn btn-danger me-2"
+           title="Tous les prix, le stock et sa valeur, avec les filtres en cours">
+            <i class="bi bi-file-pdf"></i> PDF complet
+        </a>
         <div class="dropdown d-inline-block me-2">
             <button class="btn btn-success dropdown-toggle" type="button" data-bs-toggle="dropdown">
                 <i class="bi bi-file-pdf"></i> Liste des prix
@@ -75,6 +79,7 @@
                     <option value="in_stock" {{ request('stock_status') === 'in_stock' ? 'selected' : '' }}>En stock</option>
                     <option value="low_stock" {{ request('stock_status') === 'low_stock' ? 'selected' : '' }}>Stock faible</option>
                     <option value="out_of_stock" {{ request('stock_status') === 'out_of_stock' ? 'selected' : '' }}>Rupture</option>
+                    <option value="to_order" {{ request('stock_status') === 'to_order' ? 'selected' : '' }}>Faible ou rupture</option>
                 </select>
             </div>
             <div class="col-md-2">
@@ -88,6 +93,51 @@
                         <option value="{{ $supplier->id }}" {{ request('supplier_id') == $supplier->id ? 'selected' : '' }}>
                             {{ $supplier->company_name }}
                         </option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" name="brand" aria-label="Marque">
+                    <option value="">Toutes marques</option>
+                    @foreach($brands as $brand)
+                        <option value="{{ $brand }}" {{ request('brand') === $brand ? 'selected' : '' }}>{{ $brand }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" name="status" aria-label="Statut">
+                    <option value="">Actifs et inactifs</option>
+                    <option value="active" {{ request('status') === 'active' ? 'selected' : '' }}>Actifs</option>
+                    <option value="inactive" {{ request('status') === 'inactive' ? 'selected' : '' }}>Inactifs</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" name="activity" aria-label="Toutes les sorties">
+                    <option value="">Toutes les sorties</option>
+                    @foreach($activities as $value => $label)
+                        <option value="{{ $value }}" {{ request('activity') === $value ? 'selected' : '' }}>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" name="price_check" aria-label="Contrôle des prix">
+                    <option value="">Contrôle des prix</option>
+                    @foreach($priceChecks as $value => $label)
+                        <option value="{{ $value }}" {{ request('price_check') === $value ? 'selected' : '' }}>{{ $label }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-2">
+                <div class="input-group">
+                    <input type="number" min="0" class="form-control" name="price_min" placeholder="Prix ≥" aria-label="Prix de vente minimum" value="{{ request('price_min') }}">
+                    <input type="number" min="0" class="form-control" name="price_max" placeholder="Prix ≤" aria-label="Prix de vente maximum" value="{{ request('price_max') }}">
+                </div>
+            </div>
+            <div class="col-md-2">
+                <select class="form-select" name="sort" aria-label="Trier par…">
+                    <option value="">Trier par…</option>
+                    @foreach($sorts as $value => $label)
+                        <option value="{{ $value }}" {{ request('sort') === $value ? 'selected' : '' }}>{{ $label }}</option>
                     @endforeach
                 </select>
             </div>

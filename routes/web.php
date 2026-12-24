@@ -247,6 +247,7 @@ Route::prefix('admin')
         Route::get('/products-low-stock', [ProductController::class, 'lowStock'])->name('products.low-stock');
         Route::get('/products-low-stock/pdf', [ProductController::class, 'lowStockPdf'])->name('products.low-stock-pdf');
         Route::post('/products/search', [ProductController::class, 'findBySearch'])->name('products.search');
+        Route::get('/products-pdf', [ProductController::class, 'cataloguePdf'])->name('products.pdf');
         Route::get('/products-prices-pdf', [ProductController::class, 'exportPricesPdf'])->name('products.prices-pdf');
 
         // ==================== INVENTAIRE ====================
