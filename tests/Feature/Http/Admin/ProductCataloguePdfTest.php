@@ -146,6 +146,7 @@ final class ProductCataloguePdfTest extends TestCase
 
         $data = $this->pdfData();
         $html = preg_replace('/\s+/u', ' ', strip_tags(view('admin.products.catalogue-pdf', $data)->render()));
+        $this->assertStringContainsString('Réf. Catégorie Produit Stock Fournisseur Achat Vente Réparateur Demi-gros Gros Valeur achat', $html);
 
         foreach (['Écran Tecno', 'ECR-1', 'Tecno', 'Écrans', 'ACME Pièces', '1 000', '2 000', '1 800', '1 700', '1 600',
             'Rupture', 'Boutique Plateau', '10 000 F', '20 000 F', '2 produit(s)'] as $text) {
