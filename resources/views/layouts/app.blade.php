@@ -217,7 +217,7 @@
     <link href="{{ asset('css/mobile.css') }}?v={{ filemtime(public_path('css/mobile.css')) }}" rel="stylesheet">
     <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
     <meta name="theme-color" content="#0f172a">
-    <link rel="apple-touch-icon" href="{{ asset('images/icon-192.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/icon-192.png') }}?v=2">
     <style>
         @@keyframes spin { to { transform: rotate(360deg); } }
         .spin { display:inline-block; animation: spin .6s linear infinite; }

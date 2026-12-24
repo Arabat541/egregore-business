@@ -90,9 +90,22 @@ final class MobileLayerTest extends TestCase
         $this->assertSame('EGREGORE BUSINESS', $manifest['name']);
         $this->assertSame('standalone', $manifest['display']);
         $this->assertSame('/', $manifest['start_url']);
-        $this->assertSame(['192x192', '512x512'], array_column($manifest['icons'], 'sizes'));
+        $this->assertSame(['192x192', '512x512', '512x512'], array_column($manifest['icons'], 'sizes'));
+        $this->assertSame(['any', 'any', 'maskable'], array_column($manifest['icons'], 'purpose'));
         foreach ($manifest['icons'] as $icon) {
-            $this->assertFileExists(public_path(ltrim($icon['src'], '/')));
+            $file = public_path(ltrim((string) parse_url($icon['src'], PHP_URL_PATH), '/'));
+            [$width, $height] = (array) getimagesize($file);
+            $this->assertSame($icon['sizes'], "{$width}x{$height}");
+            // Fond opaque : l'iPhone remplit une icône transparente en noir.
+            $corner = imagecolorsforindex($image = imagecreatefrompng($file), imagecolorat($image, 0, 0));
+            $this->assertSame(['red' => 255, 'green' => 255, 'blue' => 255, 'alpha' => 0], $corner);
         }
+    }
+
+    public function test_login_page_offers_the_installation(): void
+    {
+        $this->get(route('login'))->assertOk()
+            ->assertSee('rel="manifest"', false)
+            ->assertSee('apple-touch-icon', false);
     }
 }
