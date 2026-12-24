@@ -500,7 +500,7 @@
                         Tapez au moins 2 caractères…
                     </p>
                 </div>
-                <div class="modal-footer border-0 pt-0 justify-content-start">
+                <div class="modal-footer border-0 pt-0 justify-content-start d-none d-md-flex">
                     <small class="text-muted">
                         <kbd>↑</kbd><kbd>↓</kbd> naviguer &nbsp;
                         <kbd>↵</kbd> ouvrir &nbsp;
@@ -713,8 +713,9 @@
             }
         });
 
-        // Aide discrète au premier passage, seulement avec un clavier et une souris (inutile au doigt).
-        if (Object.keys(shortcuts).length > 0 && matchMedia('(pointer: fine)').matches && !sessionStorage.getItem('shortcutHintShown')) {
+        // Aide discrète au premier passage, seulement sur grand écran avec une souris : certains téléphones
+        // se déclarent « pointeur fin », la largeur les écarte (pas de touches F2/F3 au doigt).
+        if (Object.keys(shortcuts).length > 0 && matchMedia('(min-width: 768px) and (hover: hover) and (pointer: fine)').matches && !sessionStorage.getItem('shortcutHintShown')) {
             sessionStorage.setItem('shortcutHintShown', '1');
             const hint = document.createElement('div');
             hint.style.cssText = 'position:fixed;bottom:16px;right:16px;' +

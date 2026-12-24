@@ -61,6 +61,15 @@ final class MobileLayerTest extends TestCase
         $this->assertStringContainsString('data-mobile-keep', (string) file_get_contents(public_path('js/mobile.js')));
     }
 
+    /** Pas de touches F2/F3 ni de flèches au doigt : l'aide clavier n'apparaît que sur grand écran avec une souris. */
+    public function test_keyboard_hints_are_hidden_on_phones(): void
+    {
+        $layout = (string) file_get_contents(resource_path('views/layouts/app.blade.php'));
+
+        $this->assertStringContainsString("matchMedia('(min-width: 768px) and (hover: hover) and (pointer: fine)')", $layout);
+        $this->assertStringContainsString('<div class="modal-footer border-0 pt-0 justify-content-start d-none d-md-flex">', $layout);
+    }
+
     /** Sous 16 px, Safari iPhone zoome à chaque toucher d'un champ : la règle doit viser aussi les tailles -sm, au téléphone seulement. */
     public function test_mobile_css_prevents_ios_zoom_on_fields(): void
     {
