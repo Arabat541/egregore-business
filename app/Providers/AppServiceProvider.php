@@ -32,6 +32,22 @@ class AppServiceProvider extends ServiceProvider
         // Pagination Bootstrap 5
         Paginator::useBootstrapFive();
 
+        // PDF ~10× plus légers : n'embarque que les lettres utilisées de la police.
+        config(['dompdf.options.enable_font_subsetting' => true]);
+
+        // « Page X / Y » des PDF de la charte : le total n'est connu qu'à la fin du rendu.
+        $this->app->extend('dompdf', function (\Dompdf\Dompdf $dompdf) {
+            return $dompdf->setCallbacks([['event' => 'end_document', 'f' => function (int $page, int $pages, $canvas, $fonts) use ($dompdf) {
+                if ($dompdf->getDom()->documentElement?->getAttribute('class') !== 'pdf-charte') {
+                    return; // PDF hors charte
+                }
+                $font = $fonts->getFont('DejaVu Sans');
+                $text = "Page {$page} / {$pages}";
+                $x = $canvas->get_width() - 39.7 - $fonts->getTextWidth($text, $font, 5.25); // marge droite de 14 mm
+                $canvas->text($x, $canvas->get_height() - 23, $text, $font, 5.25, [0.42, 0.46, 0.49]);
+            }]]);
+        });
+
         // Suivi de commande : 5 essais par minute sur UNE commande (deviner son téléphone),
         // et 30 par adresse IP — les réseaux mobiles mettent beaucoup de clients derrière
         // la même adresse, une limite par IP seule les bloquerait entre eux.

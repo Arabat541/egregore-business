@@ -117,6 +117,17 @@ class StockMovement extends Model
         };
     }
 
+    /** Motif lisible : les codes écrits par l'application sont traduits, le texte saisi reste tel quel. */
+    public function getReasonLabelAttribute(): string
+    {
+        return match ($this->reason) {
+            'sale_cancelled'  => 'Annulation de vente',
+            'sale_edited'     => 'Modification de vente',
+            'sav_replacement' => 'Remplacement S.A.V',
+            default           => (string) $this->reason,
+        };
+    }
+
     public function getTypeColorAttribute(): string
     {
         return match($this->type) {

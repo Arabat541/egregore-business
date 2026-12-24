@@ -343,7 +343,7 @@
                                         <td><small>{{ Str::limit($product->name, 25) }}</small></td>
                                         <td class="text-end text-muted">{{ number_format($product->purchase_price, 0, ',', ' ') }}</td>
                                         <td class="text-end">{{ number_format($product->normal_price, 0, ',', ' ') }}</td>
-                                        <td class="text-end text-success fw-bold">{{ number_format($product->profit_margin, 0, ',', ' ') }}</td>
+                                        <td class="text-end text-success fw-bold">{{ number_format($product->unit_margin, 0, ',', ' ') }}</td>
                                         <td class="text-end">
                                             <span class="badge bg-{{ $product->profit_percentage >= 50 ? 'success' : ($product->profit_percentage >= 25 ? 'warning' : 'secondary') }}">
                                                 {{ round($product->profit_percentage) }}%
