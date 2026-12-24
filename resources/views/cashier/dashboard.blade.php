@@ -70,7 +70,7 @@
 
 <!-- Détail par moyen de paiement -->
 <div class="row g-4 mb-4">
-    <div class="col-md-3">
+    <div class="col-6 col-md-3">
         <div class="card stat-card success">
             <div class="card-body">
                 <div class="d-flex justify-content-between">
@@ -85,7 +85,7 @@
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-6 col-md-3">
         <div class="card stat-card info">
             <div class="card-body">
                 <div class="d-flex justify-content-between">
@@ -100,7 +100,7 @@
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-6 col-md-3">
         <div class="card stat-card">
             <div class="card-body">
                 <div class="d-flex justify-content-between">
@@ -115,7 +115,7 @@
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-6 col-md-3">
         <div class="card stat-card warning">
             <div class="card-body">
                 <div class="d-flex justify-content-between">

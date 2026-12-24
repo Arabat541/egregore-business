@@ -43,6 +43,17 @@ final class MobileLayerTest extends TestCase
         $this->assertStringContainsString('table.table-cards', (string) file_get_contents(public_path('css/mobile.css')));
     }
 
+    /** Composants de l'étape 2 : filtres repliés, sections repliables, barre d'action fixe, claviers numériques. */
+    public function test_mobile_js_provides_filters_collapse_action_bar_and_keyboards(): void
+    {
+        $js = (string) file_get_contents(public_path('js/mobile.js'));
+
+        foreach (['data-mobile-filters', 'data-mobile-collapse', 'data-mirror', 'data-mirror-disabled', 'inputmode', "'invalid'"] as $needle) {
+            $this->assertStringContainsString($needle, $js);
+        }
+        $this->assertStringContainsString('.mobile-action-bar', (string) file_get_contents(public_path('css/mobile.css')));
+    }
+
     /** Sous 16 px, Safari iPhone zoome à chaque toucher d'un champ : la règle doit viser aussi les tailles -sm, au téléphone seulement. */
     public function test_mobile_css_prevents_ios_zoom_on_fields(): void
     {

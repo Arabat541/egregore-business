@@ -86,9 +86,95 @@
         if (table.tFoot) Array.prototype.forEach.call(table.tFoot.rows, label);
     }
 
+    /* ── Filtres repliés : [data-mobile-filters] caché derrière un bouton « Filtres (n) ». ── */
+    function activeFilterCount(box) {
+        // Actif = présent dans l'adresse avec une valeur (les valeurs par défaut du formulaire ne comptent pas).
+        var query = new URLSearchParams(window.location.search);
+        var names = {};
+        box.querySelectorAll('[name]').forEach(function (f) {
+            if (f.type !== 'hidden' && f.name !== 'page' && query.get(f.name)) names[f.name] = true;
+        });
+        return Object.keys(names).length;
+    }
+
+    function collapseFilters(box) {
+        if (box.dataset.filtersReady) return;
+        box.dataset.filtersReady = '1';
+        var count = activeFilterCount(box);
+        var button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-outline-secondary w-100 mb-3 d-md-none mobile-filters-toggle';
+        button.setAttribute('aria-expanded', 'false');
+        button.innerHTML = '<i class="bi bi-funnel"></i> Filtres' + (count ? ' (' + count + ')' : '');
+        button.addEventListener('click', function () {
+            var open = box.classList.toggle('mobile-filters-open');
+            button.setAttribute('aria-expanded', open ? 'true' : 'false');
+        });
+        box.parentNode.insertBefore(button, box);
+        box.classList.add('mobile-filters');
+    }
+
+    /* ── Sections repliables : toucher l'en-tête d'une carte [data-mobile-collapse]. ── */
+    function makeCollapsible(card) {
+        var header = card.querySelector('.card-header');
+        if (card.dataset.collapseReady || !header) return;
+        card.dataset.collapseReady = '1';
+        header.setAttribute('role', 'button');
+        header.setAttribute('tabindex', '0');
+        header.setAttribute('aria-expanded', 'true');
+        var toggle = function () {
+            var closed = card.classList.toggle('mobile-collapsed');
+            header.setAttribute('aria-expanded', closed ? 'false' : 'true');
+        };
+        header.addEventListener('click', toggle);
+        header.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); }
+        });
+    }
+
+    // Champ obligatoire dans une section repliée : on la rouvre, sinon l'envoi échoue sans rien montrer.
+    document.addEventListener('invalid', function (e) {
+        var card = e.target.closest && e.target.closest('[data-mobile-collapse].mobile-collapsed');
+        if (!card) return;
+        card.classList.remove('mobile-collapsed');
+        var header = card.querySelector('.card-header');
+        if (header) header.setAttribute('aria-expanded', 'true');
+    }, true);
+
+    /* ── Barre d'action fixe : recopie d'un texte (total) et de l'état d'un bouton. ── */
+    function mirror(el) {
+        var text = el.getAttribute('data-mirror');
+        var state = el.getAttribute('data-mirror-disabled');
+        var src = text && document.querySelector(text);
+        if (src) {
+            var copy = function () { el.textContent = src.textContent.trim(); };
+            copy();
+            new MutationObserver(copy).observe(src, { childList: true, characterData: true, subtree: true });
+        }
+        var btn = state && document.querySelector(state);
+        if (btn) {
+            var sync = function () { el.disabled = btn.disabled; };
+            sync();
+            new MutationObserver(sync).observe(btn, { attributes: true, attributeFilter: ['disabled'] });
+        }
+    }
+    document.querySelectorAll('[data-mirror], [data-mirror-disabled]').forEach(mirror);
+
+    /* ── Claviers : pavé numérique sur les champs nombre (montants, quantités). ── */
+    function setKeyboard(input) {
+        if (input.type !== 'number' || input.hasAttribute('inputmode')) return;
+        var step = input.getAttribute('step') || '';
+        input.setAttribute('inputmode', step === 'any' || step.indexOf('.') !== -1 ? 'decimal' : 'numeric');
+    }
+    // Avant que le clavier s'ouvre, y compris pour les champs ajoutés après le chargement (panier).
+    document.addEventListener('focusin', function (e) { if (phone.matches) setKeyboard(e.target); });
+
     function cardifyAll() {
         if (!phone.matches) return;
         document.querySelectorAll('.page-body table.table').forEach(cardify);
+        document.querySelectorAll('[data-mobile-filters]').forEach(collapseFilters);
+        document.querySelectorAll('[data-mobile-collapse]').forEach(makeCollapsible);
+        document.querySelectorAll('input[type=number]').forEach(setKeyboard);
     }
 
     cardifyAll();

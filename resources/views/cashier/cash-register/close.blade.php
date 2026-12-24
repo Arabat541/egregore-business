@@ -67,7 +67,7 @@
                         <div class="mb-3">
                             <label class="form-label fw-semibold">Total constaté (espèces + Mobile Money) <span class="text-danger">*</span></label>
                             <div class="input-group">
-                                <input aria-label="Total constaté (espèces + Mobile Money)" type="number" class="form-control form-control-lg @error('closing_balance') is-invalid @enderror"
+                                <input aria-label="Total constaté (espèces + Mobile Money)" type="number" class="form-control form-control-lg mobile-amount @error('closing_balance') is-invalid @enderror"
                                        name="closing_balance" value="{{ old('closing_balance') }}"
                                        min="0" step="1" required placeholder="0">
                                 <span class="input-group-text">FCFA</span>

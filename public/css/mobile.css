@@ -140,6 +140,53 @@
     .mobile-block { display: block; width: 100%; min-height: 44px; }
 }
 
+/* ── Filtres repliés, sections repliables, barre d'action fixe (posés par mobile.js / les vues) ── */
+.mobile-action-bar { display: none; }
+@media (max-width: 767.98px) {
+    .mobile-filters:not(.mobile-filters-open) { display: none; }
+
+    [data-mobile-collapse] > .card-header {
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        gap: .5rem;
+        min-height: 48px;
+        -webkit-user-select: none;
+        user-select: none;
+    }
+    [data-mobile-collapse] > .card-header::after {
+        content: "\F282"; /* bi-chevron-down */
+        font-family: "bootstrap-icons";
+        margin-left: auto;
+        transition: transform .2s;
+    }
+    [data-mobile-collapse].mobile-collapsed > .card-header::after { transform: rotate(-90deg); }
+    [data-mobile-collapse].mobile-collapsed > .card-body { display: none; }
+
+    /* Au-dessus de la barre d'onglets (56 px + zone du geste de l'iPhone). */
+    .mobile-action-bar {
+        position: fixed;
+        left: 0; right: 0;
+        bottom: calc(56px + env(safe-area-inset-bottom));
+        z-index: 1029;
+        display: flex;
+        align-items: center;
+        gap: .75rem;
+        padding: .6rem .875rem;
+        background: #fff;
+        border-top: 1px solid #e2e8f0;
+        box-shadow: 0 -4px 16px rgba(15, 23, 42, .08);
+    }
+    .mobile-action-bar .mobile-action-total { flex: 1 1 auto; min-width: 0; line-height: 1.15; }
+    .mobile-action-bar .mobile-action-total small { display: block; color: #64748b; font-size: .75rem; }
+    .mobile-action-bar .mobile-action-total strong { font-size: 1.2rem; white-space: nowrap; }
+    .mobile-action-bar .btn { min-height: 48px; padding-left: 1.5rem; padding-right: 1.5rem; }
+    .page-body:has(.mobile-action-bar) { padding-bottom: calc(150px + env(safe-area-inset-bottom)) !important; }
+
+    .mobile-amount { font-size: 2rem !important; font-weight: 700; text-align: center; }
+    .stat-card h3 { font-size: 1.25rem; }
+}
+
 @media (max-width: 767.98px) {
     /* Pas de « carte dans une carte » : la carte qui entoure une liste en fiches s'efface. */
     .card:has(table.table-cards) { background: transparent; box-shadow: none; }

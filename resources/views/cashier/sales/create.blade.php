@@ -9,13 +9,28 @@
 @section('content')
 @push('styles')
 <style>
-    /* Téléphone : le panier tient dans l'écran sans défilement latéral. */
+    /* Téléphone : chaque article du panier devient une fiche (nom · retirer / − qté + · total / remise). */
     @@media (max-width: 767.98px) {
-        #cartTable th, #cartTable td { padding: .5rem .35rem !important; font-size: .9rem; }
-        #cartTable .cart-qty  { width: 48px !important; padding-left: 2px; padding-right: 2px; }
-        #cartTable .cart-disc { width: 60px !important; padding-left: 2px; padding-right: 4px; }
-        #cartTable .btn-sm    { padding: .15rem .4rem; }
-        #cartTable .text-nowrap { white-space: normal !important; }
+        #cartTable thead { display: none; }
+        #cartTable tbody tr:not(#emptyCartRow) {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            grid-template-areas: "name del" "qty total" "disc disc";
+            align-items: center;
+            gap: .5rem .75rem;
+            padding: .75rem .875rem;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        #cartTable tbody tr:not(#emptyCartRow) > td { padding: 0 !important; border: 0; box-shadow: none; }
+        #cartTable td:nth-child(2) { grid-area: name; font-size: 1rem; font-weight: 600; }
+        #cartTable td:nth-child(3) { grid-area: qty; }
+        #cartTable td:nth-child(5) { grid-area: disc; display: flex; align-items: center; gap: .5rem; }
+        #cartTable td:nth-child(5)::before { content: "Remise (F)"; color: #64748b; font-size: .85rem; }
+        #cartTable td:nth-child(6) { grid-area: total; font-size: 1.05rem; }
+        #cartTable td:nth-child(7) { grid-area: del; }
+        #cartTable .cart-qty  { width: 64px !important; }
+        #cartTable .cart-disc { width: 110px !important; }
+        #cartTable .cart-step, #cartTable td:nth-child(7) .btn { width: 44px; height: 44px; font-size: 1.25rem; line-height: 1; }
     }
 </style>
 @endpush
@@ -141,7 +156,11 @@
 
                 {{-- Remise + mode + notes --}}
                 <div class="col-md-4">
-                    <div class="mb-3">
+                    <button type="button" class="btn btn-outline-secondary w-100 mb-3 d-md-none" data-bs-toggle="collapse"
+                            data-bs-target=".sale-extra" aria-expanded="false">
+                        <i class="bi bi-sliders"></i> Remise et notes
+                    </button>
+                    <div class="mb-3 collapse d-md-block sale-extra">
                         <label for="discountAmount" class="form-label fw-semibold">Remise globale (FCFA)</label>
                         <input type="number" class="form-control form-control-lg" name="discount_amount"
                                id="discountAmount" value="0" min="0" step="100" oninput="calculateTotals()">
@@ -155,7 +174,7 @@
                             @endforeach
                         </select>
                     </div>
-                    <div>
+                    <div class="collapse d-md-block sale-extra">
                         <label class="form-label fw-semibold">Notes</label>
                         <textarea aria-label="Notes" class="form-control" name="notes" rows="2" placeholder="Notes optionnelles…"></textarea>
                     </div>
@@ -203,7 +222,7 @@
 
                 {{-- Boutons --}}
                 <div class="col-md-2 d-flex flex-column gap-2 pt-md-4">
-                    <button type="submit" class="btn btn-success btn-lg fw-bold" id="submitSale" disabled>
+                    <button type="submit" class="btn btn-success btn-lg fw-bold d-none d-md-block" id="submitSale" disabled>
                         <i class="bi bi-check-lg"></i> Valider
                     </button>
                     <button type="button" class="btn btn-outline-danger btn-sm" onclick="clearCart()">
@@ -217,6 +236,14 @@
 
     <div id="cartInputs"></div>
 </form>
+
+{{-- Téléphone : total et Valider toujours visibles en bas (recopiés du bloc ci-dessus par mobile.js). --}}
+<div class="mobile-action-bar d-md-none">
+    <div class="mobile-action-total"><small>Total TTC</small><strong data-mirror="#totalAmount">0 FCFA</strong></div>
+    <button type="submit" form="saleForm" class="btn btn-success btn-lg fw-bold" data-mirror-disabled="#submitSale" disabled>
+        <i class="bi bi-check-lg"></i> Valider
+    </button>
+</div>
 
 {{-- Modal nouveau client --}}
 <div class="modal fade" id="newCustomerModal" tabindex="-1">
@@ -516,9 +543,15 @@ function renderCart() {
             <td class="small">${esc(item.name)}${label}
                 <div class="d-md-none text-muted">${fmt(item.unit_price)} F / u</div></td>
             <td class="text-center">
-                <input type="number" class="form-control form-control-sm text-center cart-qty" aria-label="Quantité"
-                       value="${item.quantity}" min="1" max="${item.max_stock}"
-                       onchange="updateQuantity(${i}, this.value)" style="width:65px;">
+                <div class="d-flex d-md-block align-items-center gap-1">
+                    <button type="button" class="btn btn-outline-secondary cart-step d-md-none" aria-label="Un de moins"
+                            onclick="updateQuantity(${i}, ${item.quantity - 1})" ${item.quantity <= 1 ? 'disabled' : ''}>−</button>
+                    <input type="number" class="form-control form-control-sm text-center cart-qty" aria-label="Quantité"
+                           value="${item.quantity}" min="1" max="${item.max_stock}"
+                           onchange="updateQuantity(${i}, this.value)" style="width:65px;">
+                    <button type="button" class="btn btn-outline-secondary cart-step d-md-none" aria-label="Un de plus"
+                            onclick="updateQuantity(${i}, ${item.quantity + 1})" ${item.quantity >= item.max_stock ? 'disabled' : ''}>+</button>
+                </div>
             </td>
             <td class="text-end small text-muted text-nowrap d-none d-md-table-cell">${fmt(item.unit_price)} FCFA</td>
             <td class="text-end">
@@ -627,6 +660,11 @@ function calculateTotals() {
     document.getElementById('submitSale').disabled = cart.length === 0 || blocked;
 }
 document.getElementById('isCredit').addEventListener('change', calculateTotals);
+
+// Un seul envoi : un double toucher sur Valider n'enregistre pas la vente deux fois.
+document.getElementById('saleForm').addEventListener('submit', () => { document.getElementById('submitSale').disabled = true; });
+// Retour arrière du navigateur sur une page gardée en mémoire : Valider redevient utilisable.
+window.addEventListener('pageshow', e => { if (e.persisted) calculateTotals(); });
 
 /* ── Type de client ─────────────────────────────────────── */
 document.getElementById('clientType').addEventListener('change', function() {

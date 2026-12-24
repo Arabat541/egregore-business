@@ -32,7 +32,7 @@
     <div class="row">
         <div class="col-md-8">
             <!-- Informations client -->
-            <div class="card mb-3">
+            <div class="card mb-3" data-mobile-collapse>
                 <div class="card-header bg-primary text-white">
                     <i class="bi bi-person"></i> Client
                 </div>
@@ -54,7 +54,7 @@
             </div>
 
             <!-- Informations appareil -->
-            <div class="card mb-3">
+            <div class="card mb-3" data-mobile-collapse>
                 <div class="card-header bg-info text-white">
                     <i class="bi bi-phone"></i> Appareil
                 </div>
@@ -152,7 +152,7 @@
             </div>
 
             <!-- Diagnostic immédiat -->
-            <div class="card mb-3">
+            <div class="card mb-3" data-mobile-collapse>
                 <div class="card-header bg-warning text-dark">
                     <i class="bi bi-search"></i> Diagnostic immédiat
                 </div>
@@ -174,7 +174,7 @@
             </div>
 
             <!-- Pièces de rechange -->
-            <div class="card mb-3">
+            <div class="card mb-3" data-mobile-collapse>
                 <div class="card-header bg-secondary text-white">
                     <i class="bi bi-box-seam"></i> Pièces utilisées
                 </div>
@@ -375,7 +375,7 @@
                     </div>
 
                     <div class="d-grid gap-2">
-                        <button type="submit" class="btn btn-success btn-lg" id="repairSubmitBtn">
+                        <button type="submit" class="btn btn-success btn-lg d-none d-md-block" id="repairSubmitBtn">
                             <i class="bi bi-check-lg"></i> Valider
                         </button>
                         <a href="{{ route('cashier.repairs.index') }}" class="btn btn-outline-secondary">Annuler</a>
@@ -385,6 +385,14 @@
         </div>
     </div>
 </form>
+
+{{-- Téléphone : total et Valider toujours visibles en bas (recopiés du bloc « Coût & Paiement » par mobile.js). --}}
+<div class="mobile-action-bar d-md-none">
+    <div class="mobile-action-total"><small>Total réparation</small><strong data-mirror="#totalCostDisplay">0 FCFA</strong></div>
+    <button type="submit" form="repairForm" class="btn btn-success btn-lg fw-bold" data-mirror-disabled="#repairSubmitBtn">
+        <i class="bi bi-check-lg"></i> Valider
+    </button>
+</div>
 
 <!-- Modal Nouveau client -->
 <div class="modal fade" id="newCustomerModal" tabindex="-1">

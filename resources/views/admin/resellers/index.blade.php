@@ -31,7 +31,7 @@
 </div>
 
 <!-- Filtres -->
-<div class="card mb-4">
+<div class="card mb-4" data-mobile-filters>
     <div class="card-body">
         <form action="{{ route($routePrefix . '.resellers.index') }}" method="GET" class="row g-3">
             <div class="col-md-3">

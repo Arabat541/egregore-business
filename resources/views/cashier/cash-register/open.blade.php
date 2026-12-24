@@ -25,7 +25,7 @@
 
                     <div class="mb-4">
                         <label class="form-label">Fond de caisse initial (FCFA) <span class="text-danger">*</span></label>
-                        <input aria-label="Fond de caisse initial (FCFA)" type="number" class="form-control form-control-lg text-center @error('opening_balance') is-invalid @enderror" 
+                        <input aria-label="Fond de caisse initial (FCFA)" type="number" class="form-control form-control-lg text-center mobile-amount @error('opening_balance') is-invalid @enderror" 
                                name="opening_balance" value="{{ old('opening_balance', 0) }}" min="0" required autofocus>
                         @error('opening_balance')
                             <div class="invalid-feedback">{{ $message }}</div>
