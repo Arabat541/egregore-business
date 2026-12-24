@@ -41,7 +41,7 @@ final class PendingSaleService
     public function addItem(array $validated, User $user): PendingSaleItem
     {
         $product = Product::findOrFail($validated['product_id']);
-        if (!$product->reseller_price) {
+        if ((float) $product->reseller_price <= 0) {
             throw MissingResellerPriceException::forProduct($product->name);
         }
 

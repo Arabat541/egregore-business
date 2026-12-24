@@ -264,12 +264,14 @@ document.addEventListener('click', function(e) {
 const products = @json($products);
 
 /* ── Prix réparateur selon quantité ─────────────────────── */
+// Un prix à 0 F compte comme non rempli (même règle que SaleService::calculateCorrectPrice).
+const priceOf = value => parseFloat(value) || 0;
 function getResellerPrice(product, quantity) {
     const qW = parseInt(product.qty_wholesale_min) || 10;
     const qS = parseInt(product.qty_semi_wholesale_min) || 3;
-    if (quantity >= qW) return parseFloat(product.wholesale_price || product.semi_wholesale_price || product.reseller_price || product.normal_price);
-    if (quantity >= qS) return parseFloat(product.semi_wholesale_price || product.reseller_price || product.normal_price);
-    return parseFloat(product.reseller_price || product.normal_price);
+    if (quantity >= qW) return priceOf(product.wholesale_price) || priceOf(product.semi_wholesale_price) || priceOf(product.reseller_price) || priceOf(product.normal_price);
+    if (quantity >= qS) return priceOf(product.semi_wholesale_price) || priceOf(product.reseller_price) || priceOf(product.normal_price);
+    return priceOf(product.reseller_price) || priceOf(product.normal_price);
 }
 
 function fmt(n) { return new Intl.NumberFormat('fr-FR').format(Math.round(n)); }
@@ -297,7 +299,7 @@ function renderProducts(filter) {
         const disabled = p.quantity_in_stock < 1;
 
         let tierInfo = '';
-        if (p.semi_wholesale_price && p.qty_semi_wholesale_min) {
+        if (priceOf(p.semi_wholesale_price) && p.qty_semi_wholesale_min) {
             tierInfo = `<small class="text-muted d-block">×${p.qty_semi_wholesale_min}: ${fmt(p.semi_wholesale_price)}</small>`;
         }
 

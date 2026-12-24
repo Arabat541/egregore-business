@@ -255,6 +255,25 @@ final class SaleControllerTest extends TestCase
         $this->assertSame(0, Sale::count());
     }
 
+    /** Panier mixte : une ligne à 0 F passait si un autre article était payant. */
+    public function test_store_refuses_a_product_without_selling_price_even_in_a_paid_cart(): void
+    {
+        $paid = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'normal_price' => 5_000]);
+        $free = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'normal_price' => 0, 'name' => 'Écran A24']);
+
+        $response = $this->actingAs($this->cashier)->post(route('cashier.sales.store'), $this->basePayload([], [
+            'items' => [
+                ['product_id' => $paid->id, 'quantity' => 1, 'unit_price' => 5_000, 'discount' => 0],
+                ['product_id' => $free->id, 'quantity' => 1, 'unit_price' => 0, 'discount' => 0],
+            ],
+            'paid_amount' => 5_000,
+        ]));
+
+        $response->assertSessionHas('error', fn ($message) => str_contains($message, 'Écran A24') && str_contains($message, 'prix de vente'));
+        $this->assertSame(0, Sale::count());
+        $this->assertSame(10, $free->fresh()->quantity_in_stock);
+    }
+
     public function test_store_rejects_tampered_price(): void
     {
         $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'normal_price' => 5_000]);

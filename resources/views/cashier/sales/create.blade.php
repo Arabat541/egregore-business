@@ -303,14 +303,16 @@ function showCartAlert(msg, type = 'danger') {
 function hideCartAlert() { document.getElementById('cartAlert').style.display = 'none'; }
 
 /* ── Prix selon type/quantité ───────────────────────────── */
+// Un prix à 0 F compte comme non rempli (même règle que SaleService::calculateCorrectPrice).
+const priceOf = value => parseFloat(value) || 0;
 function getPriceForQuantity(product, quantity, clientType = null) {
     const type = clientType || document.getElementById('clientType').value;
-    if (type !== 'reseller') return parseFloat(product.normal_price);
+    if (type !== 'reseller') return priceOf(product.normal_price);
     const qW = parseInt(product.qty_wholesale_min) || 10;
     const qS = parseInt(product.qty_semi_wholesale_min) || 3;
-    if (quantity >= qW) return parseFloat(product.wholesale_price || product.semi_wholesale_price || product.reseller_price);
-    if (quantity >= qS) return parseFloat(product.semi_wholesale_price || product.reseller_price);
-    return parseFloat(product.reseller_price);
+    if (quantity >= qW) return priceOf(product.wholesale_price) || priceOf(product.semi_wholesale_price) || priceOf(product.reseller_price);
+    if (quantity >= qS) return priceOf(product.semi_wholesale_price) || priceOf(product.reseller_price);
+    return priceOf(product.reseller_price);
 }
 
 function getPriceLabel(quantity, product) {
@@ -452,8 +454,8 @@ function filterProducts(q) {
 
 function addToCart(product, qty = 1) {
     const clientType = document.getElementById('clientType').value;
-    if (clientType === 'reseller' && !product.reseller_price) {
-        showCartAlert(`"${product.name}" n'a pas de prix réparateur défini.`);
+    if (!getPriceForQuantity(product, 1, clientType)) {
+        showCartAlert(`"${product.name}" n'a pas de ${clientType === 'reseller' ? 'prix réparateur' : 'prix de vente'} défini.`);
         return;
     }
     const idx = cart.findIndex(i => i.product_id === product.id);
@@ -673,16 +675,16 @@ document.getElementById('clientType').addEventListener('change', function() {
     document.getElementById('resellerSection').classList.toggle('d-none', type !== 'reseller');
     document.getElementById('creditSection').classList.toggle('d-none', type !== 'reseller');
 
-    if (type === 'reseller' && cart.length > 0) {
+    if (cart.length > 0) {
         const missing = cart.filter(i => {
             const p = products.find(p => p.id === i.product_id);
-            return p && !p.reseller_price;
+            return p && !getPriceForQuantity(p, 1, type);
         });
         if (missing.length > 0) {
-            showCartAlert('Produits sans prix réparateur retirés : ' + missing.map(i => i.name).join(', '));
+            showCartAlert(`Produits sans ${type === 'reseller' ? 'prix réparateur' : 'prix de vente'} retirés : ` + missing.map(i => i.name).join(', '));
             cart = cart.filter(i => {
                 const p = products.find(p => p.id === i.product_id);
-                return p && p.reseller_price;
+                return p && getPriceForQuantity(p, 1, type);
             });
         }
     }

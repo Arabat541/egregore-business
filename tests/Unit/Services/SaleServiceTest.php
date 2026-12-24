@@ -33,6 +33,35 @@ final class SaleServiceTest extends TestCase
         $this->assertSame(1000.0, $this->service->calculateCorrectPrice($product, 1,  'walk-in'));
     }
 
+    /** Un prix à 0 F est un prix non rempli : palier suivant de la grille, jamais gratuit. */
+    public function test_zero_tier_price_falls_back_to_the_next_tier(): void
+    {
+        $grid = ['normal_price' => 1000.0, 'reseller_price' => 800.0, 'qty_semi_wholesale_min' => 3, 'qty_wholesale_min' => 10];
+
+        $empty = $this->makeProduct($grid + ['semi_wholesale_price' => '0.00', 'wholesale_price' => '0.00']);
+        $this->assertSame(800.0, $this->service->calculateCorrectPrice($empty, 3, 'reseller'));
+        $this->assertSame(800.0, $this->service->calculateCorrectPrice($empty, 10, 'reseller'));
+
+        $semi = $this->makeProduct($grid + ['semi_wholesale_price' => 700.0, 'wholesale_price' => '0.00']);
+        $this->assertSame(700.0, $this->service->calculateCorrectPrice($semi, 10, 'reseller'));
+    }
+
+    public function test_missing_price_is_refused_instead_of_being_free(): void
+    {
+        $product = $this->makeProduct(['name' => 'Écran A24', 'normal_price' => '0.00', 'reseller_price' => '0.00',
+            'qty_semi_wholesale_min' => 3, 'qty_wholesale_min' => 10]);
+
+        foreach (['customer' => 'prix de vente', 'reseller' => 'prix réparateur'] as $type => $label) {
+            try {
+                $this->service->calculateCorrectPrice($product, 1, $type);
+                $this->fail("Prix à 0 F accepté ($type)");
+            } catch (\App\Exceptions\BusinessRuleException $e) {
+                $this->assertStringContainsString($label, $e->getMessage());
+                $this->assertStringContainsString('Écran A24', $e->getMessage());
+            }
+        }
+    }
+
     public function test_reseller_below_semi_wholesale_threshold_gets_reseller_price(): void
     {
         $product = $this->makeProduct([

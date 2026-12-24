@@ -459,6 +459,19 @@ final class PendingSaleServiceTest extends TestCase
         $this->assertSame(4_000.0, (float) $item->unit_price);
     }
 
+    public function test_zero_wholesale_price_uses_the_reseller_price(): void
+    {
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'reseller_price' => 8_000,
+            'semi_wholesale_price' => 0, 'wholesale_price' => 0, 'qty_semi_wholesale_min' => 3, 'qty_wholesale_min' => 10]);
+
+        $item = $this->service->addItem([
+            'reseller_id' => $this->reseller->id, 'product_id' => $product->id, 'quantity' => 3, 'unit_price' => 0,
+        ], $this->user);
+
+        $this->assertSame(8_000.0, (float) $item->unit_price);
+        $this->assertSame(24_000.0, (float) $item->total_price);
+    }
+
     public function test_product_without_reseller_price_is_refused(): void
     {
         $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 10, 'reseller_price' => null]);

@@ -10,6 +10,7 @@ use App\Exceptions\InsufficientStockException;
 use App\Exceptions\Sale\GlobalDiscountTooHighException;
 use App\Exceptions\Sale\LineDiscountExceedsAmountException;
 use App\Exceptions\Sale\MissingResellerPriceException;
+use App\Exceptions\Sale\MissingSellingPriceException;
 use App\Exceptions\Sale\PriceTamperedException;
 use App\Exceptions\Sale\ReceivedAmountBelowTotalException;
 use App\Exceptions\Sale\SaleAlreadyCancelledException;
@@ -34,32 +35,37 @@ final class SaleService
      * Calcule le prix correct selon la quantité et le type de client.
      * Clients comptoir/enregistrés → prix normal uniquement.
      * Revendeurs → grille dégressive (réparateur / demi-gros / gros), jamais le prix normal.
+     * Un prix à 0 F compte comme non rempli : palier suivant, ou vente refusée.
+     *
+     * @throws MissingSellingPriceException|MissingResellerPriceException
      */
     public function calculateCorrectPrice(Product $product, int $quantity, string $clientType): float
     {
         if ($clientType !== 'reseller') {
-            return (float) $product->normal_price;
+            return (float) $product->normal_price ?: throw MissingSellingPriceException::forProduct($product->name);
         }
+
+        $resellerPrice = (float) $product->reseller_price ?: throw MissingResellerPriceException::forProduct($product->name);
 
         $qtyWholesale     = (int) ($product->qty_wholesale_min      ?? 10);
         $qtySemiWholesale = (int) ($product->qty_semi_wholesale_min ?? 3);
 
         if ($quantity >= $qtyWholesale) {
-            return (float) ($product->wholesale_price ?? $product->semi_wholesale_price ?? $product->reseller_price);
+            return (float) $product->wholesale_price ?: (float) $product->semi_wholesale_price ?: $resellerPrice;
         }
 
         if ($quantity >= $qtySemiWholesale) {
-            return (float) ($product->semi_wholesale_price ?? $product->reseller_price);
+            return (float) $product->semi_wholesale_price ?: $resellerPrice;
         }
 
-        return (float) $product->reseller_price;
+        return $resellerPrice;
     }
 
     /**
      * Vérifie stock, prix (anti-manipulation), remises ligne/globale, crédit
      * revendeur et règle "particulier paie comptant" — avant toute écriture.
      *
-     * @throws InsufficientStockException|MissingResellerPriceException|PriceTamperedException
+     * @throws InsufficientStockException|MissingSellingPriceException|MissingResellerPriceException|PriceTamperedException
      * @throws LineDiscountExceedsAmountException|GlobalDiscountTooHighException
      * @throws InsufficientCreditException|ReceivedAmountBelowTotalException
      */
@@ -70,10 +76,6 @@ final class SaleService
 
             if (!$product->hasStock((int) $item['quantity'])) {
                 throw InsufficientStockException::forProduct($product->name, $product->quantity_in_stock);
-            }
-
-            if ($validated['client_type'] === 'reseller' && !$product->reseller_price) {
-                throw MissingResellerPriceException::forProduct($product->name);
             }
 
             $correctPrice = $this->calculateCorrectPrice($product, (int) $item['quantity'], $validated['client_type']);
