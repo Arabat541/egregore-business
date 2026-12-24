@@ -150,7 +150,7 @@
                     <div class="text-muted small mb-1"><i class="bi bi-cash-stack me-1"></i>Total payé</div>
                     <div class="fw-bold fs-4 text-success">{{ number_format($summary['total_payments'], 0, ',', ' ') }} F</div>
                     @if($payments->isNotEmpty())
-                    <div class="text-muted" style="font-size:.78rem;">{{ $payments->count() }} versement(s)</div>
+                    <div class="text-muted" style="font-size:.78rem;">{{ $payments->whereNull('cancelled_at')->count() }} versement(s)</div>
                     @endif
                 </div>
             </div>
@@ -297,7 +297,7 @@
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-header bg-white d-flex justify-content-between align-items-center">
             <h5 class="mb-0"><i class="bi bi-cash-coin me-2 text-success"></i>Historique des paiements</h5>
-            <span class="badge bg-success rounded-pill">{{ $payments->count() }} versement(s)</span>
+            <span class="badge bg-success rounded-pill">{{ $payments->whereNull('cancelled_at')->count() }} versement(s)</span>
         </div>
 
         @if($payments->isEmpty())
@@ -318,19 +318,21 @@
                 </thead>
                 <tbody>
                     @foreach($payments as $p)
-                    <tr class="{{ (float)($p->debt_before ?? 0) <= 0 ? 'text-muted' : '' }}">
+                    <tr class="{{ $p->cancelled_at || (float)($p->debt_before ?? 0) <= 0 ? 'text-muted' : '' }}">
                         <td>{{ $p->created_at->format('d/m/Y') }}</td>
                         <td class="font-monospace small">{{ $p->reference ?? 'PAY-' . str_pad($p->id, 5, '0', STR_PAD_LEFT) }}</td>
                         <td>
                             <span class="badge bg-{{ $p->payment_method === 'cash' ? 'success' : 'info text-dark' }}">
-                                {{ $p->payment_method ?? 'Espèces' }}
+                                {{ $p->payment_method ? $p->payment_method_label : 'Espèces' }}
                             </span>
                         </td>
                         <td class="text-end fw-bold text-success">
-                            {{ number_format($p->amount, 0, ',', ' ') }} F
+                            @if($p->cancelled_at)<del>{{ number_format($p->amount, 0, ',', ' ') }} F</del>@else{{ number_format($p->amount, 0, ',', ' ') }} F @endif
                         </td>
                         <td class="small text-muted">
-                            @if((float)($p->debt_before ?? 0) <= 0)
+                            @if($p->cancelled_at)
+                                Annulé, hors total
+                            @elseif((float)($p->debt_before ?? 0) <= 0)
                                 <em>Avance (aucune dette au moment du versement)</em>
                             @else
                                 {{ $p->notes ?? '' }}
@@ -342,7 +344,7 @@
                 <tfoot class="table-light fw-bold">
                     <tr>
                         <td colspan="3">Total versements reçus</td>
-                        <td class="text-end text-success">{{ number_format($payments->sum('amount'), 0, ',', ' ') }} F</td>
+                        <td class="text-end text-success">{{ number_format($payments->whereNull('cancelled_at')->sum('amount'), 0, ',', ' ') }} F</td>
                         <td></td>
                     </tr>
                 </tfoot>

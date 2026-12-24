@@ -352,7 +352,7 @@ class SupplierController extends Controller
 
         $pdf = Pdf::loadView('admin.suppliers.order-pdf', compact(
             'supplier', 'orderItems', 'reference', 'orderDate', 'notes',
-            'shopName', 'shopAddress', 'shopPhone', 'shopEmail'
+            'shop', 'shopName', 'shopAddress', 'shopPhone', 'shopEmail'
         ));
         $pdf->setPaper('A4', 'portrait');
 

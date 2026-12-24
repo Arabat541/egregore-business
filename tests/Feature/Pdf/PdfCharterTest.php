@@ -6,10 +6,20 @@ namespace Tests\Feature\Pdf;
 
 use App\Models\CashRegister;
 use App\Models\CashTransaction;
+use App\Models\Inventory;
+use App\Models\InventoryItem;
 use App\Models\Product;
+use App\Models\Reseller;
+use App\Models\ResellerPayment;
+use App\Models\Sale;
 use App\Models\Setting;
 use App\Models\Shop;
 use App\Models\StockMovement;
+use App\Models\StockTransfer;
+use App\Models\StockTransferItem;
+use App\Models\Supplier;
+use App\Models\SupplierOrder;
+use App\Models\SupplierOrderItem;
 use App\Models\User;
 use Illuminate\Support\Facades\View;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -27,6 +37,7 @@ final class PdfCharterTest extends TestCase
         parent::setUp();
         Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);
         Role::firstOrCreate(['name' => 'caissiere', 'guard_name' => 'web']);
+        Role::firstOrCreate(['name' => 'technicien', 'guard_name' => 'web']);
         $this->shop = Shop::create(['name' => 'Boutique Plateau', 'code' => 'PLT', 'is_active' => true,
             'address' => 'Rue 12, Plateau', 'phone' => '0700000001']);
         $this->admin = User::factory()->create(['shop_id' => $this->shop->id, 'is_active' => true]);
@@ -42,6 +53,17 @@ final class PdfCharterTest extends TestCase
         $this->assertSame('application/pdf', $res->headers->get('content-type'));
 
         return view($view, $data->getArrayCopy())->render();
+    }
+
+    private function userAs(string $role): User
+    {
+        if ($role === 'admin') {
+            return $this->admin;
+        }
+        $user = User::factory()->create(['shop_id' => $this->shop->id, 'is_active' => true]);
+        $user->assignRole($role);
+
+        return $user;
     }
 
     private function financialHtml(array $params = []): string
@@ -141,6 +163,10 @@ final class PdfCharterTest extends TestCase
             'admin.reports.stock-evolution-pdf', 'admin.reports.customers-pdf', 'admin.stock-movements.pdf',
             'admin.cash-registers.pdf', 'admin.cash-registers.show-pdf', 'admin.expenses.pdf',
             'admin.products.low-stock-pdf', 'admin.products.prices-pdf',
+            'admin.customers.statement-pdf', 'admin.resellers.statement-pdf', 'admin.resellers.loyalty-pdf',
+            'resellers.debts-pdf', 'admin.suppliers.order-pdf', 'admin.suppliers.order-pdf-detail',
+            'admin.suppliers.orders-pdf', 'admin.inventory.print-list', 'stock-transfers.list-pdf',
+            'stock-transfers.slip-pdf', 'repairs.list-pdf', 'sav.list-pdf', 'cashier.sales.pdf',
         ];
 
         return array_combine($views, array_map(fn ($v) => [$v], $views));
@@ -153,10 +179,11 @@ final class PdfCharterTest extends TestCase
 
         $this->assertStringContainsString("@extends('layouts.pdf'", $src);
         $this->assertStringNotContainsString('<html', $src);
+        $this->assertDoesNotMatchRegularExpression('/display:\s*(flex|grid)/', $src); // DomPDF ne les gère pas
     }
 
 
-    /** @return array<string, array{string}> */
+    /** @return array<string, array{string, string}> route et rôle */
     public static function listRoutes(): array
     {
         $routes = [
@@ -166,13 +193,20 @@ final class PdfCharterTest extends TestCase
             'admin.expenses.pdf', 'admin.products.low-stock-pdf', 'admin.products.prices-pdf',
         ];
 
-        return array_combine($routes, array_map(fn ($r) => [$r], $routes));
+        $admin = array_merge($routes, ['admin.resellers.debts-pdf', 'admin.resellers.loyalty-pdf',
+            'admin.suppliers.orders.list-pdf', 'admin.stock-transfers.pdf', 'sav.pdf']);
+        $cashier = ['cashier.reseller-payments.debts-pdf', 'cashier.stock-transfers.pdf', 'cashier.repairs.pdf',
+            'cashier.sales.export-pdf'];
+
+        return array_combine($admin, array_map(fn ($r) => [$r, 'admin'], $admin))
+            + array_combine($cashier, array_map(fn ($r) => [$r, 'caissiere'], $cashier))
+            + ['technician.repairs.pdf' => ['technician.repairs.pdf', 'technicien']];
     }
 
     #[DataProvider('listRoutes')]
-    public function test_pdf_generates_even_without_data_and_carries_the_page_count(string $route): void
+    public function test_pdf_generates_even_without_data_and_carries_the_page_count(string $route, string $role): void
     {
-        $res = $this->actingAs($this->admin)->get(route($route))->assertOk();
+        $res = $this->actingAs($this->userAs($role))->get(route($route))->assertOk();
 
         $this->assertSame('application/pdf', $res->headers->get('content-type'));
         $this->assertStringContainsString('Page 1 / ', $this->pdfText((string) $res->getContent()));
@@ -245,5 +279,117 @@ final class PdfCharterTest extends TestCase
         $html = $this->renderPdf('admin.expenses.pdf', 'admin.expenses.pdf');
 
         $this->assertStringContainsString('Total, rejetées comprises', $html);
+    }
+
+    private function reseller(): Reseller
+    {
+        return Reseller::create(['company_name' => 'Ets Bamba', 'contact_name' => 'Bamba', 'phone' => '0701020304',
+            'credit_limit' => 50_000, 'current_debt' => 15_000, 'is_active' => true]);
+    }
+
+    public function test_reseller_statements_show_payment_methods_in_french(): void
+    {
+        $reseller = $this->reseller();
+        ResellerPayment::create(['reseller_id' => $reseller->id, 'user_id' => $this->admin->id, 'shop_id' => $this->shop->id,
+            'amount' => 3_000, 'cash_amount' => 3_000, 'debt_before' => 18_000, 'debt_after' => 15_000, 'payment_method' => 'mobile_money']);
+
+        foreach (['admin.customers.statement-pdf' => 'admin.resellers.report-statement.pdf',
+            'admin.resellers.statement-pdf' => 'admin.resellers.export-statement'] as $view => $route) {
+            $html = $this->renderPdf($view, $route, ['reseller' => $reseller->id, 'shop_id' => $this->shop->id]);
+
+            $this->assertStringContainsString('class="kpi-bar"', $html);
+            $this->assertStringContainsString('Mobile Money', $html);
+            $this->assertStringNotContainsString('mobile_money', $html);
+            $this->assertMatchesRegularExpression('/pdf-shop-name[^>]*>\s*Boutique Plateau/', $html);
+            $this->assertStringNotContainsString('Document confidentiel', $html); // remis au réparateur
+        }
+    }
+
+    public function test_cashier_sales_list_shows_her_shop_and_french_payment_methods(): void
+    {
+        $cashier = $this->userAs('caissiere');
+        Sale::withoutGlobalScopes()->create(['shop_id' => $this->shop->id, 'user_id' => $cashier->id, 'invoice_number' => 'FAC-1',
+            'client_type' => 'walk-in', 'subtotal' => 5_000, 'discount_amount' => 0, 'tax_amount' => 0, 'total_amount' => 5_000,
+            'amount_paid' => 5_000, 'amount_given' => 5_000, 'amount_due' => 0, 'payment_status' => 'paid', 'payment_method' => 'cash']);
+
+        $html = $this->renderPdf('cashier.sales.pdf', 'cashier.sales.export-pdf', [], $cashier);
+
+        $this->assertMatchesRegularExpression('/pdf-shop-name[^>]*>\s*Boutique Plateau/', $html);
+        $this->assertStringContainsString('<td>Espèces</td>', $html);
+        $this->assertStringNotContainsString('Cash', $html);
+    }
+
+    public function test_transfer_slip_header_shows_the_origin_shop(): void
+    {
+        $to = Shop::create(['name' => 'Boutique Cocody', 'code' => 'COC', 'is_active' => true]);
+        $transfer = StockTransfer::withoutGlobalScopes()->create(['reference' => 'TR-1', 'from_shop_id' => $this->shop->id,
+            'to_shop_id' => $to->id, 'user_id' => $this->admin->id, 'status' => 'pending']);
+        $product = Product::factory()->create(['shop_id' => $this->shop->id]);
+        StockTransferItem::create(['stock_transfer_id' => $transfer->id, 'product_id' => $product->id, 'quantity' => 3, 'purchase_price' => 1_000]);
+
+        $html = $this->renderPdf('stock-transfers.slip-pdf', 'admin.stock-transfers.slip', ['stockTransfer' => $transfer->id]);
+
+        $this->assertMatchesRegularExpression('/pdf-shop-name[^>]*>\s*Boutique Plateau/', $html);
+        $this->assertStringContainsString('Boutique Cocody', $html);
+    }
+
+    public function test_inventory_sheet_keeps_its_blank_columns_and_signatures(): void
+    {
+        $inventory = Inventory::withoutGlobalScopes()->create(['shop_id' => $this->shop->id, 'user_id' => $this->admin->id,
+            'reference' => 'INV-1', 'status' => 'in_progress']);
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'name' => 'Batterie A52']);
+        InventoryItem::create(['inventory_id' => $inventory->id, 'product_id' => $product->id, 'theoretical_quantity' => 7]);
+
+        $html = $this->renderPdf('admin.inventory.print-list', 'admin.inventory.print-list', ['inventory' => $inventory->id]);
+
+        foreach (['Batterie A52', 'Physique', 'Notes', 'Effectué par', 'Boutique Plateau'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+        $this->assertSame(2, substr_count($html, 'class="fill"'));
+    }
+
+    /** Le bon part chez le fournisseur : « urgent » seulement s'il y a une rupture, et pas « confidentiel ». */
+    public function test_purchase_order_is_urgent_only_when_a_product_is_out_of_stock(): void
+    {
+        $supplier = Supplier::create(['company_name' => 'ACME Pièces', 'phone' => '0700000001', 'is_active' => true]);
+        $order = SupplierOrder::withoutGlobalScopes()->create(['shop_id' => $this->shop->id, 'supplier_id' => $supplier->id,
+            'user_id' => $this->admin->id, 'reference' => 'BC-1', 'status' => 'draft', 'order_date' => today(), 'total_amount' => 5_000]);
+        $product = Product::factory()->create(['shop_id' => $this->shop->id, 'quantity_in_stock' => 4]);
+        SupplierOrderItem::create(['supplier_order_id' => $order->id, 'product_id' => $product->id, 'product_name' => $product->name,
+            'quantity_ordered' => 5, 'unit_price' => 1_000, 'total_price' => 5_000]);
+        $render = fn () => $this->renderPdf('admin.suppliers.order-pdf', 'admin.suppliers.orders.purchase-pdf', ['order' => $order->id]);
+
+        $html = $render();
+        $this->assertStringNotContainsStringIgnoringCase('urgent', $html);
+        $this->assertStringNotContainsString('Document confidentiel', $html);
+        $this->assertMatchesRegularExpression('/pdf-shop-name[^>]*>\s*Boutique Plateau/', $html);
+
+        $product->update(['quantity_in_stock' => 0]);
+        $this->assertStringContainsStringIgnoringCase('commande urgente', $render());
+
+        $detail = $this->renderPdf('admin.suppliers.order-pdf-detail', 'admin.suppliers.orders.pdf', ['order' => $order->id]);
+        $this->assertStringContainsString('5 000 F', $detail);
+        $this->assertStringNotContainsString('FCFA', $detail);
+    }
+
+    /** Un paiement annulé reste visible (barré) mais ne compte ni dans le total ni dans le nombre de versements. */
+    public function test_reseller_statement_excludes_cancelled_payments_on_screen_and_in_the_pdf(): void
+    {
+        $reseller = $this->reseller();
+        $base = ['reseller_id' => $reseller->id, 'user_id' => $this->admin->id, 'shop_id' => $this->shop->id,
+            'debt_before' => 20_000, 'debt_after' => 15_000, 'payment_method' => 'cash'];
+        ResellerPayment::create($base + ['amount' => 5_000, 'cash_amount' => 5_000]);
+        ResellerPayment::create($base + ['amount' => 7_000, 'cash_amount' => 7_000, 'cancelled_at' => now(), 'cancelled_by' => $this->admin->id]);
+
+        $pages = [
+            $this->renderPdf('admin.resellers.statement-pdf', 'admin.resellers.export-statement', ['reseller' => $reseller->id]),
+            (string) $this->actingAs($this->admin)->get(route('admin.resellers.statement', $reseller))->assertOk()->getContent(),
+        ];
+        foreach ($pages as $html) {
+            $this->assertStringNotContainsString('12 000 F', $html);
+            $this->assertStringNotContainsString('2 versement(s)', $html);
+            $this->assertStringContainsString('<del>7 000 F</del>', $html);
+            $this->assertStringContainsString('Annulé', $html);
+        }
     }
 }

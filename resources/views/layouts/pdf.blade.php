@@ -1,6 +1,7 @@
 {{--
     Modèle commun des PDF (DomPDF) : en-tête avec logo et identité, style partagé, pied paginé.
     Utilisation : @extends('layouts.pdf', ['title' => …, 'subtitle' => …, 'pdfShop' => ?Shop, 'meta' => [lignes]])
+    et 'footerNote' pour un document remis à un tiers (remplace « Document confidentiel »).
     puis @section('content') ; CSS propre au document via @push('pdf-styles').
     DomPDF ne gère ni flex ni grid : tout est en display: table.
 --}}
@@ -87,13 +88,22 @@ table.cancelled tfoot tr { background: #b02a37; }
 td.empty { text-align: center; color: #6c757d; padding: 8px; }
 .cols { display: table; width: 100%; border-collapse: separate; border-spacing: 6px 0; }
 .col { display: table-cell; width: 50%; vertical-align: top; }
+/* Fiches d'information côte à côte, cases à remplir à la main, signatures */
+.boxes { display: table; width: 100%; border-collapse: separate; border-spacing: 4px 0; margin-bottom: 10px; }
+.box { display: table-cell; width: 50%; vertical-align: top; background: #f8f9fa; border: 1px solid #dee2e6; border-radius: 4px; padding: 6px 8px; }
+.box-label { font-size: 7.5px; font-weight: bold; color: #0d6efd; }
+.box-value { font-size: 11px; font-weight: bold; margin: 1px 0; }
+td.fill { border: 1px solid #adb5bd; }
+.signatures { display: table; width: 100%; margin-top: 18px; page-break-inside: avoid; }
+.sig { display: table-cell; width: 50%; text-align: center; vertical-align: top; }
+.sig-line { width: 70%; height: 40px; margin: 0 auto 3px auto; border-bottom: 1px solid #495057; }
 @stack('pdf-styles')
 </style>
 </head>
 <body>
 
 <div class="pdf-footer">
-    <div class="pdf-footer-left">EGREGORE BUSINESS — {{ $title }} · Document confidentiel</div>
+    <div class="pdf-footer-left">EGREGORE BUSINESS — {{ $title }} · {{ $footerNote ?? 'Document confidentiel' }}</div>
     <div class="pdf-footer-right">Généré le {{ now()->format('d/m/Y à H:i') }}</div>
     <div class="pdf-page-count"></div>
 </div>
