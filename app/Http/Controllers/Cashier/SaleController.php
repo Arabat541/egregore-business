@@ -215,8 +215,8 @@ class SaleController extends Controller
         $settings = [
             'shop_name'     => $shop?->name     ?: Setting::get('shop_name', 'EGREGORE BUSINESS'),
             'shop_activity' => $shop?->activity ?: '',
-            'shop_phone'    => $shop?->phone    ?: Setting::get('shop_phone', ''),
-            'shop_address'  => $shop?->address  ?: Setting::get('shop_address', ''),
+            'shop_phone'    => $shop?->phone    ?: (Setting::get('shop_phone') ?: Setting::get('company_phone', '')),
+            'shop_address'  => $shop?->address  ?: (Setting::get('shop_address') ?: Setting::get('company_address', '')),
             'shop_email'    => $shop?->email    ?: Setting::get('shop_email', ''),
             'shop_siret'    => Setting::get('shop_siret', ''),
             'print_logo'    => (string) Setting::get('print_logo', '1'),

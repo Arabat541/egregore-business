@@ -69,7 +69,8 @@ tbody tr.closing td { background: #212529; color: #fff; font-weight: bold; }
     // Acompte versé à la vente : sur la même ligne que sa facture (débit et crédit côte à côte,
     // créance après les deux), au lieu d'une ligne à part. Mêmes montants, moitié moins de lignes.
     $pdfMovements = [];
-    foreach ($movements as $m) {
+    // Du plus ancien au plus récent, pour lire de l'ouverture à la clôture (l'écran garde le plus récent d'abord).
+    foreach ($movements->sortBy('date') as $m) {
         $last = array_key_last($pdfMovements);
         if ($last !== null && $m['type'] === 'payment' && isset($pdfMovements[$last]['sale_id'])
             && ($m['reference'] ?? null) === 'ACP-' . $pdfMovements[$last]['sale_id']
@@ -165,7 +166,7 @@ tbody tr.closing td { background: #212529; color: #fff; font-weight: bold; }
         </tr>
     </thead>
     <tbody>
-        @foreach($payments as $p)
+        @foreach($payments->sortBy('created_at') as $p)
         @php $isAdvance = (float) ($p->debt_before ?? 0) <= 0; @endphp
         <tr class="{{ $isAdvance || $p->cancelled_at ? 'muted' : '' }}">
             <td class="nowrap">{{ $p->created_at->format('d/m/Y') }}</td>

@@ -375,9 +375,9 @@ class RepairController extends Controller
 
         // Sinon utiliser le ticket standard
         $settings = [
-            'company_name' => Setting::get('company_name', 'EGREGORE BUSINESS'),
-            'company_address' => Setting::get('company_address', ''),
-            'company_phone' => Setting::get('company_phone', ''),
+            'company_name' => $ticketData['shop']['shop_name'],
+            'company_address' => $ticketData['shop']['shop_address'],
+            'company_phone' => $ticketData['shop']['shop_phone'],
             'receipt_footer' => Setting::get('receipt_footer', 'Merci de votre confiance !'),
             'print_logo' => (string) Setting::get('print_logo', '1'),
         ];

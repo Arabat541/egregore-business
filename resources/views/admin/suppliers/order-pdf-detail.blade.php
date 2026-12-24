@@ -22,6 +22,7 @@
         <div class="box-label">Facture</div>
         <div class="box-value">{{ number_format($order->total_amount, 0, ',', ' ') }} F</div>
         <div>Créée par : {{ $order->user->name ?? '—' }}</div>
+        @if($order->shop?->email)<div>E-mail boutique : {{ $order->shop->email }}</div>@endif
         @if($order->received_date)<div>Réceptionnée le {{ $order->received_date->format('d/m/Y') }}</div>@endif
     </div>
 </div>

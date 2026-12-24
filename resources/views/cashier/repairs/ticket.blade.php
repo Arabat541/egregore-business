@@ -87,7 +87,7 @@
 <body>
     <div class="header">
         @if(($settings['print_logo'] ?? '1') == '1')
-            <img src="{{ asset('images/logo.png') }}" alt="Logo" style="max-height: 60px; margin-bottom: 5px;">
+            <img src="{{ asset('images/logo.png') }}" alt="Logo" style="width: 150px; height: 84px; object-fit: cover; margin-bottom: 4px;">
         @endif
         <h1>{{ $settings['company_name'] ?? 'EGREGORE BUSINESS' }}</h1>
         @if(!empty($settings['company_address']))
@@ -131,7 +131,7 @@
         <div class="section-title">📱 Appareil</div>
         <div class="row">
             <span>Type:</span>
-            <span>{{ ucfirst($repair->device_type) }}</span>
+            <span>{{ $repair->device_type_label }}</span>
         </div>
         <div class="row">
             <span>Marque:</span>
@@ -141,16 +141,16 @@
             <span>Modèle:</span>
             <span>{{ $repair->device_model }}</span>
         </div>
-        @if($repair->device_serial)
+        @if($repair->device_imei)
         <div class="row">
             <span>IMEI/SN:</span>
-            <span>{{ $repair->device_serial }}</span>
+            <span>{{ $repair->device_imei }}</span>
         </div>
         @endif
-        @if($repair->accessories)
+        @if($repair->accessories_received)
         <div class="row">
             <span>Accessoires:</span>
-            <span>{{ $repair->accessories }}</span>
+            <span>{{ implode(', ', (array) $repair->accessories_received) }}</span>
         </div>
         @endif
     </div>

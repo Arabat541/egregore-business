@@ -331,8 +331,9 @@ class ResellerPaymentController extends Controller
         $shop = Shop::find(auth()->user()->shop_id);
         $settings = [
             'shop_name'    => $shop?->name    ?: Setting::get('shop_name',    'EGREGORE BUSINESS'),
-            'shop_address' => $shop?->address ?: Setting::get('shop_address', ''),
-            'shop_phone'   => $shop?->phone   ?: Setting::get('shop_phone',   ''),
+            'shop_address' => $shop?->address ?: (Setting::get('shop_address') ?: Setting::get('company_address', '')),
+            'shop_phone'   => $shop?->phone   ?: (Setting::get('shop_phone') ?: Setting::get('company_phone', '')),
+            'print_logo'   => (string) Setting::get('print_logo', '1'),
         ];
 
         return view('cashier.reseller-payments.payment-receipt', compact('reseller', 'payment', 'settings'));

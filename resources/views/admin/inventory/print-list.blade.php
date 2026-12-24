@@ -18,7 +18,6 @@
 <div class="section-title">{{ $categoryName }} ({{ $categoryItems->count() }} produit{{ $categoryItems->count() > 1 ? 's' : '' }})</div>
 @foreach($categoryItems->chunk(25) as $chunk)
 <table class="count-table">
-    @if($loop->first)
     <thead>
         <tr>
             <th style="width:44%">Produit</th>
@@ -28,7 +27,6 @@
             <th style="width:20%">Notes</th>
         </tr>
     </thead>
-    @endif
     <tbody>
         @foreach($chunk as $item)
         <tr>

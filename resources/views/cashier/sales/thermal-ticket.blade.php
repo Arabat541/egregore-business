@@ -42,7 +42,7 @@
         .ticket-items { width: 100%; border-collapse: collapse; font-size: 11px; }
         .ticket-items th { text-align: left; border-bottom: 1px solid #000; padding: 2px; }
         .ticket-items td { padding: 2px; vertical-align: top; }
-        .item-qty, .item-price { text-align: right; white-space: nowrap; }
+        .ticket-items .item-qty, .ticket-items .item-price { text-align: right; white-space: nowrap; }
         .item-name { max-width: 25mm; }
         
         .ticket-totals { margin: 3mm 0; }
@@ -107,7 +107,7 @@
         <!-- En-tête boutique -->
         <div class="ticket-header">
             @if(($settings['print_logo'] ?? '1') == '1')
-                <img src="{{ asset('images/logo.png') }}" alt="Logo" style="max-height: 130px; margin-bottom: 4px;"><br>
+                <img src="{{ asset('images/logo.png') }}" alt="Logo" style="width: 150px; height: 84px; object-fit: cover; margin-bottom: 4px;"><br>
             @endif
             <div class="shop-name">{{ $settings['shop_name'] ?? 'EGREGORE BUSINESS' }}</div>
             <div class="shop-info">
@@ -229,7 +229,7 @@
 
             <div class="total-row payment-received">
                 <span>Mode:</span>
-                <span>{{ ucfirst($sale->payment_method ?? 'Espèces') }}</span>
+                <span>{{ $sale->payment_method_label }}</span>
             </div>
 
             @php

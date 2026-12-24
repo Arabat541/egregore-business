@@ -179,6 +179,12 @@ class Repair extends Model
         };
     }
 
+    public function getDeviceTypeLabelAttribute(): string
+    {
+        return ['phone' => 'Téléphone', 'tablet' => 'Tablette', 'laptop' => 'Laptop', 'other' => 'Autre'][$this->device_type]
+            ?? (string) $this->device_type;
+    }
+
     public function getStatusColorAttribute(): string
     {
         return match($this->status) {

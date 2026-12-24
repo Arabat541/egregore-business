@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\Repair;
 use App\Models\Sale;
 use App\Models\Setting;
+use App\Models\Shop;
 use App\Support\QrSvg;
 
 /**
@@ -35,10 +36,11 @@ class ThermalPrinterService
     {
         $this->settings = [
             'shop_name' => Setting::get('shop_name', Setting::get('company_name', 'EGREGORE BUSINESS')),
-            'shop_address' => Setting::get('shop_address', Setting::get('company_address', '')),
-            'shop_phone' => Setting::get('shop_phone', Setting::get('company_phone', '')),
+            'shop_address' => Setting::get('shop_address') ?: Setting::get('company_address', ''),
+            'shop_phone' => Setting::get('shop_phone') ?: Setting::get('company_phone', ''),
             'shop_email' => Setting::get('shop_email', ''),
             'footer_message' => Setting::get('receipt_footer', 'Merci de votre confiance !'),
+            'print_logo' => (string) Setting::get('print_logo', '1'),
             'show_qr_code' => Setting::get('receipt_show_qr', true),
             'warranty_days' => (int) Setting::get('repair_warranty_days', 7),
         ];
@@ -70,9 +72,15 @@ class ThermalPrinterService
     public function getRepairTicketData(Repair $repair, array $options = []): array
     {
         $trackingUrl = $this->getRepairTrackingUrl($repair);
-        
+        $shop = Shop::find($repair->shop_id);
+
         return [
-            'shop' => $this->settings,
+            // Coordonnées de la boutique d'abord, réglages de la société à défaut.
+            'shop' => array_merge($this->settings, array_filter([
+                'shop_name' => $shop?->name,
+                'shop_address' => $shop?->address,
+                'shop_phone' => $shop?->phone,
+            ])),
             'repair' => $repair,
             'customer' => $repair->customer,
             'parts' => $repair->parts()->with('product')->get(),

@@ -50,7 +50,7 @@
         .ticket-parts { width: 100%; border-collapse: collapse; font-size: 10px; margin: 2mm 0; }
         .ticket-parts th { text-align: left; border-bottom: 1px solid #000; padding: 2px; }
         .ticket-parts td { padding: 2px; }
-        .text-right { text-align: right; }
+        .ticket-parts .text-right { text-align: right; }
         
         .ticket-totals { margin: 3mm 0; }
         .total-row { display: flex; justify-content: space-between; padding: 1px 0; }
@@ -124,7 +124,9 @@
     <div class="thermal-ticket">
         <!-- En-tête boutique -->
         <div class="ticket-header">
-            <img src="{{ asset('images/logo.png') }}" alt="Logo" style="max-height: 50px; margin-bottom: 4px;"><br>
+            @if(($shop['print_logo'] ?? '1') == '1')
+                <img src="{{ asset('images/logo.png') }}" alt="Logo" style="width: 150px; height: 84px; object-fit: cover; margin-bottom: 4px;"><br>
+            @endif
             <div class="shop-name">{{ $shop['shop_name'] ?? 'EGREGORE BUSINESS' }}</div>
             <div class="shop-info">
                 @if(!empty($shop['shop_address']))
@@ -255,16 +257,9 @@
                 'repaired', 'ready_for_pickup' => 'status-paid',
                 default => 'status-pending'
             };
-            $statusLabel = match($repair->status) {
-                'delivered' => 'LIVRÉ',
-                'repaired' => 'RÉPARÉ',
-                'ready_for_pickup' => 'PRÊT',
-                'in_repair' => 'EN COURS',
-                default => 'EN ATTENTE'
-            };
         @endphp
         <div class="ticket-status {{ $statusClass }}">
-            {{ $statusLabel }}
+            {{ mb_strtoupper($repair->status_label) }}
         </div>
 
         <!-- QR Code -->

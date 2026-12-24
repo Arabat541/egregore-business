@@ -23,7 +23,7 @@
         <div class="box-value">{{ count($orderItems) }} référence(s) · {{ collect($orderItems)->sum('quantity') }} pièce(s)</div>
         <div>Émise par : {{ auth()->user()->name }}</div>
         @if($shopEmail)<div>Répondre à : {{ $shopEmail }}</div>@endif
-        @if($outOfStock)<div class="neg bold">Commande urgente : rupture de stock</div>@endif
+        @if($outOfStock)<div class="neg bold">Commande urgente</div>@endif
     </div>
 </div>
 
@@ -36,7 +36,6 @@
         <tr>
             <th style="width:5%">#</th>
             <th>Désignation</th>
-            <th class="num" style="width:14%">Stock actuel</th>
             <th class="num" style="width:16%">Qté commandée</th>
             <th style="width:22%">Observations</th>
         </tr>
@@ -46,7 +45,6 @@
         <tr>
             <td class="muted">{{ $index + 1 }}</td>
             <td><strong>{{ $item['product']->name }}</strong>@if($item['product']->sku)<br><span class="muted small">Réf : {{ $item['product']->sku }}</span>@endif</td>
-            <td class="num {{ $item['current_stock'] == 0 ? 'neg bold' : '' }}">{{ $item['current_stock'] == 0 ? 'Rupture' : $item['current_stock'] }}</td>
             <td class="num bold">{{ $item['quantity'] }}</td>
             <td class="fill"></td>
         </tr>
@@ -54,7 +52,7 @@
     </tbody>
     <tfoot>
         <tr>
-            <td colspan="3">TOTAL ({{ count($orderItems) }} référence(s))</td>
+            <td colspan="2">TOTAL ({{ count($orderItems) }} référence(s))</td>
             <td class="num">{{ collect($orderItems)->sum('quantity') }}</td>
             <td></td>
         </tr>

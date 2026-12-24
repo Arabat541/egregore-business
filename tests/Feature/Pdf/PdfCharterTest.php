@@ -346,6 +346,13 @@ final class PdfCharterTest extends TestCase
             $this->assertStringContainsString($text, $html);
         }
         $this->assertSame(2, substr_count($html, 'class="fill"'));
+
+        // Les cases vides restent titrées sur chaque bloc de 25 lignes.
+        foreach (Product::factory()->count(30)->create(['shop_id' => $this->shop->id, 'category_id' => $product->category_id]) as $extra) {
+            InventoryItem::create(['inventory_id' => $inventory->id, 'product_id' => $extra->id, 'theoretical_quantity' => 1]);
+        }
+        $html = $this->renderPdf('admin.inventory.print-list', 'admin.inventory.print-list', ['inventory' => $inventory->id]);
+        $this->assertSame(2, substr_count($html, '>Physique<'));
     }
 
     /** Le bon part chez le fournisseur : « urgent » seulement s'il y a une rupture, et pas « confidentiel ». */
@@ -365,11 +372,44 @@ final class PdfCharterTest extends TestCase
         $this->assertMatchesRegularExpression('/pdf-shop-name[^>]*>\s*Boutique Plateau/', $html);
 
         $product->update(['quantity_in_stock' => 0]);
-        $this->assertStringContainsStringIgnoringCase('commande urgente', $render());
+        $html = $render();
+        $this->assertStringContainsStringIgnoringCase('commande urgente', $html);
+        // Le fournisseur ne voit pas les niveaux de stock.
+        $this->assertStringNotContainsString('Stock actuel', $html);
+        $this->assertStringNotContainsStringIgnoringCase('rupture', $html);
 
+        $this->shop->update(['email' => 'plateau@example.test']);
         $detail = $this->renderPdf('admin.suppliers.order-pdf-detail', 'admin.suppliers.orders.pdf', ['order' => $order->id]);
         $this->assertStringContainsString('5 000 F', $detail);
         $this->assertStringNotContainsString('FCFA', $detail);
+        $this->assertStringContainsString('plateau@example.test', $detail);
+    }
+
+    /** Document signé : ouverture, mouvements du plus ancien au plus récent, clôture. L'écran reste du plus récent au plus ancien. */
+    public function test_reseller_statement_pdf_is_chronological_while_the_screen_is_newest_first(): void
+    {
+        $reseller = $this->reseller();
+        foreach (['FAC-ANCIENNE' => 3, 'FAC-RECENTE' => 1] as $number => $daysAgo) {
+            Sale::create(['shop_id' => $this->shop->id, 'invoice_number' => $number, 'user_id' => $this->admin->id,
+                'reseller_id' => $reseller->id, 'client_type' => 'reseller', 'subtotal' => 5_000, 'total_amount' => 5_000,
+                'amount_paid' => 2_000, 'amount_due' => 3_000, 'payment_status' => 'credit', 'payment_method' => 'cash',
+            ])->forceFill(['created_at' => now()->subDays($daysAgo)])->save();
+        }
+        foreach ([3 => 1_111, 1 => 1_222] as $daysAgo => $amount) {
+            ResellerPayment::create(['reseller_id' => $reseller->id, 'user_id' => $this->admin->id, 'shop_id' => $this->shop->id,
+                'amount' => $amount, 'cash_amount' => $amount, 'debt_before' => 9_000, 'debt_after' => 5_000, 'payment_method' => 'cash',
+            ])->forceFill(['created_at' => now()->subDays($daysAgo)->addHour()])->save();
+        }
+        $params = ['reseller' => $reseller->id, 'start_date' => now()->subDays(10)->toDateString(), 'end_date' => today()->toDateString()];
+
+        $pdf = $this->renderPdf('admin.resellers.statement-pdf', 'admin.resellers.export-statement', $params);
+        $this->assertMatchesRegularExpression('/ouverture.*FAC-ANCIENNE.*FAC-RECENTE.*clôture/su', $pdf);
+        $this->assertSame(2, substr_count($pdf, 'acompte versé à la vente'), 'chaque acompte reste sur la ligne de sa facture');
+        $history = substr($pdf, (int) strpos($pdf, 'Historique des paiements'));
+        $this->assertMatchesRegularExpression('/1 111 F.*1 222 F/s', $history);
+
+        $screen = (string) $this->actingAs($this->admin)->get(route('admin.resellers.statement', $params))->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/FAC-RECENTE.*FAC-ANCIENNE/s', $screen);
     }
 
     /** Un paiement annulé reste visible (barré) mais ne compte ni dans le total ni dans le nombre de versements. */
