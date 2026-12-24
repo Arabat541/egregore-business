@@ -215,7 +215,7 @@
                         @endforeach
                     </div>
 
-                    <div class="table-responsive"><table class="table table-sm" id="partsTable">
+                    <div class="table-responsive"><table class="table table-keep table-sm" id="partsTable">
                         <thead>
                             <tr>
                                 <th>Pièce</th>

@@ -48,7 +48,7 @@
                 </div>
                 <div class="card-body">
                     <div class="table-responsive">
-                        <table class="table" id="itemsTable">
+                        <table class="table table-keep" id="itemsTable">
                             <thead class="table-light">
                                 <tr>
                                     <th>Produit</th>

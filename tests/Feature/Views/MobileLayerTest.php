@@ -1,0 +1,71 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Views;
+
+use App\Models\Shop;
+use App\Models\User;
+use Spatie\Permission\Models\Role;
+use Tests\TestCase;
+
+/** Couche mobile commune : fichiers chargés partout, écran d'accueil du téléphone, comportements de base. */
+final class MobileLayerTest extends TestCase
+{
+    private function cashier(): User
+    {
+        Role::firstOrCreate(['name' => 'caissiere', 'guard_name' => 'web']);
+        $shop = Shop::create(['name' => 'Boutique A', 'code' => 'SHA', 'is_active' => true]);
+        $user = User::factory()->create(['shop_id' => $shop->id, 'is_active' => true]);
+        $user->assignRole('caissiere');
+
+        return $user;
+    }
+
+    public function test_layout_loads_mobile_assets_with_cache_busting(): void
+    {
+        $this->actingAs($this->cashier())->get(route('cashier.dashboard'))->assertOk()
+            ->assertSee('css/mobile.css?v=', false)
+            ->assertSee('js/mobile.js?v=', false)
+            ->assertSee('rel="manifest"', false)
+            ->assertSee('name="theme-color"', false)
+            ->assertSee('apple-touch-icon', false);
+    }
+
+    /** Les listes deviennent des fiches au téléphone ; les tableaux de saisie, de fenêtre ou sans en-tête restent des tableaux. */
+    public function test_mobile_js_turns_list_tables_into_cards_and_skips_form_tables(): void
+    {
+        $js = (string) file_get_contents(public_path('js/mobile.js'));
+
+        foreach (["matchMedia('(max-width: 767.98px)')", 'table-keep', 'data-label', 'MutationObserver', 'tbody input, tbody select, tbody textarea', '.modal', 'thead'] as $needle) {
+            $this->assertStringContainsString($needle, $js);
+        }
+        $this->assertStringContainsString('table.table-cards', (string) file_get_contents(public_path('css/mobile.css')));
+    }
+
+    /** Sous 16 px, Safari iPhone zoome à chaque toucher d'un champ : la règle doit viser aussi les tailles -sm, au téléphone seulement. */
+    public function test_mobile_css_prevents_ios_zoom_on_fields(): void
+    {
+        $css = (string) file_get_contents(public_path('css/mobile.css'));
+
+        $this->assertMatchesRegularExpression(
+            '/@media \(max-width: 767\.98px\) \{[^@]*\.form-control-sm[^{]*\.form-select-sm[^{]*\{[^}]*font-size: 16px/s',
+            $css,
+            'Champs de 16 px au téléphone absents (zoom iPhone)'
+        );
+    }
+
+    public function test_manifest_is_valid_and_its_icons_exist(): void
+    {
+        $manifest = json_decode((string) file_get_contents(public_path('manifest.webmanifest')), true);
+
+        $this->assertIsArray($manifest, 'Le manifeste doit être du JSON valide');
+        $this->assertSame('EGREGORE BUSINESS', $manifest['name']);
+        $this->assertSame('standalone', $manifest['display']);
+        $this->assertSame('/', $manifest['start_url']);
+        $this->assertSame(['192x192', '512x512'], array_column($manifest['icons'], 'sizes'));
+        foreach ($manifest['icons'] as $icon) {
+            $this->assertFileExists(public_path(ltrim($icon['src'], '/')));
+        }
+    }
+}

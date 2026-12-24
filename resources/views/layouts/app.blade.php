@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'EGREGORE BUSINESS') - CRM</title>
     
@@ -203,6 +203,11 @@
         }
     </style>
     @stack('styles')
+    {{-- Couche mobile (< 768 px) et écran d'accueil du téléphone ; ?v= : rechargé après chaque mise à jour --}}
+    <link href="{{ asset('css/mobile.css') }}?v={{ filemtime(public_path('css/mobile.css')) }}" rel="stylesheet">
+    <link rel="manifest" href="{{ asset('manifest.webmanifest') }}">
+    <meta name="theme-color" content="#0f172a">
+    <link rel="apple-touch-icon" href="{{ asset('images/icon-192.png') }}">
     <style>
         @@keyframes spin { to { transform: rotate(360deg); } }
         .spin { display:inline-block; animation: spin .6s linear infinite; }
@@ -358,6 +363,8 @@
             </div>
         </div>
     </div>
+
+    @include('layouts.partials.mobile-tabbar')
 
     {{-- Fenêtre de confirmation unique de l'application (remplace les confirm() natifs).
          Usage, sur un formulaire, un bouton ou un lien :
@@ -745,5 +752,6 @@
         }
     });
     </script>
+    <script src="{{ asset('js/mobile.js') }}?v={{ filemtime(public_path('js/mobile.js')) }}"></script>
 </body>
 </html>

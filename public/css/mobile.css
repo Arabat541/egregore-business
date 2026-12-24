@@ -1,0 +1,147 @@
+/*
+ * Couche mobile d'EGREGORE BUSINESS (voir docs/superpowers/specs/2026-12-24-mobile-design.md).
+ * Toute règle propre au téléphone vit sous @media (max-width: 767.98px) :
+ * au-delà de 768 px, l'affichage ordinateur reste exactement celui d'avant.
+ */
+
+/* ── Barre d'onglets du bas (rendue avec d-md-none : invisible dès 768 px) ── */
+.mobile-tabbar {
+    position: fixed;
+    left: 0; right: 0; bottom: 0;
+    z-index: 1030;
+    display: flex;
+    background: #fff;
+    border-top: 1px solid #e2e8f0;
+    box-shadow: 0 -4px 16px rgba(15, 23, 42, .08);
+    padding-bottom: env(safe-area-inset-bottom);
+}
+.mobile-tab {
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 56px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 2px;
+    border: 0;
+    background: none;
+    color: #64748b;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+}
+.mobile-tab i { font-size: 1.35rem; line-height: 1; }
+.mobile-tab-label {
+    font-size: .72rem;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+}
+.mobile-tab.active { color: var(--bs-primary); }
+.mobile-tab:focus-visible { outline: 2px solid var(--bs-primary); outline-offset: -4px; border-radius: 8px; }
+
+@media (max-width: 767.98px) {
+    /* Le bas de chaque page reste visible au-dessus de la barre d'onglets. */
+    .page-body { padding-bottom: calc(80px + env(safe-area-inset-bottom)) !important; }
+}
+
+/* ── Tableaux de liste → fiches (classe et étiquettes posées par mobile.js) ── */
+@media (max-width: 767.98px) {
+    table.table-cards,
+    table.table-cards > tbody,
+    table.table-cards > tfoot,
+    table.table-cards > tbody > tr,
+    table.table-cards > tfoot > tr { display: block; width: 100%; }
+    table.table-cards { background: transparent; border-radius: 0; overflow: visible; margin-bottom: 0; }
+    table.table-cards > thead { display: none; }
+    .table-responsive:has(> table.table-cards) { overflow-x: visible; }
+
+    table.table-cards > tbody > tr,
+    table.table-cards > tfoot > tr {
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: .5rem .875rem;
+        margin-bottom: .75rem;
+        box-shadow: 0 1px 2px rgba(15, 23, 42, .05);
+    }
+    table.table-cards > tfoot > tr { background: #f8fafc; }
+
+    table.table-cards > tbody > tr > td,
+    table.table-cards > tfoot > tr > td,
+    table.table-cards > tfoot > tr > th {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: .75rem;
+        padding: .35rem 0;
+        border: 0;
+        text-align: right;
+        background: transparent !important;
+        box-shadow: none !important;
+        word-break: break-word;
+    }
+    table.table-cards td[data-label]::before {
+        content: attr(data-label);
+        flex: 0 0 38%;
+        text-align: left;
+        color: #64748b;
+        font-size: .85rem;
+        font-weight: 500;
+    }
+    table.table-cards td[data-label=""]::before { content: none; }
+
+    /* Titre de la fiche : la première valeur (référence, nom). */
+    table.table-cards td.card-title {
+        justify-content: flex-start;
+        text-align: left;
+        font-weight: 600;
+        font-size: 1rem;
+        padding-bottom: .5rem;
+        margin-bottom: .25rem;
+        border-bottom: 1px solid #f1f5f9;
+    }
+    table.table-cards td.card-title::before { content: none; }
+
+    /* Pied de fiche : les boutons, pleine largeur, faciles à toucher. */
+    table.table-cards td.card-actions {
+        flex-wrap: wrap;
+        justify-content: stretch;
+        padding-top: .6rem;
+        margin-top: .25rem;
+        border-top: 1px solid #f1f5f9;
+    }
+    table.table-cards td.card-actions::before { content: none; }
+    table.table-cards td.card-actions > *,
+    table.table-cards td.card-actions .btn-group,
+    table.table-cards td.card-actions .btn { flex: 1 1 auto; }
+    table.table-cards td.card-actions .btn { min-height: 44px; }
+
+    /* Ligne « aucun résultat » et cellules masquées sur téléphone. */
+    table.table-cards td.card-empty { display: block; text-align: center; color: #64748b; }
+    table.table-cards td.card-empty::before { content: none; }
+    table.table-cards td:empty { display: none; }
+}
+
+/* ── Formulaires et mise en page au doigt ── */
+@media (max-width: 767.98px) {
+    /* 16 px minimum : en dessous, Safari iPhone zoome sur le champ touché. */
+    .form-control, .form-select,
+    .form-control-sm, .form-select-sm,
+    .input-group-sm > .form-control, .input-group-sm > .form-select { font-size: 16px; }
+
+    .card-body { padding: .875rem; }
+    .page-body h1.h3 { font-size: 1.25rem; }
+
+    /* À poser à la main sur un bouton principal : pleine largeur au téléphone. */
+    .mobile-block { display: block; width: 100%; min-height: 44px; }
+}
+
+@media (max-width: 767.98px) {
+    /* Pas de « carte dans une carte » : la carte qui entoure une liste en fiches s'efface. */
+    .card:has(table.table-cards) { background: transparent; box-shadow: none; }
+    .card:has(table.table-cards) > .card-body { padding-left: 0; padding-right: 0; }
+}

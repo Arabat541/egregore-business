@@ -112,7 +112,7 @@
     {{-- 3. Tableau articles (style Sage) ─────────────────────── --}}
     <div class="card mb-2 border-0 shadow-sm">
         <div class="table-responsive">
-            <table class="table table-hover mb-0 fs-6" id="itemsTable">
+            <table class="table table-keep table-hover mb-0 fs-6" id="itemsTable">
                 <thead style="background:#2c3e50; color:#fff;">
                     <tr>
                         <th style="width:12%; padding:.75rem 1rem;">Référence</th>

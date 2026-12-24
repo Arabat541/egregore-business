@@ -76,7 +76,7 @@
             </div>
             <div class="card-body p-0">
                 <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
-                    <table class="table table-sm table-hover mb-0">
+                    <table class="table table-keep table-sm table-hover mb-0">
                         <thead class="sticky-top bg-white border-bottom">
                             <tr>
                                 <th>Produit</th>
@@ -122,7 +122,7 @@
                     </div>
                 @else
                     <div style="max-height: 400px; overflow-y: auto;">
-                        <div class="table-responsive"><table class="table table-sm">
+                        <div class="table-responsive"><table class="table table-keep table-sm">
                             <thead>
                                 <tr>
                                     <th>Produit</th>

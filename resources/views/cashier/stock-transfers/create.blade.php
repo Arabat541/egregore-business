@@ -119,7 +119,7 @@
                     </div>
                     <div id="productsContainer" class="d-none">
                         <div class="table-responsive" style="max-height: 480px; overflow-y: auto;">
-                            <table class="table table-sm table-hover mb-0">
+                            <table class="table table-keep table-sm table-hover mb-0">
                                 <thead class="sticky-top bg-white border-bottom">
                                     <tr>
                                         <th>Produit</th>
@@ -159,7 +159,7 @@
                         <p class="mb-0 small mt-1">Aucun produit sélectionné</p>
                     </div>
                     <div id="summaryContainer" style="display:none; max-height: 320px; overflow-y: auto;">
-                        <div class="table-responsive"><table class="table table-sm mb-0">
+                        <div class="table-responsive"><table class="table table-keep table-sm mb-0">
                             <thead>
                                 <tr>
                                     <th>Produit</th>

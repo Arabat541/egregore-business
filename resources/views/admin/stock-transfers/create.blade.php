@@ -83,7 +83,7 @@
                     
                     <div id="productsContainer" class="d-none">
                         <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
-                            <table class="table table-sm table-hover">
+                            <table class="table table-keep table-sm table-hover">
                                 <thead class="sticky-top bg-white">
                                     <tr>
                                         <th>Produit</th>
@@ -125,7 +125,7 @@
                     
                     <div id="transferSummary" class="d-none">
                         <div class="table-responsive" style="max-height: 300px; overflow-y: auto;">
-                            <table class="table table-sm">
+                            <table class="table table-keep table-sm">
                                 <thead>
                                     <tr>
                                         <th>Produit</th>
