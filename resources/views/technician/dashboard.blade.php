@@ -52,7 +52,7 @@
     <div class="col-md-6">
         <div class="card border-success">
             <div class="card-body text-center">
-                <h5 class="text-muted mb-1"><i class="bi bi-calendar-day"></i> Ma part Jour <span class="badge bg-secondary">{{ $stats['tech_share_percent'] }}%</span></h5>
+                <h5 class="text-muted mb-1"><i class="bi bi-calendar-event"></i> Ma part Jour <span class="badge bg-secondary">{{ $stats['tech_share_percent'] }}%</span></h5>
                 <h2 class="text-success mb-0">{{ number_format($stats['ca_day'] ?? 0, 0, ',', ' ') }} FCFA</h2>
                 @if(($stats['sav_deduction_day'] ?? 0) > 0)
                     <a href="{{ route('technician.sav-deductions') }}" class="text-danger text-decoration-none">
@@ -65,7 +65,7 @@
     <div class="col-md-6">
         <div class="card border-primary">
             <div class="card-body text-center">
-                <h5 class="text-muted mb-1"><i class="bi bi-calendar-month"></i> Ma part Mois <span class="badge bg-secondary">{{ $stats['tech_share_percent'] }}%</span></h5>
+                <h5 class="text-muted mb-1"><i class="bi bi-calendar3"></i> Ma part Mois <span class="badge bg-secondary">{{ $stats['tech_share_percent'] }}%</span></h5>
                 <h2 class="text-primary mb-0">{{ number_format($stats['ca_month'] ?? 0, 0, ',', ' ') }} FCFA</h2>
                 @if(($stats['sav_deduction_month'] ?? 0) > 0)
                     <a href="{{ route('technician.sav-deductions') }}" class="text-danger text-decoration-none">

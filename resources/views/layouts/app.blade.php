@@ -166,6 +166,31 @@
             color: rgba(255, 255, 255, .85) !important;
         }
 
+        /* Lisibilité (WCAG AA, 4,5:1) : le jaune et le cyan de Bootstrap sont trop clairs
+           pour porter du texte blanc, et trop pâles comme couleur de texte sur fond blanc.
+           Corrigé ici une fois pour toutes les vues (badges, en-têtes de carte, boutons). */
+        .badge.bg-warning, .badge.bg-info, .badge.bg-light,
+        .bg-warning.text-white, .bg-info.text-white, .bg-light.text-white {
+            color: var(--bs-dark) !important;
+        }
+        .text-warning { color: #8a6500 !important; }   /* ambre foncé : 5,3:1 sur blanc */
+        .text-info    { color: #087990 !important; }   /* cyan foncé : 5,1:1 sur blanc */
+        .sidebar .text-warning, .bg-dark .text-warning, .text-bg-dark .text-warning { color: var(--bs-warning) !important; }
+        .sidebar .text-info, .bg-dark .text-info, .text-bg-dark .text-info { color: var(--bs-info) !important; }
+        .btn-outline-warning { --bs-btn-color: #8a6500; --bs-btn-hover-color: var(--bs-dark); --bs-btn-active-color: var(--bs-dark); }
+        .btn-outline-info    { --bs-btn-color: #087990; --bs-btn-hover-color: var(--bs-dark); --bs-btn-active-color: var(--bs-dark); }
+
+        /* En-tête de page (titre + boutons/filtres) : sur téléphone, les actions passent
+           sous le titre au lieu de l'écraser ou de déborder de l'écran. */
+        .page-body > .d-flex.justify-content-between,
+        .page-body > .container-fluid > .d-flex.justify-content-between { flex-wrap: wrap; gap: .75rem; }
+        .page-body > .d-flex.justify-content-between > :is(.d-flex, .btn-group),
+        .page-body > .container-fluid > .d-flex.justify-content-between > :is(.d-flex, .btn-group) { flex-wrap: wrap; }
+        @@media (max-width: 575.98px) {
+            .page-body > .d-flex.justify-content-between select,
+            .page-body > .container-fluid > .d-flex.justify-content-between select { min-width: 0 !important; max-width: 100%; }
+        }
+
         /* Print styles */
         @@media print {
             .sidebar, .navbar-top, .no-print {
@@ -221,15 +246,16 @@
             <!-- Main Content -->
             <div class="col-md-10 main-content px-0">
                 <!-- Top Navbar -->
-                <nav class="navbar navbar-top navbar-expand-lg px-4 py-3 d-print-none">
-                    <div class="container-fluid">
+                <nav class="navbar navbar-top navbar-expand-lg px-2 px-md-4 py-2 py-md-3 d-print-none">
+                    {{-- flex-nowrap : sur téléphone, menu, boutique et actions tiennent sur une seule ligne --}}
+                    <div class="container-fluid flex-nowrap gap-2 px-0 px-md-2">
                         {{-- Bouton menu : visible seulement sous 768 px --}}
                         <button type="button" class="btn btn-outline-secondary d-md-none me-2"
                                 data-bs-toggle="offcanvas" data-bs-target="#appSidebar"
                                 aria-controls="appSidebar" aria-label="Ouvrir le menu">
                             <i class="bi bi-list fs-5"></i>
                         </button>
-                        <span class="navbar-text me-auto">
+                        <span class="navbar-text me-auto text-truncate" style="min-width:0;">
                             <span class="d-none d-sm-inline"><i class="bi bi-calendar3"></i> {{ now()->locale('fr')->isoFormat('dddd D MMMM YYYY') }}</span>
                             @if(auth()->user()->shop)
                                 <span class="badge bg-dark ms-2">
@@ -238,7 +264,7 @@
                             @endif
                         </span>
                         
-                        <div class="d-flex align-items-center">
+                        <div class="d-flex align-items-center flex-shrink-0">
                             @yield('navbar-actions')
 
                             {{-- Bouton Recherche globale --}}
@@ -254,9 +280,10 @@
                             {{-- Dropdown Notifications --}}
                             @include('components.notification-dropdown')
                             
-                            <div class="dropdown ms-3">
-                                <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown">
-                                    <i class="bi bi-person-circle"></i> {{ auth()->user()->name }}
+                            <div class="dropdown ms-2 ms-md-3">
+                                <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown"
+                                        aria-label="Mon compte : {{ auth()->user()->name }}">
+                                    <i class="bi bi-person-circle"></i><span class="d-none d-sm-inline"> {{ auth()->user()->name }}</span>
                                 </button>
                                 <ul class="dropdown-menu dropdown-menu-end">
                                     <li>
@@ -285,7 +312,7 @@
                 </nav>
 
                 <!-- Page Content -->
-                <div class="p-3 p-md-4">
+                <div class="p-3 p-md-4 page-body">
                     <!-- Alerts -->
                     @if(session('success'))
                         <div class="alert alert-success alert-dismissible fade show" role="alert">
@@ -655,12 +682,12 @@
         const shortcuts = {
         @auth
             @if(auth()->user()->hasRole('caissiere'))
-            F2: '{{ route('cashier.sales.create') }}',    // Nouvelle vente
-            F3: '{{ route('cashier.repairs.create') }}',  // Nouvelle réparation
+            F2: ['{{ route('cashier.sales.create') }}', 'Nouvelle vente'],
+            F3: ['{{ route('cashier.repairs.create') }}', 'Nouvelle réparation'],
             @endif
             @if(auth()->user()->hasRole('admin'))
-            F2: '{{ route('admin.products.index') }}',    // Catalogue produits
-            F3: '{{ route('admin.reports.index') }}',     // Rapports
+            F2: ['{{ route('admin.products.index') }}', 'Produits'],
+            F3: ['{{ route('admin.reports.index') }}', 'Rapports'],
             @endif
         @endauth
         };
@@ -672,23 +699,23 @@
             // Ne pas intercepter si une modal Bootstrap est ouverte
             if (document.querySelector('.modal.show')) return;
 
-            const url = shortcuts[e.key];
-            if (url) {
+            const shortcut = shortcuts[e.key];
+            if (shortcut) {
                 e.preventDefault();
-                window.location.href = url;
+                window.location.href = shortcut[0];
             }
         });
 
-        // Afficher un tooltip d'aide discret au bas de l'écran lors du premier démarrage
-        if (Object.keys(shortcuts).length > 0 && !sessionStorage.getItem('shortcutHintShown')) {
+        // Aide discrète au premier passage, seulement avec un clavier et une souris (inutile au doigt).
+        if (Object.keys(shortcuts).length > 0 && matchMedia('(pointer: fine)').matches && !sessionStorage.getItem('shortcutHintShown')) {
             sessionStorage.setItem('shortcutHintShown', '1');
             const hint = document.createElement('div');
-            hint.style.cssText = 'position:fixed;bottom:16px;left:50%;transform:translateX(-50%);' +
+            hint.style.cssText = 'position:fixed;bottom:16px;right:16px;' +
                 'background:rgba(0,0,0,.75);color:#fff;padding:6px 16px;border-radius:20px;' +
                 'font-size:.8rem;z-index:9999;pointer-events:none;opacity:1;transition:opacity 1s';
-            hint.textContent = Object.entries(shortcuts)
-                .map(([k, u]) => k + ' → ' + (new URL(u)).pathname.replace(/.*\//, '').replace(/-/g,' '))
-                .join('  |  ');
+            hint.textContent = 'Raccourcis : ' + Object.entries(shortcuts)
+                .map(([k, s]) => k + ' ' + s[1])
+                .join('  ·  ');
             document.body.appendChild(hint);
             setTimeout(() => { hint.style.opacity = '0'; }, 4000);
             setTimeout(() => { hint.remove(); }, 5000);

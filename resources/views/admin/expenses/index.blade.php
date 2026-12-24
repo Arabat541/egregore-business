@@ -41,7 +41,7 @@
                             <h3 class="mb-0">{{ number_format($todayTotal, 0, ',', ' ') }} F</h3>
                         </div>
                         <div class="fs-1 opacity-50">
-                            <i class="bi bi-calendar-day"></i>
+                            <i class="bi bi-calendar-event"></i>
                         </div>
                     </div>
                 </div>

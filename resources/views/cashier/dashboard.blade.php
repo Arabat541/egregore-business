@@ -9,11 +9,11 @@
 @section('navbar-actions')
     @if($cashRegister)
         <span class="badge bg-success me-2">
-            <i class="bi bi-unlock"></i> Caisse ouverte
+            <i class="bi bi-unlock" title="Caisse ouverte"></i><span class="d-none d-sm-inline"> Caisse ouverte</span>
         </span>
     @else
         <span class="badge bg-danger me-2">
-            <i class="bi bi-lock"></i> Caisse fermée
+            <i class="bi bi-lock" title="Caisse fermée"></i><span class="d-none d-sm-inline"> Caisse fermée</span>
         </span>
     @endif
 @endsection
@@ -43,21 +43,21 @@
         <div class="card border-0 shadow-sm" style="background: linear-gradient(135deg, var(--bs-primary), var(--bs-indigo));">
             <div class="card-body py-4">
                 <div class="row align-items-center">
-                    <div class="col-md-4 text-center text-white border-end border-white border-opacity-25">
-                        <i class="bi bi-graph-up-arrow" style="font-size: 2.5rem;"></i>
+                    <div class="col-md-4 text-center text-white border-end border-white border-opacity-25 py-2 py-md-0">
+                        <i class="bi bi-graph-up-arrow d-none d-md-inline-block" style="font-size: 2.5rem;"></i>
                         <h6 class="text-white-50 mt-2 mb-1">CA Total du jour</h6>
                         <h2 class="mb-0 fw-bold">{{ number_format($stats['today_total_ca'], 0, ',', ' ') }} <small class="fs-6">F</small></h2>
                     </div>
-                    <div class="col-md-4 text-center text-white border-end border-white border-opacity-25">
-                        <i class="bi bi-cart-check" style="font-size: 1.8rem;"></i>
+                    <div class="col-md-4 text-center text-white border-end border-white border-opacity-25 py-2 py-md-0">
+                        <i class="bi bi-cart-check d-none d-md-inline-block" style="font-size: 1.8rem;"></i>
                         <h6 class="text-white-50 mt-1 mb-1">Ventes</h6>
                         <h3 class="mb-0">{{ number_format($stats['today_sales_amount'], 0, ',', ' ') }} <small class="fs-6">F</small></h3>
                         <small class="text-white-50">
                             {{ $stats['today_sales_count'] }} vente(s){{ ($stats['today_repairs_with_parts'] ?? 0) > 0 ? ' + ' . $stats['today_repairs_with_parts'] . ' pièce(s) de rechange' : '' }}
                         </small>
                     </div>
-                    <div class="col-md-4 text-center text-white">
-                        <i class="bi bi-tools" style="font-size: 1.8rem;"></i>
+                    <div class="col-md-4 text-center text-white py-2 py-md-0">
+                        <i class="bi bi-tools d-none d-md-inline-block" style="font-size: 1.8rem;"></i>
                         <h6 class="text-white-50 mt-1 mb-1">Réparations</h6>
                         <h3 class="mb-0">{{ number_format($stats['today_repairs_amount'], 0, ',', ' ') }} <small class="fs-6">F</small></h3>
                         <small class="text-white-50">{{ $stats['today_repairs_count'] }} fiche(s)</small>
@@ -135,7 +135,7 @@
 <!-- Statistiques Dépenses -->
 <div class="row g-4 mb-4">
     <div class="col-md-4">
-        <div class="card" style="background: linear-gradient(135deg, var(--bs-orange), var(--bs-warning));">
+        <div class="card" style="background: linear-gradient(135deg, #c2410c, #b45309);">
             <div class="card-body text-white">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
@@ -154,7 +154,7 @@
         </div>
     </div>
     <div class="col-md-4">
-        <div class="card" style="background: linear-gradient(135deg, var(--bs-success), var(--bs-teal));">
+        <div class="card" style="background: linear-gradient(135deg, var(--bs-success), #0f766e);">
             <div class="card-body text-white">
                 <div class="d-flex justify-content-between align-items-center">
                     <div>
@@ -410,7 +410,7 @@
 
 <!-- Dernières dépenses -->
 <div class="card mt-4">
-    <div class="card-header" style="background: linear-gradient(135deg, var(--bs-orange), var(--bs-warning)); color: white;">
+    <div class="card-header" style="background: linear-gradient(135deg, #c2410c, #b45309); color: white;">
         <i class="bi bi-wallet2"></i> Dernières dépenses
     </div>
     <div class="card-body">

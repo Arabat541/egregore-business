@@ -199,7 +199,7 @@
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card" style="background: linear-gradient(135deg, var(--bs-success), var(--bs-teal));">
+        <div class="card" style="background: linear-gradient(135deg, var(--bs-success), #0f766e);">
             <div class="card-body text-white">
                 <h6 class="text-white-50">Part Admin <span class="badge bg-light text-success">{{ 100 - ($stats['tech_share_percent'] ?? 50) }}%</span></h6>
                 <h3>{{ number_format($stats['month_repair_admin_share'] ?? 0, 0, ',', ' ') }} <small>F</small></h3>
@@ -208,7 +208,7 @@
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card" style="background: linear-gradient(135deg, var(--bs-primary), var(--bs-info));">
+        <div class="card" style="background: linear-gradient(135deg, var(--bs-primary), #0e7490);">
             <div class="card-body text-white">
                 <h6 class="text-white-50">Pièces (mois)</h6>
                 <h3>{{ number_format($stats['month_repair_parts'] ?? 0, 0, ',', ' ') }} <small>F</small></h3>
@@ -217,7 +217,7 @@
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card" style="background: linear-gradient(135deg, var(--bs-danger), var(--bs-orange));">
+        <div class="card" style="background: linear-gradient(135deg, var(--bs-danger), #c2410c);">
             <div class="card-body text-white">
                 <h6 class="text-white-50">SAV déduit technicien</h6>
                 <h3>{{ number_format($stats['month_sav_repair_deductions'] ?? 0, 0, ',', ' ') }} <small>F</small></h3>
@@ -239,7 +239,7 @@
 <!-- Statistiques Dépenses -->
 <div class="row g-4 mb-4">
     <div class="col-md-3">
-        <div class="card" style="background: linear-gradient(135deg, var(--bs-orange), var(--bs-warning));">
+        <div class="card" style="background: linear-gradient(135deg, #c2410c, #b45309);">
             <div class="card-body text-white">
                 <h6 class="text-white-50">Dépenses aujourd'hui</h6>
                 <h3>{{ number_format($stats['today_expenses'], 0, ',', ' ') }} <small>F</small></h3>
@@ -250,7 +250,7 @@
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card" style="background: linear-gradient(135deg, var(--bs-danger), var(--bs-orange));">
+        <div class="card" style="background: linear-gradient(135deg, var(--bs-danger), #c2410c);">
             <div class="card-body text-white">
                 <h6 class="text-white-50">Dépenses du mois</h6>
                 <h3>{{ number_format($stats['month_expenses'], 0, ',', ' ') }} <small>F</small></h3>
@@ -258,7 +258,7 @@
         </div>
     </div>
     <div class="col-md-3">
-        <div class="card" style="background: linear-gradient(135deg, var(--bs-success), var(--bs-teal));">
+        <div class="card" style="background: linear-gradient(135deg, var(--bs-success), #0f766e);">
             <div class="card-body text-white">
                 <h6 class="text-white-50">Bénéfice du jour</h6>
                 <h3>{{ number_format($stats['today_profit'], 0, ',', ' ') }} <small>F</small></h3>
@@ -626,7 +626,7 @@
 
     <div class="col-md-6">
         <div class="card">
-            <div class="card-header d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, var(--bs-orange), var(--bs-warning)); color: white;">
+            <div class="card-header d-flex justify-content-between align-items-center" style="background: linear-gradient(135deg, #c2410c, #b45309); color: white;">
                 <span><i class="bi bi-wallet2"></i> Dernières dépenses</span>
                 <a href="{{ route('admin.expenses.index', array_filter(['shop_id' => $selectedShopId])) }}" class="btn btn-sm btn-light">Voir tout</a>
             </div>
@@ -681,7 +681,7 @@
 
     <div class="col-md-6">
         <div class="card">
-            <div class="card-header" style="background: linear-gradient(135deg, var(--bs-danger), var(--bs-orange)); color: white;">
+            <div class="card-header" style="background: linear-gradient(135deg, var(--bs-danger), #c2410c); color: white;">
                 <i class="bi bi-pie-chart"></i> Top 5 catégories de dépenses (mois)
             </div>
             <div class="card-body">
