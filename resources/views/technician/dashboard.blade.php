@@ -13,7 +13,7 @@
 
 <!-- Statistiques -->
 <div class="row g-4 mb-4">
-    <div class="col-md-3">
+    <div class="col-6 col-md-3">
         <div class="card stat-card">
             <div class="card-body text-center">
                 <h3 class="mb-0">{{ $stats['assigned_count'] }}</h3>
@@ -21,7 +21,7 @@
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-6 col-md-3">
         <div class="card stat-card info">
             <div class="card-body text-center">
                 <h3 class="mb-0">{{ $stats['in_diagnosis'] }}</h3>
@@ -29,7 +29,7 @@
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-6 col-md-3">
         <div class="card stat-card warning">
             <div class="card-body text-center">
                 <h3 class="mb-0">{{ $stats['in_repair'] }}</h3>
@@ -37,7 +37,7 @@
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-6 col-md-3">
         <div class="card stat-card success">
             <div class="card-body text-center">
                 <h3 class="mb-0">{{ $stats['repaired_today'] }}</h3>

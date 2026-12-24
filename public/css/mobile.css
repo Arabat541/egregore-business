@@ -183,6 +183,18 @@
     .mobile-action-bar .btn { min-height: 48px; padding-left: 1.5rem; padding-right: 1.5rem; }
     .page-body:has(.mobile-action-bar) { padding-bottom: calc(150px + env(safe-area-inset-bottom)) !important; }
 
+    /* Rangée de boutons trop large (filtres de statut) : elle défile au doigt au lieu d'élargir la page. */
+    .mobile-scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .mobile-scroll-x::-webkit-scrollbar { display: none; }
+    .mobile-scroll-x > .btn-group { flex-wrap: nowrap; }
+    .mobile-scroll-x .btn { white-space: nowrap; min-height: 44px; display: inline-flex; align-items: center; }
+
+    /* Barre fixe faite seulement de boutons (étape suivante d'une réparation). */
+    .mobile-action-bar-buttons .btn { flex: 1 1 0; min-width: 0; padding-left: .5rem; padding-right: .5rem; font-size: .9rem; line-height: 1.2; }
+
+    /* Petits boutons des pieds de carte et des listes : assez grands pour le doigt. */
+    .card-footer .btn-sm, .list-group-item .btn-sm { min-height: 44px; padding: .5rem 1rem; }
+
     .mobile-amount { font-size: 2rem !important; font-weight: 700; text-align: center; }
     .stat-card h3 { font-size: 1.25rem; }
 }

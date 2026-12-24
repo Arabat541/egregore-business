@@ -16,7 +16,7 @@
 
 <!-- Filtres par statut -->
 <div class="mb-4">
-    <div class="btn-group">
+    <div class="mobile-scroll-x"><div class="btn-group">
         <a href="{{ route('technician.repairs.index') }}" class="btn btn-outline-secondary {{ !request('status') ? 'active' : '' }}">
             Actives{{ !request('status') ? ' (' . $repairs->total() . ')' : '' }}
         </a>
@@ -38,7 +38,7 @@
         <a href="{{ route('technician.repairs.index', ['status' => 'delivered']) }}" class="btn btn-outline-dark {{ request('status') === 'delivered' ? 'active' : '' }}">
             Livrées
         </a>
-    </div>
+    </div></div>
     <form method="GET" action="{{ route('technician.repairs.index') }}" class="d-flex gap-2 mt-3" style="max-width:480px">
         @if(request('status'))<input type="hidden" name="status" value="{{ request('status') }}">@endif
         <input type="search" name="q" value="{{ request('q') }}" class="form-control"
@@ -72,6 +72,14 @@
                     <small class="text-muted"><i class="bi bi-key"></i> Code: {{ $repair->device_password }}</small>
                 </p>
                 @endif
+                @if(in_array($repair->status, ['paid_pending_diagnosis', 'pending', 'in_diagnosis', 'waiting_parts', 'in_repair']))
+                {{-- Téléphone : l'étape suivante en un toucher, sans ouvrir la fiche. --}}
+                <form action="{{ route('technician.repairs.update-status', $repair) }}" method="POST" class="js-once d-grid gap-2 d-md-none">
+                    @csrf
+                    @method('PUT')
+                    @include('technician.repairs._status-actions', ['repair' => $repair, 'compact' => true])
+                </form>
+                @endif
             </div>
             <div class="card-footer">
                 <div class="d-flex justify-content-between align-items-center">
@@ -95,4 +103,6 @@
 </div>
 
 {{ $repairs->links() }}
+
+@include('partials.submit-once')
 @endsection

@@ -227,7 +227,7 @@
                 <i class="bi bi-arrow-right-circle"></i> Changer le statut
             </div>
             <div class="card-body">
-                <form action="{{ route('technician.repairs.update-status', $repair) }}" method="POST" class="js-once">
+                <form action="{{ route('technician.repairs.update-status', $repair) }}" method="POST" class="js-once" id="statusForm">
                     @csrf
                     @method('PUT')
 
@@ -237,28 +237,8 @@
                                 <i class="bi bi-exclamation-triangle"></i> En attente de paiement par le client.
                                 <br><small>La caissière doit d'abord encaisser le client.</small>
                             </div>
-                        @elseif(in_array($repair->status, ['paid_pending_diagnosis', 'pending']))
-                            <button type="submit" name="status" value="in_diagnosis" class="btn btn-info">
-                                <i class="bi bi-search"></i> Commencer le diagnostic
-                            </button>
-                        @elseif($repair->status === 'in_diagnosis')
-                            <button type="submit" name="status" value="waiting_parts" class="btn btn-secondary">
-                                <i class="bi bi-hourglass"></i> En attente de pièces
-                            </button>
-                            <button type="submit" name="status" value="in_repair" class="btn btn-primary">
-                                <i class="bi bi-wrench"></i> Commencer la réparation
-                            </button>
-                            <button type="submit" name="status" value="unrepairable" class="btn btn-danger">
-                                <i class="bi bi-x-circle"></i> Non réparable
-                            </button>
-                        @elseif($repair->status === 'waiting_parts')
-                            <button type="submit" name="status" value="in_repair" class="btn btn-primary">
-                                <i class="bi bi-wrench"></i> Pièces reçues, réparer
-                            </button>
-                        @elseif($repair->status === 'in_repair')
-                            <button type="submit" name="status" value="repaired" class="btn btn-success">
-                                <i class="bi bi-check-circle"></i> Réparation terminée
-                            </button>
+                        @elseif(in_array($repair->status, ['paid_pending_diagnosis', 'pending', 'in_diagnosis', 'waiting_parts', 'in_repair']))
+                            @include('technician.repairs._status-actions', ['repair' => $repair])
                         @elseif($repair->status === 'repaired')
                             <div class="alert alert-success mb-0">
                                 <i class="bi bi-check-circle"></i> Réparation terminée, en attente de validation caisse.
@@ -282,6 +262,13 @@
         </div>
     </div>
 </div>
+
+@if(in_array($repair->status, ['paid_pending_diagnosis', 'pending', 'in_diagnosis', 'waiting_parts', 'in_repair']))
+{{-- Téléphone : l'étape suivante reste à portée de pouce, sans descendre en bas de la fiche. --}}
+<div class="mobile-action-bar mobile-action-bar-buttons d-md-none">
+    @include('technician.repairs._status-actions', ['repair' => $repair, 'compact' => true, 'form' => 'statusForm'])
+</div>
+@endif
 
 <!-- Modal Ajouter pièce -->
 <div class="modal fade" id="addPartModal" tabindex="-1">

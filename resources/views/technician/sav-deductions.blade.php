@@ -16,7 +16,7 @@
 
 <!-- Statistiques -->
 <div class="row g-4 mb-4">
-    <div class="col-md-3">
+    <div class="col-6 col-md-3">
         <div class="card border-danger">
             <div class="card-body text-center">
                 <h3 class="text-danger mb-0">{{ number_format($stats['total_deductions'], 0, ',', ' ') }} F</h3>
@@ -24,7 +24,7 @@
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-6 col-md-3">
         <div class="card border-warning">
             <div class="card-body text-center">
                 <h3 class="text-warning mb-0">{{ number_format($stats['deductions_this_month'], 0, ',', ' ') }} F</h3>
@@ -32,7 +32,7 @@
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-6 col-md-3">
         <div class="card border-info">
             <div class="card-body text-center">
                 <h3 class="text-info mb-0">{{ number_format($stats['deductions_today'], 0, ',', ' ') }} F</h3>
@@ -40,7 +40,7 @@
             </div>
         </div>
     </div>
-    <div class="col-md-3">
+    <div class="col-6 col-md-3">
         <div class="card">
             <div class="card-body text-center">
                 <h3 class="mb-0">{{ $stats['total_count'] }}</h3>

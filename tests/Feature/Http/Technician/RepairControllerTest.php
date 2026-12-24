@@ -190,7 +190,7 @@ final class RepairControllerTest extends TestCase
     public function test_status_buttons_block_double_submit(): void
     {
         $this->actingAs($this->technician)->get(route('technician.repairs.show', $this->repair))->assertOk()
-            ->assertSee('<form action="' . route('technician.repairs.update-status', $this->repair) . '" method="POST" class="js-once">', false)
+            ->assertSee('<form action="' . route('technician.repairs.update-status', $this->repair) . '" method="POST" class="js-once" id="statusForm">', false)
             ->assertSee('dataset.sent', false);
     }
 
