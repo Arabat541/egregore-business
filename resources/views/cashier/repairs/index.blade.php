@@ -79,7 +79,7 @@
 <!-- Formulaire de recherche -->
 <div class="card mb-4">
     <div class="card-body py-2">
-        <form action="{{ route('cashier.repairs.index') }}" method="GET" class="row g-2 align-items-center">
+        <form data-mobile-filters action="{{ route('cashier.repairs.index') }}" method="GET" class="row g-2 align-items-center">
             <div class="col-md-3">
                 <input type="text" name="search" class="form-control" placeholder="N° ticket, client, téléphone..." value="{{ request('search') }}">
             </div>

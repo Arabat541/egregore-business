@@ -164,7 +164,7 @@
                 <div class="card-body">
                     <div class="row align-items-center">
                         <div class="col-md-8">
-                            <div class="d-flex justify-content-around text-center">
+                            <div class="d-flex flex-wrap flex-md-nowrap gap-2 gap-md-0 justify-content-around text-center">
                                 <div>
                                     <small class="text-muted d-block">Revenus bruts</small>
                                     <span class="text-success fw-bold fs-5">{{ number_format($totalRevenue, 0, ',', ' ') }} F</span>

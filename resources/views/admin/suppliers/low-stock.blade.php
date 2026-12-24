@@ -93,7 +93,7 @@
 
     <!-- Liste des produits -->
     <div class="card border-0 shadow-sm">
-        <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <div class="card-header bg-white d-flex flex-wrap flex-md-nowrap gap-2 gap-md-0 justify-content-between align-items-center">
             <h5 class="mb-0"><i class="bi bi-box me-2"></i>Sélectionner les produits</h5>
             <input type="search" id="productSearch" class="form-control form-control-sm mx-3" style="max-width: 280px;"
                    placeholder="Rechercher un produit ou une référence" aria-label="Rechercher un produit ou une référence">

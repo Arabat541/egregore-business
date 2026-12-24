@@ -39,7 +39,7 @@
     </div>
 
     {{-- Recherche et filtres --}}
-    <form class="row g-2 mb-3 align-items-end" action="{{ route('admin.online-orders.index') }}" method="GET">
+    <form data-mobile-filters class="row g-2 mb-3 align-items-end" action="{{ route('admin.online-orders.index') }}" method="GET">
         @if(request('status')) <input type="hidden" name="status" value="{{ request('status') }}"> @endif
         <div class="col-md-4">
             <input type="text" name="search" class="form-control" placeholder="Rechercher (n° commande, nom, tél)..." value="{{ request('search') }}" aria-label="Rechercher">

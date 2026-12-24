@@ -29,7 +29,7 @@
     <!-- Filtres -->
     <div class="card mb-4">
         <div class="card-body">
-            <form method="GET" class="row g-3 align-items-end">
+            <form data-mobile-filters method="GET" class="row g-3 align-items-end">
                 <div class="col-md-3">
                     <label class="form-label">Statut</label>
                     <select aria-label="Statut" name="status" class="form-select">

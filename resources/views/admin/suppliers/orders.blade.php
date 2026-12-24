@@ -22,7 +22,7 @@
 <!-- Filtres -->
 <div class="card mb-4">
     <div class="card-body">
-        <form method="GET" class="row g-3">
+        <form data-mobile-filters method="GET" class="row g-3">
             <div class="col-md-2">
                 <label class="form-label" for="ordersShop">Boutique</label>
                 <select id="ordersShop" name="shop_id" class="form-select">

@@ -28,7 +28,7 @@
     <!-- Filtres -->
     <div class="card mb-4">
         <div class="card-body">
-            <form method="GET" class="row g-3 align-items-end">
+            <form data-mobile-filters method="GET" class="row g-3 align-items-end">
                 @if(isset($shops) && $shops->count() > 0)
                 <div class="col-md-2">
                     <label class="form-label">Boutique</label>

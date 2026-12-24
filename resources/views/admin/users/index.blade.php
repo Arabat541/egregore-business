@@ -14,7 +14,7 @@
     </a>
 </div>
 
-<form method="GET" action="{{ route('admin.users.index') }}" class="card mb-3">
+<form data-mobile-filters method="GET" action="{{ route('admin.users.index') }}" class="card mb-3">
     <div class="card-body row g-2 align-items-end">
         <div class="col-md-5">
             <label for="search" class="form-label small mb-1">Recherche</label>

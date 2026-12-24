@@ -17,7 +17,7 @@
 <!-- Filtres -->
 <div class="card mb-4">
     <div class="card-body">
-        <form method="GET" class="row g-3">
+        <form data-mobile-filters method="GET" class="row g-3">
             <div class="col-md-3">
                 <label class="form-label">Boutique</label>
                 <select aria-label="Boutique" name="shop_id" class="form-select">

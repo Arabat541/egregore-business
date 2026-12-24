@@ -22,7 +22,7 @@
 <!-- Filtres -->
 <div class="card border-0 shadow-sm mb-4">
     <div class="card-body">
-        <form method="GET" class="row g-3">
+        <form data-mobile-filters method="GET" class="row g-3">
             <div class="col-md-4">
                 <input type="text" name="search" class="form-control" aria-label="Rechercher un fournisseur"
                        placeholder="Nom, contact, téléphone, e-mail ou ville" value="{{ request('search') }}">

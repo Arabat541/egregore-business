@@ -36,7 +36,7 @@
     <!-- Filtres -->
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body">
-            <form method="GET" action="{{ route('admin.resellers.report-statement', $reseller) }}" class="row g-3 align-items-end">
+            <form data-mobile-filters method="GET" action="{{ route('admin.resellers.report-statement', $reseller) }}" class="row g-3 align-items-end">
                 <div class="col-md-3">
                     <label class="form-label">Boutique</label>
                     <select aria-label="Boutique" name="shop_id" class="form-select">

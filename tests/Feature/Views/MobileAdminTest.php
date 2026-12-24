@@ -33,6 +33,21 @@ final class MobileAdminTest extends TestCase
         }
     }
 
+    /** Étape 5 : écrans restants — filtres repliés, et plus de débordement en largeur (mesuré à 390 px). */
+    public function test_remaining_screens_collapse_filters_and_do_not_overflow(): void
+    {
+        foreach (['sav/index', 'admin/cash-registers/index', 'admin/expenses/index', 'cashier/repairs/index', 'admin/suppliers/orders',
+                  'admin/stock-transfers/index', 'admin/online-orders/index', 'admin/inventory/index', 'admin/users/index',
+                  'admin/suppliers/index', 'admin/stock-movements/product-history', 'admin/security/login-history',
+                  'admin/security/alerts', 'admin/resellers/statement', 'admin/expenses/dashboard', 'admin/customers/statement'] as $view) {
+            $this->assertStringContainsString('data-mobile-filters', (string) file_get_contents(resource_path("views/{$view}.blade.php")), "Filtres non repliables : {$view}");
+        }
+        // Rangées trop larges pour 390 px : elles passent à la ligne au téléphone seulement.
+        foreach (['admin/reports/financial', 'admin/suppliers/low-stock'] as $view) {
+            $this->assertStringContainsString('flex-wrap flex-md-nowrap', (string) file_get_contents(resource_path("views/{$view}.blade.php")), "Débordement : {$view}");
+        }
+    }
+
     public function test_admin_dashboard_and_reports_render(): void
     {
         Role::firstOrCreate(['name' => 'admin', 'guard_name' => 'web']);

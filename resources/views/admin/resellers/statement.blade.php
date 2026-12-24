@@ -45,7 +45,7 @@
     {{-- Filtres --}}
     <div class="card border-0 shadow-sm mb-4 no-print">
         <div class="card-body py-2">
-            <form method="GET" class="row g-2 align-items-end">
+            <form data-mobile-filters method="GET" class="row g-2 align-items-end">
                 <div class="col-md-3">
                     <label class="form-label form-label-sm mb-1">Date début</label>
                     <input aria-label="Date début" type="date" name="start_date" class="form-control form-control-sm" value="{{ $startDate }}">

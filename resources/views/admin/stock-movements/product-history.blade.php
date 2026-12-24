@@ -44,7 +44,7 @@
 <!-- Filtres -->
 <div class="card mb-4">
     <div class="card-body">
-        <form method="GET" action="{{ route('admin.stock-movements.product-history', $product) }}">
+        <form data-mobile-filters method="GET" action="{{ route('admin.stock-movements.product-history', $product) }}">
             <div class="row g-3">
                 <div class="col-md-3">
                     <label class="form-label">Boutique</label>

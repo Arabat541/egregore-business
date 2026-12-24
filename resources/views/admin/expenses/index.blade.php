@@ -97,7 +97,7 @@
     <!-- Filtres -->
     <div class="card shadow-sm mb-4">
         <div class="card-body">
-            <form action="{{ route('admin.expenses.index') }}" method="GET" class="row g-3">
+            <form data-mobile-filters action="{{ route('admin.expenses.index') }}" method="GET" class="row g-3">
                 @if($shops->isNotEmpty())
                     <div class="col-md-2">
                         <label class="form-label">Boutique</label>

@@ -92,7 +92,7 @@
     <!-- Filtres -->
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-body">
-            <form method="GET" class="row g-3">
+            <form data-mobile-filters method="GET" class="row g-3">
                 <div class="col-md-2">
                     <input type="text" name="search" class="form-control" placeholder="Rechercher..." 
                            value="{{ request('search') }}">

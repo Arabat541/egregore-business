@@ -27,7 +27,7 @@
     <!-- Filtres période -->
     <div class="card shadow-sm mb-4">
         <div class="card-body">
-            <form action="{{ route('admin.expenses.dashboard') }}" method="GET" class="row g-3 align-items-end">
+            <form data-mobile-filters action="{{ route('admin.expenses.dashboard') }}" method="GET" class="row g-3 align-items-end">
                 @if($shops->isNotEmpty())
                     <div class="col-md-3">
                         <label class="form-label">Boutique</label>
